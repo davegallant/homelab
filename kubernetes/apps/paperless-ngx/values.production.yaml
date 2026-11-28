@@ -1,5 +1,5 @@
 ---
-# Paperless-ngx — Argo CD production values (bjw-s app-template 5.3.0).
+# Paperless-ngx — Argo CD production values (bjw-s app-template).
 # Active workload definition: this file; the LXC Compose stack is retired.
 # (app docker.io/paperlessngx/paperless-ngx 3.5.1, port 8000; broker
 # docker.io/valkey/valkey 9.1.4 as a second container in the same pod).

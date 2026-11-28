@@ -1,5 +1,5 @@
 ---
-# Audiobookshelf — Argo CD production values (bjw-s app-template 5.3.0).
+# Audiobookshelf — Argo CD production values (bjw-s app-template).
 # Application configuration: this file. Audiobookshelf uses
 # ghcr.io/advplyr/audiobookshelf 2.37.1 on port 80.
 #

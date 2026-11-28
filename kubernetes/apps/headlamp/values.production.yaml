@@ -17,7 +17,7 @@
 # Set the full set explicitly here, or pod creation is forbidden
 # for allowPrivilegeEscalation, capabilities, and seccompProfile.
 #
-# Plugins (2026-11-06, chart 0.46.0, read-only):
+# Plugins (2026-11-06, read-only):
 # - ArgoCD 0.1.0-alpha, from the upstream release tarball, SHA-256
 #   verified in the initContainer (release Aug 11, 2026).
 # - Velero 0.1.0, BUILT FROM SOURCE: no upstream release exists yet,

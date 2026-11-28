@@ -16,7 +16,7 @@ spec:
   project: homelab-platform
   sources:
     # Official Forgejo runner chart, verified from the public Git repository.
-    # Root Chart.yaml: version 0.7.5, appVersion 12.7.3; no tags exist,
+    # The chart version lives in the root Chart.yaml; no tags exist,
     # so main is the verified source revision and the chart is at repo root.
     - repoURL: https://code.forgejo.org/forgejo-helm/forgejo-runner.git
       targetRevision: main

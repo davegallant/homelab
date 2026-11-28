@@ -1,5 +1,5 @@
 ---
-# Maloja — Argo CD production values (bjw-s app-template 5.3.0).
+# Maloja — Argo CD production values (bjw-s app-template).
 # Application configuration: this file. Maloja uses
 # docker.io/krateng/maloja 3.2.9 on port 42010.
 # Tailnet-only inbound HTTPS is served by the shared Cilium Gateway.

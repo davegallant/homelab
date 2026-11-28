@@ -1,5 +1,5 @@
 ---
-# k8s-readonly — Argo CD production values (bjw-s app-template 5.3.0).
+# k8s-readonly — Argo CD production values (bjw-s app-template).
 # Tailnet-only read-only Kubernetes API proxy, for Tux's Velero/PV audit.
 #
 # Chain: Tux (tailnet, via tunnel proxy)
@@ -27,7 +27,7 @@ controllers:
       # The proxy container needs the ServiceAccount token.
       # serviceAccount.name above (controllers.k8s-readonly.serviceAccount.name,
       # fixed by the 2026-10-24 Codex render check - pod.serviceAccountName
-      # is rejected by app-template 5.3.0) selects the SA; automount here
+      # is rejected by app-template) selects the SA; automount here
       # mounts it into the pod. The token's RBAC is read-only and has no
       # secrets access or write permissions.
       automountServiceAccountToken: true

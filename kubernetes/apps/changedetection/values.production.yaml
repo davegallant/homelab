@@ -1,5 +1,5 @@
 ---
-# ChangeDetection — Argo CD production values (bjw-s app-template 5.3.0).
+# ChangeDetection — Argo CD production values (bjw-s app-template).
 # Application configuration: this file. The workload uses
 # docker.io/dgtlmoon/changedetection.io 0.60.9 on port 5000. HTTPS is
 # terminated by the tailnet Gateway and forwarded to the existing Service.
