@@ -1,5 +1,5 @@
 ---
-# Invidious — Argo CD production values (bjw-s app-template 5.3.0).
+# Invidious — Argo CD production values (bjw-s app-template).
 # Active workload definition: this file; the LXC Compose stack is retired.
 # (app quay.io/invidious/invidious 2026.10.23-4a271da, port 3000;
 # companion quay.io/invidious/invidious-companion 2026.10.18-fcb0456,

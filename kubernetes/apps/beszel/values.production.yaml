@@ -1,5 +1,5 @@
 ---
-# Beszel 0.21.1, app-template 5.3.0. Agents remain on their hosts.
+# Beszel 0.21.1. Agents remain on their hosts.
 # LXC preflight: 37,186,748 bytes across 6 files; UID/GID 0:0;
 # image USER unset, running process 0:0; GET / returns 200.
 # 1Gi provides growth headroom. Data is local-path + volumeType: local.

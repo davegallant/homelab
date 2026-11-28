@@ -1,6 +1,6 @@
 # qBittorrent
 
-The production workload runs on `k8s-w-1`, using app-template 5.3.0 and
+The production workload runs on `k8s-w-1`, using app-template and
 LinuxServer qBittorrent 5.3.0. It currently has zero torrents. Torrent start
 remains gated on peer ingress and the network safety review recorded in
 [`qbittorrent-egress/README.md`](../qbittorrent-egress/README.md).

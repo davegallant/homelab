@@ -1,5 +1,5 @@
 ---
-# RomM — Argo CD production values (bjw-s app-template 5.3.0).
+# RomM — Argo CD production values (bjw-s app-template).
 # Application configuration: this file. RomM uses docker.io/rommapp/romm
 # 5.4.0 and MariaDB 13.0.2 in the same pod.
 # Tailnet-only exposure is provided by the central Cilium Gateway.

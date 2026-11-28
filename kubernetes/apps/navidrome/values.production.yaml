@@ -1,5 +1,5 @@
 ---
-# Navidrome — Argo CD production values (bjw-s app-template 5.3.0).
+# Navidrome — Argo CD production values (bjw-s app-template).
 # Application configuration: this file. Navidrome uses
 # docker.io/deluan/navidrome 0.64.2 on port 4533.
 #
