@@ -2,7 +2,7 @@
 # Paperless-ngx — Argo CD production values (bjw-s app-template 5.3.0).
 # Active workload definition: this file; the LXC Compose stack is retired.
 # (app docker.io/paperlessngx/paperless-ngx 3.3.3, port 8000; broker
-# docker.io/library/redis 8 as a second container in the same pod).
+# docker.io/valkey/valkey 9.1 as a second container in the same pod).
 # Public via Pangolin: the retired LXC paired the app with a Newt sidecar,
 # reproduced in-pod with the *same* Newt identity, so the existing
 # Pangolin route and public URL carry over unchanged. Do not rewrite
@@ -142,9 +142,9 @@ controllers:
               - ALL
           readOnlyRootFilesystem: true
         image:
-          repository: docker.io/library/redis
-          tag: "8"
-          digest: sha256:56a1737794e36c3ebe8a4544a8ab421af3ab1a6488fb2238aec228c404933fed
+          repository: docker.io/valkey/valkey
+          tag: "9.1"
+          digest: sha256:3ab0eca823ebbf0fe352476ebac330ac9e5f14b592b9a954eab296d341e81b0e
         probes:
           startup:
             enabled: true
