@@ -146,7 +146,7 @@ controllers:
         resources:
           requests:
             cpu: 10m
-            memory: 200Mi
+            memory: 194Mi
           limits:
             cpu: 1000m
             memory: 1Gi

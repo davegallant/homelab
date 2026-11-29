@@ -53,7 +53,7 @@ dind:
   resources:
     requests:
       cpu: 10m
-      memory: 181Mi
+      memory: 131Mi
     limits:
       cpu: "2"
       memory: 4Gi
