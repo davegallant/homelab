@@ -25,7 +25,7 @@ searxng:
 valkey:
   # DHI pilot: digest read from a pod pulled on k8s-w-1 after the Talos
   # registry auth was applied (dhi.io requires auth).
-  image: dhi.io/valkey:9.2.1-debian13@sha256:7d7a29a35cf70266071d15a7de605011fc5bd160a45876947b409b4855d2ee3d
+  image: dhi.io/valkey:9.2.1-debian13@sha256:e4161272fdd7d911172b0569c527e94453cbaa614d4ab4f432bc60e8b9743995
   resources:
     requests:
       cpu: 50m
