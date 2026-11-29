@@ -105,7 +105,7 @@ redis:
   automountServiceAccountToken: false
   image:
     repository: docker.io/valkey/valkey
-    tag: 9.1@sha256:3ab0eca823ebbf0fe352476ebac330ac9e5f14b592b9a954eab296d341e81b0e
+    tag: 9.1.4@sha256:3ab0eca823ebbf0fe352476ebac330ac9e5f14b592b9a954eab296d341e81b0e
   resources:
     requests:
       cpu: 10m
