@@ -1,0 +1,5 @@
+# restic --exclude-file for the dave job. Paths are under the job's fixed
+# mount. Matches the old Cloud Sync task, which excluded Photos/** and
+# Videos/** (495G and 87G); those folders are not backed up off-site here.
+/run/restic-backup/dave/Photos
+/run/restic-backup/dave/Videos

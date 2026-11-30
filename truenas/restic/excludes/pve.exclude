@@ -1,0 +1,4 @@
+# restic --exclude-file for the pve job. Paths are under the job's fixed
+# mount. ISO images and container templates (13G) can be downloaded again.
+/run/restic-backup/pve/isos
+/run/restic-backup/pve/template
