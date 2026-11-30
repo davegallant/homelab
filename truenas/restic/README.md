@@ -13,9 +13,9 @@ inventory, so deploy by copying the script to the NAS as described below.
 
 | Job | Source | Repository | Cron (Pacific) | Status |
 |---|---|---|---|---|
-| `garage` | `tank/backups` → `garage/` | `gdrive:TrueNAS/restic/garage` | 02:00 daily | Live |
-| `dave` | `tank/dave`, excluding `Photos/` and `Videos/` ([excludes](excludes/dave.exclude)) | `gdrive:TrueNAS/restic/dave` | 03:00 daily | Live |
-| `saori` | `tank/saori` | `gdrive:TrueNAS/restic/saori` | 03:30 daily | Live |
+| `garage` | `tank/backups` → `garage/` | `gdrive:TrueNAS/restic/garage` | 04:00 daily | Live |
+| `dave` | `tank/dave`, excluding `Photos/` and `Videos/` ([excludes](excludes/dave.exclude)) | `gdrive:TrueNAS/restic/dave` | 04:30 daily | Live |
+| `saori` | `tank/saori` | `gdrive:TrueNAS/restic/saori` | 05:00 daily | Live |
 | `pve` | `tank/backups` → `PVE/`, excluding `isos/` and `template/` ([excludes](excludes/pve.exclude)) | `gdrive:TrueNAS/restic/pve` | 01:00 daily | Live; keeps only the latest snapshot |
 
 Exclude files live in `excludes/` and are copied to
