@@ -171,12 +171,68 @@ Restore a job's latest snapshot into a scratch directory:
 
 ```bash
 bash -c 'set -a; . /root/.config/restic-backup/common.env; . /root/.config/restic-backup/<job>.env; \
-  restic -r "$RESTIC_REPOSITORY" restore latest:/run/restic-backup/<job> --tag <job> --target /root/restore-test'
+  restic -r "$RESTIC_REPOSITORY" restore latest:/run/restic-backup/<job> --tag <job> --target /mnt/tank/backups/.restore-drill-<job>'
 ```
 
 The `<snapshot>:<path>` form strips the mount path, so the target receives
-the job's files directly.
+the job's files directly. Restore to the pool, not `/root`: the boot pool is
+too small for the larger jobs.
 
 For Garage, `data/`, `meta/`, and `garage.toml` must be restored together.
 Stop the Garage app, put them back into `/mnt/tank/backups/garage`, and start
 the app. Then follow the Velero restore steps in `kubernetes/BACKUPS.md`.
+
+## Restore drills
+
+A finished backup doesn't prove a restore works. Drill each job after it is
+created and after changes to the script, its source, or its repository.
+
+**Every job:** restore a sample folder, compare it with the ZFS snapshot it
+came from, and verify a random tenth of the stored data:
+
+```bash
+D=/root/.config/restic-backup; J=<job>; T=/mnt/tank/backups/.restore-drill-$J
+bash -c "set -a; . $D/common.env; . $D/$J.env; set +a
+  restic -r \"\$RESTIC_REPOSITORY\" restore latest:/run/restic-backup/$J/<folder> --tag $J --target $T
+  restic -r \"\$RESTIC_REPOSITORY\" check --read-data-subset=10%"
+diff -rq <dataset mountpoint>/.zfs/snapshot/<snapshot>/<folder> "$T"
+rm -rf "$T"
+```
+
+**Garage:** restore everything, then prove Garage starts from it. Run a
+throwaway container on the restored copy, with no network, and compare its
+bucket with the live one using read-only commands:
+
+```bash
+T=/mnt/tank/backups/.restore-drill-garage   # restored with latest:/run/restic-backup/garage
+docker run -d --name garage-restore-drill --network none \
+  -v "$T/garage.toml:/etc/garage.toml:ro" \
+  -v "$T/meta:/var/lib/garage/meta" -v "$T/data:/var/lib/garage/data" \
+  dxflrs/garage:<live version>
+docker exec garage-restore-drill /garage -c /etc/garage.toml status
+docker exec garage-restore-drill /garage -c /etc/garage.toml bucket info velero
+docker exec <live garage container> /garage -c /etc/garage.toml bucket info velero
+docker rm -f garage-restore-drill && rm -rf "$T"
+```
+
+Never mount `/mnt/tank/backups/garage` or touch the live `garage` app. Object
+counts trail the live bucket by whatever Velero wrote after the snapshot.
+
+Gotchas on TrueNAS:
+
+- Run long drills as `systemd-run` units, so they survive SSH drops.
+- `/tmp` is mounted `noexec`; put drill scripts under `/root` and run them
+  with `bash`.
+- root's login shell is zsh, which doesn't split unquoted variables; pipe
+  multi-line work to `bash -s`.
+- Deleting a 58 GiB scratch copy takes several minutes.
+
+### Last verified
+
+| Job | Date | Drill | Result |
+|---|---|---|---|
+| `garage` | 2026-11-30 | Full restore (55.5 GiB, 23 min); throwaway Garage started | `velero` bucket: 31,595 objects restored vs 31,611 live (writes after midnight) |
+| `dave` | 2026-11-29 | Full restore (2.0 GiB) | Identical to the snapshot; 1,288 files |
+| `saori` | 2026-11-29 | `Career` folder restore; 10% data check | Identical; no errors |
+| `pve` | 2026-11-30 | 10% data check | No errors |
+| `hephaestus` | 2026-11-30 | 10% data check | No errors |

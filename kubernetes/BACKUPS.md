@@ -28,6 +28,11 @@ off-host etcd snapshots protect cluster state. Protect the operator's Talos
 credentials and Ansible Vault too. Isolate a full VM restore from the live
 cluster until node identity and etcd membership are reconciled.
 
+Garage, Velero's object store, runs as a single node on TrueNAS. Its only
+other copy is the nightly restic backup to Google Drive
+([truenas/restic](../truenas/restic/README.md)). If Garage itself is lost,
+restore it from there first, then follow the Velero restore steps below.
+
 ## Homepage restore drill
 
 Use direct `kubectl` and `talosctl` commands for recovery; no Ansible playbook
