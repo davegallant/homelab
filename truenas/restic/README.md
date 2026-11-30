@@ -17,21 +17,19 @@ inventory, so deploy by copying the script to the NAS as described below.
 | `dave` | `tank/dave`, excluding `Photos/` and `Videos/` ([excludes](excludes/dave.exclude)) | `gdrive:TrueNAS/restic/dave` | 04:30 daily | Live |
 | `saori` | `tank/saori` | `gdrive:TrueNAS/restic/saori` | 05:00 daily | Live |
 | `pve` | `tank/backups` → `PVE/`, excluding `isos/` and `template/` ([excludes](excludes/pve.exclude)) | `gdrive:TrueNAS/restic/pve` | 01:00 daily | Live; keeps only the latest snapshot |
+| `hephaestus` | `tank/backups` → `hephaestus/` (Borg repo of hephaestus's home) | `gdrive:TrueNAS/restic/hephaestus` | 05:30 daily | Live; keeps only the latest snapshot |
 
 Exclude files live in `excludes/` and are copied to
 `/root/.config/restic-backup/<job>.exclude`, referenced by `RESTIC_EXCLUDE_FILE`.
 
-Planned: `hephaestus` (a Borg
-repository). Each replaces its Cloud Sync task once its first backup and a
-restore drill pass. Google Drive has little free space, so each old Cloud
-Sync copy must be removed before the matching restic upload, and initial
-uploads are limited to about 750 GB per day. The `google-drive` Cloud Sync
-task pulls Drive to the NAS, which restic can't replace, so it stays.
+Each job replaced a Cloud Sync task once its first backup and a restore check
+passed. The `google-drive` Cloud Sync task pulls Drive to the NAS, which
+restic can't replace, so it stays.
 
-The `pve` job keeps only the latest snapshot (`KEEP_DAILY=1`, weekly and
-monthly 0 in `pve.env`). Proxmox keeps its own history (`keep-last=2`), and
-its compressed dumps don't deduplicate, so restic history would only repeat
-whole dumps.
+The `pve` and `hephaestus` jobs keep only the latest snapshot (`KEEP_DAILY=1`,
+weekly and monthly 0 in their env files). Their sources keep their own
+history: Proxmox keeps two dumps per guest, and Borg keeps 7 daily, 4 weekly
+and 6 monthly archives. Restic history on top would only repeat it.
 
 ## How a run works
 
