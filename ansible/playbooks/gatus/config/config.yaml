@@ -241,3 +241,54 @@ endpoints:
   - name: argo-workflows
     url: "{{ argo_workflows_url }}/"
     <<: *defaults
+
+# Push-based checks. A job reports each run to
+# POST /api/v1/endpoints/<group>_<name>/external?success=<bool> with the token
+# as a Bearer header. A missing report within the heartbeat interval alerts too,
+# so a job that never runs is caught.
+external-endpoints:
+  # Daily restic backup of Garage (Velero's store) from TrueNAS to Google
+  # Drive. See truenas/restic/README.md.
+  - name: truenas-garage
+    group: backups
+    token: "{{ gatus_truenas_backup_token }}"
+    heartbeat:
+      interval: 30h
+    alerts:
+      - type: gotify
+        description: "TrueNAS Garage restic backup failed or missed its daily run"
+        failure-threshold: 1
+        success-threshold: 1
+  # Daily restic backup of tank/dave (Photos and Videos excluded).
+  - name: truenas-dave
+    group: backups
+    token: "{{ gatus_truenas_backup_token }}"
+    heartbeat:
+      interval: 30h
+    alerts:
+      - type: gotify
+        description: "TrueNAS dave restic backup failed or missed its daily run"
+        failure-threshold: 1
+        success-threshold: 1
+  # Daily restic backup of tank/saori.
+  - name: truenas-saori
+    group: backups
+    token: "{{ gatus_truenas_backup_token }}"
+    heartbeat:
+      interval: 30h
+    alerts:
+      - type: gotify
+        description: "TrueNAS saori restic backup failed or missed its daily run"
+        failure-threshold: 1
+        success-threshold: 1
+  # Daily restic backup of tank/backups/PVE (Proxmox dumps; latest only).
+  - name: truenas-pve
+    group: backups
+    token: "{{ gatus_truenas_backup_token }}"
+    heartbeat:
+      interval: 30h
+    alerts:
+      - type: gotify
+        description: "TrueNAS pve restic backup failed or missed its daily run"
+        failure-threshold: 1
+        success-threshold: 1
