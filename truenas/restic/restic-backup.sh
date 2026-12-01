@@ -52,8 +52,10 @@ source "$CONFIG_DIR/$JOB.env"
 
 export RESTIC_PASSWORD_FILE RCLONE_CONFIG RESTIC_CACHE_DIR
 
+SNAPSHOT_MOUNT="/run/restic-backup/.snapshot-$JOB"
 SOURCE_MOUNT="/run/restic-backup/$JOB"
 SNAPSHOT_NAME=""
+SNAPSHOT_MOUNTED=false
 SOURCE_MOUNTED=false
 START_EPOCH=$(date +%s)
 
@@ -90,6 +92,10 @@ on_exit() {
     if [ "$SOURCE_MOUNTED" = true ]; then
         cd /
         umount "$SOURCE_MOUNT" || status=1
+    fi
+    if [ "$SNAPSHOT_MOUNTED" = true ]; then
+        cd /
+        umount "$SNAPSHOT_MOUNT" || status=1
     fi
     if [ "$status" -eq 0 ]; then
         if ! report_gatus true ""; then
@@ -136,10 +142,21 @@ fi
 # Restic records absolute paths. Bind-mounting the snapshot at a fixed path
 # keeps the recorded path the same every day, so restic finds the previous
 # backup (no full re-read) and restores land under a predictable path.
-# Accessing the snapshot directory first triggers its ZFS automount.
-DATASET_MOUNT=$(zfs get -H -o value mountpoint "$DATASET")
-SNAPSHOT_SOURCE="$DATASET_MOUNT/.zfs/snapshot/$SNAPSHOT_NAME${SOURCE_DIR:+/$SOURCE_DIR}"
-ls "$SNAPSHOT_SOURCE" >/dev/null
+# Mount the snapshot explicitly instead of reading through the .zfs automount.
+# The automount failed with ELOOP ("Too many levels of symbolic links") when
+# another job had the same snapshot mounted (pve, 2026-12-01). An explicit
+# mount fails with a clear error and doesn't depend on automount timing.
+mkdir -p "$SNAPSHOT_MOUNT"
+if mountpoint -q "$SNAPSHOT_MOUNT"; then
+    umount "$SNAPSHOT_MOUNT"
+fi
+mount -t zfs -o ro "$SNAPSHOT_FULL" "$SNAPSHOT_MOUNT"
+SNAPSHOT_MOUNTED=true
+SNAPSHOT_SOURCE="$SNAPSHOT_MOUNT${SOURCE_DIR:+/$SOURCE_DIR}"
+if [ ! -d "$SNAPSHOT_SOURCE" ]; then
+    echo "${SNAPSHOT_SOURCE} is not a directory in ${SNAPSHOT_FULL}" >&2
+    exit 1
+fi
 mkdir -p "$SOURCE_MOUNT"
 if mountpoint -q "$SOURCE_MOUNT"; then
     umount "$SOURCE_MOUNT"
