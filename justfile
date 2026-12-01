@@ -53,6 +53,10 @@ run playbook="main" *args:
 edit-secrets:
     cd ansible && ansible-vault edit group_vars/all/secrets.yaml --vault-password-file "${ANSIBLE_VAULT_PASSWORD_FILE:-.vault_pass}"
 
+# Show the latest result of each TrueNAS restic backup job (from Gatus)
+backup-status:
+    scripts/backup-status.sh
+
 # Validate the deployed Headscale policy and managed node tags
 check-headscale-policy:
     python3 scripts/check-headscale-policy.py
