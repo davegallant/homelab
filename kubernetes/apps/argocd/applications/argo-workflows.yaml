@@ -9,7 +9,7 @@ spec:
   sources:
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argo-workflows
-      targetRevision: "2.0.19"
+      targetRevision: "2.0.20"
       helm:
         releaseName: argo-workflows
         valueFiles:
