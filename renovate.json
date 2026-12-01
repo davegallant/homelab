@@ -10,7 +10,7 @@
     "kubernetes/apps/rfd-enrich/chart/values.yaml"
   ],
   "schedule": [
-    "on the 1st day of the month"
+    "at any time"
   ],
   "customDatasources": {
     "kubernetes": {

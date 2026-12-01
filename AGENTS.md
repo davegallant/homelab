@@ -159,7 +159,7 @@ port only from the hub's configured egress IP.
 
 ## Dependency Management
 
-- **Renovate** opens PRs monthly (`renovate.json`). Nothing auto-merges -- merging
+- **Renovate** opens PRs as soon as updates are available (`renovate.json`). Nothing auto-merges -- merging
   to `main` applies to live hosts, so every update is reviewed and merged by hand
 - Container image versions are pinned in each `docker-compose.yml`
 - Ansible Galaxy collections: `ansible.posix`, `community.docker`, `community.general`
