@@ -24,11 +24,19 @@ for endpoint in json.load(sys.stdin):
     last = results[-1]
     # Gatus reports duration in nanoseconds.
     seconds = round(last.get("duration", 0) / 1e9)
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        duration = f"{hours}h{minutes:02d}m"
+    elif minutes:
+        duration = f"{minutes}m{secs:02d}s"
+    else:
+        duration = f"{secs}s"
     rows.append((
         endpoint["name"].removeprefix("truenas-"),
         "OK" if last["success"] else "FAIL",
         last["timestamp"][:16].replace("T", " ") + " UTC",
-        f"{seconds}s",
+        duration,
         (last.get("errors") or [""])[0][:80],
     ))
 
