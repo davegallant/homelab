@@ -93,7 +93,8 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: lan-gateway-tailnet
-  ingress: []
+  ingress:
+    - {}
   egress:
     - toEndpoints:
         - matchLabels:
