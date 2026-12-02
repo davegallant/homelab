@@ -8,14 +8,19 @@ metadata:
     homelab.davegallant.ca/backup-policy: scheduled
 spec:
   project: homelab
-  source:
-    repoURL: https://github.com/davegallant/homelab.git
-    targetRevision: main
-    path: kubernetes/apps/homepage/chart
-    helm:
-      releaseName: homepage
-      valueFiles:
-        - ../values.production.yaml
+  sources:
+    - repoURL: https://github.com/davegallant/homelab.git
+      targetRevision: main
+      path: kubernetes/apps/homepage/chart
+      helm:
+        releaseName: homepage
+        valueFiles:
+          - ../values.production.yaml
+    - repoURL: https://github.com/davegallant/homelab.git
+      targetRevision: main
+      path: kubernetes/apps/homepage
+      directory:
+        include: network-policy.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: homepage
