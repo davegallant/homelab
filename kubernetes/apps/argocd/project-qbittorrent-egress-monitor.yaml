@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: qbittorrent-egress-monitor
+  namespace: argocd
+spec:
+  description: >-
+    qBittorrent egress monitor CronJob and its read-only RBAC and policy only.
+    Kept apart from the egress policy project, which manages nothing else.
+  sourceRepos:
+    - https://github.com/davegallant/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: qbittorrent
+    # The monitor's Role reads the qbittorrent-egress Application.
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  clusterResourceWhitelist:
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: ConfigMap
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
+    - group: batch
+      kind: CronJob
