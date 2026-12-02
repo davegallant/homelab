@@ -115,6 +115,16 @@
               - "{{ local_path_apps_dir }}/namespace.yaml"
           changed_when: true
 
+        - name: Apply the provisioner default-deny network policy
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - apply
+              - -f
+              - "{{ local_path_apps_dir }}/network-policy.yaml"
+          register: local_path_policy_apply
+          changed_when: "'created' in local_path_policy_apply.stdout or 'configured' in local_path_policy_apply.stdout"
+
         - name: Apply the upstream manifest
           ansible.builtin.command:
             argv: [kubectl, apply, -f, "{{ local_path_dir.path }}/local-path-storage-apply.yaml"]

@@ -36,6 +36,11 @@ spec:
     - repoURL: https://github.com/davegallant/homelab.git
       targetRevision: main
       path: kubernetes/apps/argocd/applications
+    - repoURL: https://github.com/davegallant/homelab.git
+      targetRevision: main
+      path: kubernetes/apps/argocd
+      directory:
+        include: network-policy.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

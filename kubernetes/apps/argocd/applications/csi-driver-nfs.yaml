@@ -17,6 +17,11 @@ spec:
     - repoURL: https://github.com/davegallant/homelab.git
       targetRevision: main
       ref: values
+    - repoURL: https://github.com/davegallant/homelab.git
+      targetRevision: main
+      path: kubernetes/apps/nfs-csi
+      directory:
+        include: network-policy.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
