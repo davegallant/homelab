@@ -23,11 +23,12 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-beszel-agent.yml
 
-    - name: Allow NFS port
+    - name: Allow NFS port from LAN
       community.general.ufw:
         rule: allow
         port: "2049"
         proto: tcp
+        from_ip: "{{ homelab_lan_subnet }}"
 
     - name: Allow SMB port from LAN
       community.general.ufw:
