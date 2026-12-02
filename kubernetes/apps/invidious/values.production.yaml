@@ -53,8 +53,8 @@ controllers:
           readOnlyRootFilesystem: true
         image:
           repository: quay.io/invidious/invidious
-          tag: 2026.11.29-577e6e6
-          digest: sha256:cc3bfd32a73a285c1b71853e7ec1bd9fdc06b9ddc589a60a053f0863a8936093
+          tag: 2026.12.01-f8d2e65
+          digest: sha256:36d47b13216a6a07b1c716618a69573d30193712521d8db15699b585c0ce497b
         envFrom:
           - secretRef:
               name: invidious-external
