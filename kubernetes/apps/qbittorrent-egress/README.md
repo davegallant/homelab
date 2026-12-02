@@ -35,7 +35,8 @@ enforcement gaps remain separate risks.
 
 ## Monitoring
 
-The `qbittorrent-egress-monitor` CronJob runs every five minutes on w-1. Its
+The `qbittorrent-egress-monitor` CronJob runs every five minutes on w-1. Argo CD deploys it from `monitor/` as the
+`qbittorrent-egress-monitor` Application in its own narrow project. Its
 service account can read only the production policy and the named Argo
 Application. It checks that the policy is present with its protection metadata,
 the Argo Application is Synced/Healthy, and the public Mullvad check reports a

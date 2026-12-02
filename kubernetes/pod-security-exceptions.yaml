@@ -1,6 +1,9 @@
 exceptions:
   alloy/alloy pod automountServiceAccountToken: >-
     Alloy requires its scoped API token for node-local pod discovery and logs.
+  qbittorrent/qbittorrent-egress-monitor pod automountServiceAccountToken: >-
+    check.py reads only the egress policy and its Argo Application with a
+    scoped read-only token.
   headlamp/headlamp pod automountServiceAccountToken: >-
     Headlamp uses in-cluster Kubernetes configuration; users authenticate with
     their own token and the service account has no cluster role binding.
