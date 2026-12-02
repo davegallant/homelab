@@ -1,0 +1,15 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: intel-gpu
+spec:
+  description: >-
+    Deny all traffic. The device plugin talks to the kubelet over a host
+    Unix socket and needs no network access.
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
