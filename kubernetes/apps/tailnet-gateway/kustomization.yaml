@@ -5,6 +5,7 @@ resources:
   - lb-pool.yaml
   - l2-policy.yaml
   - entry-policy.yaml
+  - fronting-policy.yaml
   - gateway.yaml
   - headplane-route.yaml
   - headlamp-route.yaml

@@ -1,0 +1,17 @@
+---
+# Ingress default-deny for the fronting pod. Tailnet traffic reaches it inside
+# Tailscale's own WireGuard tunnel (user-space), so the pod needs no inbound
+# connections; peer UDP returns as replies to its own outbound packets.
+# Egress is not restricted here: it forwards to the Gateway's ingress identity
+# and forgejo-ssh, and needs Headscale, DERP and direct peer UDP.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailnet-gateway-fronting
+  namespace: tailnet-gateway
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: tailnet-gateway-fronting
+  ingress:
+    - {}
