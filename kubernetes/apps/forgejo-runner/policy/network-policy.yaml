@@ -6,7 +6,8 @@ metadata:
 spec:
   description: Deny ingress; allow Forgejo, cluster DNS, and approved public HTTPS destinations.
   endpointSelector: {}
-  ingress: []
+  ingress:
+    - {}
   egress:
     - toEndpoints:
         - matchLabels:
