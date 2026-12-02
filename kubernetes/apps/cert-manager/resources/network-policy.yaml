@@ -10,8 +10,12 @@ spec:
     cert-manager pod DNS and API server access.
   endpointSelector: {}
   ingress:
+    # Webhook calls from the API server on k8s-cp-1 arrive over the tunnel
+    # as remote-node, or as host when the webhook shares its node.
     - fromEntities:
         - kube-apiserver
+        - remote-node
+        - host
       toPorts:
         - ports:
             - port: "10250"
