@@ -35,23 +35,18 @@
         dest: "~/docker-compose.yml"
         mode: "0640"
 
-    - name: Allow bedrock port
+    # Docker-published ports bypass host UFW rules; ufw_docker_allowed_source_ports
+    # above limits them to the LAN. Remove the stale host rules.
+    - name: Remove unused bedrock host firewall rules
       community.general.ufw:
         rule: allow
-        port: 19132
-        proto: udp
-
-    - name: Allow bedrock handshake port
-      community.general.ufw:
-        rule: allow
-        port: 19132
-        proto: tcp
-
-    - name: Allow bedrock gameplay ports
-      community.general.ufw:
-        rule: allow
-        port: "19140:19155"
-        proto: udp
+        delete: true
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+      loop:
+        - { port: "19132", proto: udp }
+        - { port: "19132", proto: tcp }
+        - { port: "19140:19155", proto: udp }
 
     - name: Enable UFW
       community.general.ufw:
