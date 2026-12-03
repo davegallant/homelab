@@ -10,7 +10,10 @@ dns:
   port: 53
   serve_plain_dns: true
   upstream_dns:
-    - 192.168.1.1
+{% for upstream in adguard_upstream_dns %}
+    - {{ upstream }}
+{% endfor %}
+  upstream_mode: {{ adguard_upstream_mode }}
   fallback_dns:
     - adblock.dns.mullvad.net
   bootstrap_dns:
