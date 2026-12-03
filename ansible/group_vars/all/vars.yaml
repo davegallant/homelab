@@ -42,6 +42,10 @@ adguard_upstream_dns:
   - 192.168.1.1
   - https://dns.mullvad.net/dns-query
 adguard_upstream_mode: parallel
+# Used only when every upstream fails. Mullvad serves no public plain DNS on
+# port 53, so use its DoT endpoint (a different port from the DoH upstream).
+adguard_fallback_dns:
+  - tls://dns.mullvad.net
 # Resolves the DoH hostname above. Not the router (it drops mullvad.net names)
 # and not Quad9; the AdGuard hosts have no IPv6 route.
 adguard_bootstrap_dns:
