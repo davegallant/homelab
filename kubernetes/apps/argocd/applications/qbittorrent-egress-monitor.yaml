@@ -15,7 +15,15 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: qbittorrent
+  # check.py writes its unreachable-streak state into this ConfigMap.
+  ignoreDifferences:
+    - kind: ConfigMap
+      name: qbittorrent-egress-monitor-state
+      namespace: qbittorrent
+      jsonPointers:
+        - /data
   syncPolicy:
     syncOptions:
       - ServerSideApply=true
       - FailOnSharedResource=true
+      - RespectIgnoreDifferences=true
