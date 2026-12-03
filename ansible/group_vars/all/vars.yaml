@@ -34,6 +34,14 @@ headscale_v4_prefix: "100.100.0.0/16"
 headscale_primary_dns_ip: "100.100.0.9" # AdGuard Home
 headscale_secondary_dns_ip: "100.100.0.7" # Gatus host
 
+# Upstreams for both AdGuard instances, queried in parallel. The router alone
+# intermittently timed out on mullvad.net names (2026-12-03), failing the
+# qBittorrent egress monitor; Quad9 DoH answers when the router does not.
+adguard_upstream_dns:
+  - 192.168.1.1
+  - https://dns10.quad9.net/dns-query
+adguard_upstream_mode: parallel
+
 # LAN gateway split horizon. kubernetes/apps/lan-gateway/chart/values.yaml is
 # the single source; both AdGuard playbooks manage the rules between the
 # markers and leave every other user rule alone.

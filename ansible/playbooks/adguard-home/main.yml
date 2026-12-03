@@ -68,6 +68,34 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/docker-compose-up.yml
 
+    - name: Read AdGuard DNS settings
+      ansible.builtin.uri:
+        url: http://127.0.0.1:80/control/dns_info
+        user: "{{ homepage_adguard_home_username }}"
+        password: "{{ homepage_adguard_home_password }}"
+        force_basic_auth: true
+        return_content: true
+      register: adguard_dns_info
+      check_mode: false
+      no_log: true
+
+    - name: Apply AdGuard upstream DNS
+      ansible.builtin.uri:
+        url: http://127.0.0.1:80/control/dns_config
+        method: POST
+        user: "{{ homepage_adguard_home_username }}"
+        password: "{{ homepage_adguard_home_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          upstream_dns: "{{ adguard_upstream_dns }}"
+          upstream_mode: "{{ adguard_upstream_mode }}"
+      when: >-
+        adguard_dns_info.json.upstream_dns != adguard_upstream_dns
+        or adguard_dns_info.json.upstream_mode != adguard_upstream_mode
+      changed_when: true
+      no_log: true
+
     - ansible.builtin.include_tasks:
         file: ../../tasks/lan-gateway-tailnet-clients.yml
         apply:
