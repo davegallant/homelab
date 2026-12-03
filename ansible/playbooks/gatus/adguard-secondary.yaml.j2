@@ -17,10 +17,9 @@ dns:
   fallback_dns:
     - adblock.dns.mullvad.net
   bootstrap_dns:
-    - 9.9.9.10
-    - 149.112.112.10
-    - 2620:fe::10
-    - 2620:fe::fe:10
+{% for server in adguard_bootstrap_dns %}
+    - {{ server }}
+{% endfor %}
 filtering:
   protection_enabled: true
   filtering_enabled: true
