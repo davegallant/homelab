@@ -53,6 +53,39 @@ subjects:
     name: qbittorrent-egress-monitor
     namespace: qbittorrent
 ---
+# Unreachable-streak state written by check.py between runs. Argo creates the
+# object; its data is owned by the monitor and ignored in Argo's diff.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: qbittorrent-egress-monitor-state
+  namespace: qbittorrent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: qbittorrent-egress-monitor-state
+  namespace: qbittorrent
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [qbittorrent-egress-monitor-state]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: qbittorrent-egress-monitor-state
+  namespace: qbittorrent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: qbittorrent-egress-monitor-state
+subjects:
+  - kind: ServiceAccount
+    name: qbittorrent-egress-monitor
+    namespace: qbittorrent
+---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -83,7 +116,8 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 100
+      # 20 s init delay plus up to three echo attempts and alerts.
+      activeDeadlineSeconds: 180
       template:
         metadata:
           labels:

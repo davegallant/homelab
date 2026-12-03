@@ -40,7 +40,17 @@ The `qbittorrent-egress-monitor` CronJob runs every five minutes on w-1. Argo CD
 service account can read only the production policy and the named Argo
 Application. It checks that the policy is present with its protection metadata,
 the Argo Application is Synced/Healthy, and the public Mullvad check reports a
-Mullvad exit. Failures detected by a running check attempt to send a Gotify message. The Vault-backed
+Mullvad exit. Failures detected by a running check attempt to send a Gotify message.
+
+Alerts are tiered. A reached echo that is not a Mullvad exit, or broken policy
+or Argo state, alerts at priority 8 on every run. An unreachable echo (DNS
+failure or timeout after three attempts) means egress is down rather than
+leaking: the first failed run sends one silent priority 2 message, the streak
+escalates to priority 8 after 30 minutes and repeats hourly, and recovery after
+escalation sends a priority 2 message. The streak is stored in the
+`qbittorrent-egress-monitor-state` ConfigMap, which Argo creates but whose data
+it ignores. If that state cannot be read or written, the run alerts at
+priority 8. The Vault-backed
 `qbittorrent-egress-alert` Secret is provisioned outside Git.
 
 The monitor ran successfully before it was enabled, and a scheduled run also
