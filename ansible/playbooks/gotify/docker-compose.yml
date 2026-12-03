@@ -24,6 +24,19 @@ services:
       - ~/caddy-data:/data
     security_opt:
       - no-new-privileges:true
+  mailrise:
+    image: docker.io/yoryan/mailrise:1.4.0@sha256:66082168090b9a83f01cc71a9d7b1994840adbbbffbe4d2cf644272fbbc23a1a
+    container_name: mailrise
+    restart: always
+    networks:
+      - gotify
+    ports:
+      # LAN interface only; DOCKER-USER further limits 2525 to the router.
+      - "{{ gotify_lan_ip }}:2525:2525"
+    volumes:
+      - ./mailrise.conf:/etc/mailrise.conf:ro
+    security_opt:
+      - no-new-privileges:true
   newt:
     image: docker.io/fosrl/newt:1.20.1@sha256:03561e3f3d10b94ee7839318ae46e5acf8b4431550ea1d0e15666ab60caa2e43
     container_name: newt-gotify
