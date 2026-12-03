@@ -131,6 +131,15 @@ spec:
           restartPolicy: Never
           nodeSelector:
             kubernetes.io/hostname: k8s-w-1
+          # Every name the check resolves (am.i.mullvad.net, the Gotify host)
+          # is a public FQDN. ndots:1 queries it as-is instead of first
+          # walking the cluster search domains, so one flaky upstream answer
+          # during that expansion cannot fail an attempt. musl skips search
+          # expansion for dotted names, so do not add dotted in-cluster names.
+          dnsConfig:
+            options:
+              - name: ndots
+                value: '1'
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000

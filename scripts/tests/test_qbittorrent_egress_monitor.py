@@ -27,6 +27,23 @@ class EchoTest(unittest.TestCase):
         self.assertEqual(check.check_echo(fetch, sleep=lambda s: None), (True, None))
         self.assertEqual(len(calls), 3)
 
+    def test_resolution_failure_is_retried_as_unreachable(self):
+        import socket
+        import urllib.error
+
+        calls = []
+
+        def fetch(url):
+            calls.append(url)
+            raise urllib.error.URLError(socket.gaierror(-2, 'Name does not resolve'))
+
+        reached, failure = check.check_echo(fetch, sleep=lambda s: None)
+        self.assertEqual(len(calls), check.ECHO_ATTEMPTS)
+        self.assertFalse(reached)
+        self.assertIn('Name does not resolve', failure)
+        alerts, _ = check.decide(1000, {}, [], reached, failure)
+        self.assertEqual([p for p, _ in alerts], [LOW])
+
     def test_non_mullvad_exit_is_reached_failure(self):
         reached, failure = check.check_echo(lambda url: {'mullvad_exit_ip': False}, sleep=lambda s: None)
         self.assertTrue(reached)
