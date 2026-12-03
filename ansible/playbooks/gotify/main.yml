@@ -7,6 +7,10 @@
       - port: 443
         sources:
           - "{{ homelab_lan_subnet }}"
+      # OPNsense Monit mails alerts to Mailrise; only the router may send.
+      - port: 2525
+        sources:
+          - 192.168.1.1/32
   tasks:
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-docker.yml
@@ -31,6 +35,13 @@
         src: Caddyfile.j2
         dest: "~/Caddyfile"
         mode: "0640"
+
+    - name: Copy Mailrise config
+      ansible.builtin.template:
+        src: mailrise.conf.j2
+        dest: "~/mailrise.conf"
+        # Mailrise runs as a non-root user and must read it; ~ is 0700.
+        mode: "0644"
 
     - name: Create 'config' directory
       ansible.builtin.file:

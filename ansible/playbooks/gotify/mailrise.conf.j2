@@ -1,0 +1,15 @@
+# Managed by Ansible (playbooks/gotify). Mailrise turns SMTP mail into Gotify
+# messages. OPNsense Monit can only alert by email; it sends to
+# monit@mailrise.xyz on {{ gotify_lan_ip }}:2525 (no auth, no TLS).
+listen:
+  port: 2525
+
+configs:
+  monit:
+    urls:
+      # Internal compose network: plain HTTP to the gotify container.
+      - gotify://gotify/{{ gotify_monit_app_token }}
+    mailrise:
+      title_template: "$subject"
+      body_template: "$body"
+      body_format: text
