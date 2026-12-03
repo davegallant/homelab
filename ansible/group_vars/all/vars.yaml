@@ -42,6 +42,10 @@ adguard_upstream_dns:
   - 192.168.1.1
   - https://dns.mullvad.net/dns-query
 adguard_upstream_mode: parallel
+# Resolves the DoH hostname above. Not the router (it drops mullvad.net names)
+# and not Quad9; the AdGuard hosts have no IPv6 route.
+adguard_bootstrap_dns:
+  - 194.242.2.2
 
 # LAN gateway split horizon. kubernetes/apps/lan-gateway/chart/values.yaml is
 # the single source; both AdGuard playbooks manage the rules between the

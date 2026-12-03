@@ -79,7 +79,7 @@
       check_mode: false
       no_log: true
 
-    - name: Apply AdGuard upstream DNS
+    - name: Apply AdGuard upstream and bootstrap DNS
       ansible.builtin.uri:
         url: http://127.0.0.1:80/control/dns_config
         method: POST
@@ -90,9 +90,11 @@
         body:
           upstream_dns: "{{ adguard_upstream_dns }}"
           upstream_mode: "{{ adguard_upstream_mode }}"
+          bootstrap_dns: "{{ adguard_bootstrap_dns }}"
       when: >-
         adguard_dns_info.json.upstream_dns != adguard_upstream_dns
         or adguard_dns_info.json.upstream_mode != adguard_upstream_mode
+        or adguard_dns_info.json.bootstrap_dns != adguard_bootstrap_dns
       changed_when: true
       no_log: true
 
