@@ -15,7 +15,9 @@ dns:
 {% endfor %}
   upstream_mode: {{ adguard_upstream_mode }}
   fallback_dns:
-    - adblock.dns.mullvad.net
+{% for server in adguard_fallback_dns %}
+    - {{ server }}
+{% endfor %}
   bootstrap_dns:
 {% for server in adguard_bootstrap_dns %}
     - {{ server }}
