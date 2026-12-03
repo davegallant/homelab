@@ -52,7 +52,7 @@ controllers:
         image:
           repository: docker.io/linuxserver/lidarr
           tag: 3.1.6
-          digest: sha256:c4285344c994b34e1ae7db8d57c1702dcfe88b8e10c98a0cdf0f74aba8b58b9c
+          digest: sha256:3f8b3852b29be71c5cc3d070350d9993931323c96d0fadfbc64235794b3fc1af
         # s6 resets the umask in non-root mode. Start Lidarr directly so
         # imported media keeps the existing group-writable permissions.
         command:
