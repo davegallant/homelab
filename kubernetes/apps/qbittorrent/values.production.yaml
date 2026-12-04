@@ -43,7 +43,7 @@ controllers:
             memory: 128Mi
           limits:
             cpu: 1000m
-            memory: 512Mi
+            memory: 768Mi
         probes:
           startup:
             enabled: true
