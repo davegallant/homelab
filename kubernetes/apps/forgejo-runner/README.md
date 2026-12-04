@@ -26,6 +26,8 @@
   denied. The DNS proxy permits only those external names plus the Kubernetes
   search-suffix queries and Forgejo service name needed by the pod resolver.
   Do not expose long-lived or broadly scoped credentials to jobs.
+- The one LAN exception is `opnsense.davegallant.ca` on TCP 443, for the
+  opnsense-iac drift check. Other router ports and LAN hosts stay denied.
 
 ## Apply and verify
 

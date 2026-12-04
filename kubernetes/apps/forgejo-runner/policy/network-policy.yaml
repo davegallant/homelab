@@ -4,7 +4,7 @@ metadata:
   name: forgejo-runner-egress
   namespace: forgejo-runner
 spec:
-  description: Deny ingress; allow Forgejo, cluster DNS, and approved public HTTPS destinations.
+  description: Deny ingress; allow Forgejo, cluster DNS, approved public HTTPS destinations, and the OPNsense API.
   endpointSelector: {}
   ingress:
     - {}
@@ -43,6 +43,7 @@ spec:
               - matchName: raw.githubusercontent.com
               - matchName: releases.astral.sh
               - matchName: www.gasbuddy.com
+              - matchName: opnsense.davegallant.ca
               - matchPattern: "*.*.forgejo-runner.svc.cluster.local"
               - matchPattern: "*.*.*.forgejo-runner.svc.cluster.local"
               - matchPattern: "*.*.*.*.forgejo-runner.svc.cluster.local"
@@ -78,6 +79,14 @@ spec:
         - matchName: raw.githubusercontent.com
         - matchName: releases.astral.sh
         - matchName: www.gasbuddy.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # OPNsense API for the opnsense-iac read-only drift check. Resolves to the
+    # LAN router; only its HTTPS API is allowed, not the LAN range or SSH.
+    - toFQDNs:
+        - matchName: opnsense.davegallant.ca
       toPorts:
         - ports:
             - port: "443"
