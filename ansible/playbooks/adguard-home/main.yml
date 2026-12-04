@@ -207,8 +207,8 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/lan-gateway-tailnet-clients.yml
         apply:
-          tags: ["adguard_lan_gateway"]
-      tags: ["adguard_lan_gateway"]
+          tags: ["adguard_policy", "adguard_lan_gateway"]
+      tags: ["adguard_policy", "adguard_lan_gateway"]
 
     # User rules are adguard_user_rules followed by the LAN gateway block
     # (generated from kubernetes/apps/lan-gateway/chart/values.yaml). Rules
