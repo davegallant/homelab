@@ -1,6 +1,18 @@
 ---
 - name: Install adguard-home
   hosts: adguard-home
+  vars:
+    adguard_api: http://127.0.0.1:80/control
+    adguard_dns_config:
+      upstream_dns: "{{ adguard_upstream_dns }}"
+      upstream_mode: "{{ adguard_upstream_mode }}"
+      bootstrap_dns: "{{ adguard_bootstrap_dns }}"
+      fallback_dns: "{{ adguard_fallback_dns }}"
+  module_defaults:
+    ansible.builtin.uri:
+      user: "{{ adguard_admin_username }}"
+      password: "{{ adguard_admin_password }}"
+      force_basic_auth: true
   tasks:
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-docker.yml
@@ -20,29 +32,13 @@
         dest: "~/docker-compose.yml"
         mode: "0640"
 
-    - name: Remove unrestricted AdGuard firewall rules
-      community.general.ufw:
-        rule: allow
-        delete: true
-        port: "{{ item.port }}"
-        proto: "{{ item.proto }}"
-      loop:
-        - { port: "53", proto: tcp }
-        - { port: "53", proto: udp }
-        - { port: "80", proto: tcp }
-        - { port: "3000", proto: tcp }
-        - { port: "443", proto: tcp }
-        - { port: "443", proto: udp }
-        - { port: "853", proto: tcp }
-        - { port: "853", proto: udp }
-
     - name: Allow AdGuard DNS from the LAN and tailnet
       community.general.ufw:
         rule: allow
         port: "{{ item.0.port }}"
         proto: "{{ item.0.proto }}"
         from_ip: "{{ item.1 }}"
-      loop: "{{ query('nested', adguard_dns_ports, [homelab_lan_subnet, '100.64.0.0/10']) }}"
+      loop: "{{ query('nested', adguard_dns_ports, [homelab_lan_subnet, homelab_tailnet_subnet]) }}"
       vars:
         adguard_dns_ports:
           - { port: "53", proto: tcp }
@@ -58,7 +54,7 @@
         port: "{{ item.0 }}"
         proto: tcp
         from_ip: "{{ item.1 }}"
-      loop: "{{ query('nested', ['80', '3000'], [homelab_lan_subnet, '100.64.0.0/10']) }}"
+      loop: "{{ query('nested', ['80', '3000'], [homelab_lan_subnet, homelab_tailnet_subnet]) }}"
 
     - name: Enable UFW
       community.general.ufw:
@@ -68,37 +64,145 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/docker-compose-up.yml
 
+    - name: Wait for the AdGuard API
+      ansible.builtin.uri:
+        url: "{{ adguard_api }}/status"
+      register: adguard_status
+      until: adguard_status.status == 200
+      retries: 30
+      delay: 2
+      check_mode: false
+      no_log: true
+      tags: ["adguard_policy", "adguard_lan_gateway"]
+
     - name: Read AdGuard DNS settings
       ansible.builtin.uri:
-        url: http://127.0.0.1:80/control/dns_info
-        user: "{{ homepage_adguard_home_username }}"
-        password: "{{ homepage_adguard_home_password }}"
-        force_basic_auth: true
+        url: "{{ adguard_api }}/dns_info"
         return_content: true
       register: adguard_dns_info
       check_mode: false
       no_log: true
+      tags: ["adguard_policy"]
 
     - name: Apply AdGuard upstream, bootstrap and fallback DNS
       ansible.builtin.uri:
-        url: http://127.0.0.1:80/control/dns_config
+        url: "{{ adguard_api }}/dns_config"
         method: POST
-        user: "{{ homepage_adguard_home_username }}"
-        password: "{{ homepage_adguard_home_password }}"
-        force_basic_auth: true
         body_format: json
-        body:
-          upstream_dns: "{{ adguard_upstream_dns }}"
-          upstream_mode: "{{ adguard_upstream_mode }}"
-          bootstrap_dns: "{{ adguard_bootstrap_dns }}"
-          fallback_dns: "{{ adguard_fallback_dns }}"
+        body: "{{ adguard_dns_config }}"
       when: >-
-        adguard_dns_info.json.upstream_dns != adguard_upstream_dns
-        or adguard_dns_info.json.upstream_mode != adguard_upstream_mode
-        or adguard_dns_info.json.bootstrap_dns != adguard_bootstrap_dns
-        or adguard_dns_info.json.fallback_dns != adguard_fallback_dns
+        adguard_dns_info.json | dict2items
+        | selectattr('key', 'in', adguard_dns_config.keys() | list)
+        | items2dict != adguard_dns_config
       changed_when: true
       no_log: true
+      tags: ["adguard_policy"]
+
+    - name: Read AdGuard filtering status
+      ansible.builtin.uri:
+        url: "{{ adguard_api }}/filtering/status"
+        return_content: true
+      register: adguard_filtering_status
+      check_mode: false
+      no_log: true
+      tags: ["adguard_policy", "adguard_lan_gateway"]
+
+    - name: Read AdGuard DNS rewrites
+      ansible.builtin.uri:
+        url: "{{ adguard_api }}/rewrite/list"
+        return_content: true
+      register: adguard_rewrite_list
+      check_mode: false
+      no_log: true
+      tags: ["adguard_policy"]
+
+    - name: Compute AdGuard filter and rewrite changes
+      ansible.builtin.set_fact:
+        adguard_filters_current: "{{ adguard_filtering_status.json.filters | default([], true) }}"
+        adguard_rewrites_current: >-
+          {%- set out = [] -%}
+          {%- for r in adguard_rewrite_list.json | default([], true) -%}
+          {%- set _ = out.append({'domain': r.domain, 'answer': r.answer}) -%}
+          {%- endfor -%}
+          {{ out }}
+      tags: ["adguard_policy"]
+
+    - name: Show AdGuard filter and rewrite changes
+      ansible.builtin.debug:
+        msg:
+          filters_added: "{{ adguard_filters | map(attribute='url') | difference(adguard_filters_current | map(attribute='url')) }}"
+          filters_removed: "{{ adguard_filters_current | map(attribute='url') | difference(adguard_filters | map(attribute='url')) }}"
+          rewrites_added: "{{ adguard_rewrites | reject('in', adguard_rewrites_current) }}"
+          rewrites_removed: "{{ adguard_rewrites_current | reject('in', adguard_rewrites) }}"
+      tags: ["adguard_policy"]
+
+    - name: Remove unmanaged AdGuard filters
+      ansible.builtin.uri:
+        url: "{{ adguard_api }}/filtering/remove_url"
+        method: POST
+        body_format: json
+        body: { url: "{{ item.url }}", whitelist: false }
+      loop: "{{ adguard_filters_current | rejectattr('url', 'in', adguard_filters | map(attribute='url') | list) }}"
+      loop_control:
+        label: "{{ item.url }}"
+      changed_when: true
+      no_log: true
+      tags: ["adguard_policy"]
+
+    - name: Add missing AdGuard filters
+      ansible.builtin.uri:
+        url: "{{ adguard_api }}/filtering/add_url"
+        method: POST
+        body_format: json
+        body: { name: "{{ item.name }}", url: "{{ item.url }}", whitelist: false }
+        timeout: 120
+      loop: "{{ adguard_filters | rejectattr('url', 'in', adguard_filters_current | map(attribute='url') | list) }}"
+      loop_control:
+        label: "{{ item.url }}"
+      changed_when: true
+      no_log: true
+      tags: ["adguard_policy"]
+
+    - name: Enable and rename AdGuard filters
+      ansible.builtin.uri:
+        url: "{{ adguard_api }}/filtering/set_url"
+        method: POST
+        body_format: json
+        body:
+          url: "{{ item.url }}"
+          whitelist: false
+          data: { name: "{{ (adguard_filters | selectattr('url', '==', item.url) | first).name }}", url: "{{ item.url }}", enabled: true }
+      loop: "{{ adguard_filters_current | selectattr('url', 'in', adguard_filters | map(attribute='url') | list) }}"
+      loop_control:
+        label: "{{ item.url }}"
+      when: >-
+        not item.enabled
+        or item.name != (adguard_filters | selectattr('url', '==', item.url) | first).name
+      changed_when: true
+      no_log: true
+      tags: ["adguard_policy"]
+
+    - name: Remove unmanaged AdGuard DNS rewrites
+      ansible.builtin.uri:
+        url: "{{ adguard_api }}/rewrite/delete"
+        method: POST
+        body_format: json
+        body: "{{ item }}"
+      loop: "{{ adguard_rewrites_current | reject('in', adguard_rewrites) }}"
+      changed_when: true
+      no_log: true
+      tags: ["adguard_policy"]
+
+    - name: Add missing AdGuard DNS rewrites
+      ansible.builtin.uri:
+        url: "{{ adguard_api }}/rewrite/add"
+        method: POST
+        body_format: json
+        body: "{{ item }}"
+      loop: "{{ adguard_rewrites | reject('in', adguard_rewrites_current) }}"
+      changed_when: true
+      no_log: true
+      tags: ["adguard_policy"]
 
     - ansible.builtin.include_tasks:
         file: ../../tasks/lan-gateway-tailnet-clients.yml
@@ -106,58 +210,33 @@
           tags: ["adguard_lan_gateway"]
       tags: ["adguard_lan_gateway"]
 
-    - name: Read AdGuard user rules
-      ansible.builtin.uri:
-        url: http://127.0.0.1:80/control/filtering/status
-        user: "{{ homepage_adguard_home_username }}"
-        password: "{{ homepage_adguard_home_password }}"
-        force_basic_auth: true
-        return_content: true
-      register: adguard_filtering_status
-      check_mode: false
-      no_log: true
-      tags: ["adguard_lan_gateway"]
-
-    # Replace only the marked LAN gateway block (from
-    # kubernetes/apps/lan-gateway/chart/values.yaml); unmarked copies of the
-    # same rules are dropped so the block stays the single owner.
-    - name: Compute AdGuard user rules with the LAN gateway block
+    # User rules are adguard_user_rules followed by the LAN gateway block
+    # (generated from kubernetes/apps/lan-gateway/chart/values.yaml). Rules
+    # added in the AdGuard UI are removed; add them to group_vars instead.
+    - name: Compute AdGuard user rules
       ansible.builtin.set_fact:
         adguard_user_rules_current: "{{ adguard_filtering_status.json.user_rules | default([], true) }}"
-        adguard_user_rules_desired: >-
-          {%- set cur = adguard_filtering_status.json.user_rules | default([], true) -%}
-          {%- set out = [] -%}
-          {%- set ns = namespace(inside=false) -%}
-          {%- for r in cur -%}
-          {%- if r == lan_gateway_adguard_rule_markers[0] -%}{%- set ns.inside = true -%}
-          {%- elif r == lan_gateway_adguard_rule_markers[1] -%}{%- set ns.inside = false -%}
-          {%- elif not ns.inside and r not in lan_gateway_adguard_rules -%}{%- set _ = out.append(r) -%}
-          {%- endif -%}
-          {%- endfor -%}
-          {{ out + lan_gateway_adguard_rules }}
-      tags: ["adguard_lan_gateway"]
+        adguard_user_rules_desired: "{{ adguard_user_rules + lan_gateway_adguard_rules }}"
+      tags: ["adguard_policy", "adguard_lan_gateway"]
 
-    - name: Show AdGuard LAN gateway rule changes
+    - name: Show AdGuard user rule changes
       ansible.builtin.debug:
         msg:
           added: "{{ adguard_user_rules_desired | difference(adguard_user_rules_current) }}"
           removed: "{{ adguard_user_rules_current | difference(adguard_user_rules_desired) }}"
-      tags: ["adguard_lan_gateway"]
+      tags: ["adguard_policy", "adguard_lan_gateway"]
 
     - name: Apply AdGuard user rules
       ansible.builtin.uri:
-        url: http://127.0.0.1:80/control/filtering/set_rules
+        url: "{{ adguard_api }}/filtering/set_rules"
         method: POST
-        user: "{{ homepage_adguard_home_username }}"
-        password: "{{ homepage_adguard_home_password }}"
-        force_basic_auth: true
         body_format: json
         body:
           rules: "{{ adguard_user_rules_desired }}"
       when: adguard_user_rules_desired != adguard_user_rules_current
       changed_when: true
       no_log: true
-      tags: ["adguard_lan_gateway"]
+      tags: ["adguard_policy", "adguard_lan_gateway"]
 
     - name: Serve HTTPS over the tailnet
       ansible.builtin.include_role:

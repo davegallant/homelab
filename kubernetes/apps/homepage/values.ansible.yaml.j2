@@ -16,8 +16,8 @@ configFiles:
 homepageEnv:
   HOMEPAGE_VAR_GOTIFY_API_KEY: {{ homepage_gotify_api_key | to_json }}
   HOMEPAGE_VAR_IMMICH_API_KEY: {{ homepage_immich_api_key | to_json }}
-  HOMEPAGE_VAR_ADGUARD_HOME_USERNAME: {{ homepage_adguard_home_username | to_json }}
-  HOMEPAGE_VAR_ADGUARD_HOME_PASSWORD: {{ homepage_adguard_home_password | to_json }}
+  HOMEPAGE_VAR_ADGUARD_HOME_USERNAME: {{ adguard_admin_username | to_json }}
+  HOMEPAGE_VAR_ADGUARD_HOME_PASSWORD: {{ adguard_admin_password | to_json }}
   HOMEPAGE_VAR_TRUENAS_API_KEY: {{ homepage_truenas_api_key | to_json }}
   HOMEPAGE_VAR_GATUS_URL: {{ gatus_url | to_json }}
   HOMEPAGE_VAR_HEADPLANE_URL: {{ headplane_url | to_json }}

@@ -8,13 +8,15 @@
 beszel_version: "0.21.2"
 
 homelab_lan_subnet: 192.168.1.0/24
+# Headscale/Tailscale CGNAT range: every tailnet address.
+homelab_tailnet_subnet: 100.64.0.0/10
 
 # Sources allowed to reach published container ports (see the DOCKER-USER block
 # in tasks/install-docker.yml). Docker's own bridge networks (172.16.0.0/12) are
 # always allowed. Services that genuinely need to be reachable off the tailnet
 # override this in their play's vars: (see bedrock).
 ufw_docker_allowed_sources:
-  - 100.64.0.0/10  # Tailscale (CGNAT range)
+  - "{{ homelab_tailnet_subnet }}"
 
 # Pangolin dashboard domain (VPS edge host). Shared by the VPS playbook
 # and the Gatus endpoint. Verified against the live VPS config (2026-10-03).
@@ -79,5 +81,96 @@ gotify_tailnet_ip: 100.100.0.10
 # so pods that alert through Gotify get the LAN answer too.
 lan_extra_adguard_rules:
   - "||gotify.davegallant.ca^$dnsrewrite={{ gotify_lan_ip }},client={{ homelab_lan_subnet }}"
-  # Tailnet clients (100.64.0.0/10) reach Gotify directly over the tailnet, not via Pangolin.
-  - "||gotify.davegallant.ca^$dnsrewrite={{ gotify_tailnet_ip }},client=100.64.0.0/10"
+  # Tailnet clients reach Gotify directly over the tailnet, not via Pangolin.
+  - "||gotify.davegallant.ca^$dnsrewrite={{ gotify_tailnet_ip }},client={{ homelab_tailnet_subnet }}"
+
+# DNS policy shared by both AdGuard instances (adguard-home playbook through the
+# API; gatus playbook through adguard-secondary.yaml.j2). Anything added in the
+# AdGuard UI and not listed here is removed on the next adguard-home run.
+# `id` is only used by the secondary's config file; keep it stable per URL.
+adguard_filters:
+  - name: AdGuard DNS filter
+    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+    id: 1
+  - name: OISD
+    url: https://big.oisd.nl
+    id: 1780769846
+  - name: TV telemetry / ACR (Okazakee)
+    url: https://raw.githubusercontent.com/Okazakee/tv-dns-blocklist/main/blocklist.txt
+    id: 1793804811
+
+adguard_rewrites:
+  - { domain: proxmox.davegallant.ca, answer: 192.168.1.205 }
+  - { domain: pve-g3-1.davegallant.ca, answer: 192.168.1.205 }
+  - { domain: pve-g3-2.davegallant.ca, answer: 192.168.1.206 }
+  - { domain: opnsense.davegallant.ca, answer: 192.168.1.1 }
+
+# Primary-only user rules (LAN devices), ahead of the managed lan-gateway block.
+adguard_user_rules:
+  - "@@||swasc.homedepot.ca^$important"
+  # Hisense / VIDAA TV: block telemetry, ads and ACR.
+  - "||ota-tv.intsmarthub.com^$important"
+  - "||ota-dl.intsmarthub.com^$important"
+  - "||unified-ter-na.hismarttv.com^"
+  - "||unified-ter.hismarttv.com^"
+  - "||unified-exc.hismarttv.com^"
+  - "||api-logsdk.hismarttv.com^"
+  - "||api-gps-na.hismarttv.com^"
+  - "||api-gps-em.hismarttv.com^"
+  - "||api-gps-eu.hismarttv.com^"
+  - "||api-cloudfalcon.hismarttv.com^"
+  - "||ad-cmp.hismarttv.com^"
+  - "||ad-imp.hismarttv.com^"
+  - "||ad-download.hismarttv.com^"
+  - "||ad-download-mam.hismarttv.com^"
+  - "||recommender-launcher.hismarttv.com^"
+  - "||api-4know-eu.hismarttv.com^"
+  - "||api-shoppingguider.hismarttv.com^"
+  - "||rpt-ads.vidaahub.com^"
+  - "||rsc-ads.vidaahub.com^"
+  - "||rpt-mntz.vidaahub.com^"
+  - "||rsc-mntz.vidaahub.com^"
+  - "||rpt-mntz-azure.vidaahub.com^"
+  - "||ter-jrnl-eu.vidaahub.com^"
+  - "||exc-jrnl-eu.vidaahub.com^"
+  - "||policy-jrnl-eu.vidaahub.com^"
+  - "||monetization-ad-tracking.prod-eu-c.az.vidaahub.com^"
+  - "||monetization-tenant-ads.prod-eu-c.az.vidaahub.com^"
+  - "||ads-privacy.vidaahub.com^"
+  - "||tracking-vss.vidaahub.com^"
+  - "||abtest-tv.vidaahub.com^"
+  - "||recommend-ui.vidaahub.com^"
+  - "||sttc-az-recommend-ui.vidaahub.com^"
+  - "||ads-portal-cdn.vidaatv.net^"
+  - "||hisense-beacons.xumo.com^"
+  - "||hisense-lite-beacons.xumo.com^"
+  - "||android-tv-beacons.xumo.com^"
+  - "||acr.unruly.co^"
+  - "||api.thetake.com^"
+  - "||trvdp.com^"
+  - "||de.ioam.de^"
+  # Stop devices bypassing AdGuard with hardcoded DoH.
+  - "||dns.google^"
+  - "||cloudflare-dns.com^"
+  # Hisense / VIDAA TV: keep updates, apps, streaming and voice working.
+  - "@@||upgrade-eu.hismarttv.com^$important"
+  - "@@||ota-tv.vidaahub.com^$important"
+  - "@@||download-upgrade.hismarttv.com^$important"
+  - "@@||cdn-plugin-sync-upgrade-juui.hismarttv.com^$important"
+  - "@@||appstore-vidaa.vidaahub.com^$important"
+  - "@@||app-appstore.hismarttv.com^$important"
+  - "@@||hub-msg.vidaahub.com^$important"
+  - "@@||params-msg-eu.vidaahub.com^$important"
+  - "@@||msg-eu.hismarttv.com^$important"
+  - "@@||auth-phone-eu.hismarttv.com^$important"
+  - "@@||auth-account.hismarttv.com^$important"
+  - "@@||vod-strm.vidaahub.com^$important"
+  - "@@||drm.hismarttv.com^$important"
+  - "@@||voiceservice-eu.hismarttv.com^$important"
+  - "@@||home-launcher.hismarttv.com^$important"
+  - "@@||synctime.hismarttv.com^$important"
+  - "@@||my.vidaa.com^$important"
+  - "@@||castreceiver.vidaatv.net^$important"
+  - "@@||api.us.hismarttv.com^$important"
+  - "@@||api.euro.hismarttv.com^$important"
+  - "@@||api.eu.hismarttv.com^$important"
