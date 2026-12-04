@@ -42,7 +42,7 @@
         rule: allow
         port: "445"
         proto: tcp
-        from_ip: 100.64.0.0/10
+        from_ip: "{{ homelab_tailnet_subnet }}"
 
     - name: Enable UFW
       community.general.ufw:

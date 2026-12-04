@@ -108,7 +108,7 @@
         rule: allow
         port: "53"
         proto: "{{ item }}"
-        from_ip: "100.64.0.0/10"
+        from_ip: "{{ homelab_tailnet_subnet }}"
       loop:
         - tcp
         - udp
