@@ -168,6 +168,38 @@ endpoints:
     alerts:
       - type: gotify
 
+  # Internet reachability from the LAN, by IP so DNS is not involved. Gatus
+  # egresses through the plain WAN, not a Mullvad policy route. Both failing
+  # together means an ISP or WAN outage; one alone is that provider. Gotify is
+  # on the LAN, so these alerts still arrive while the internet is down.
+  - name: wan-cloudflare
+    group: internet
+    url: "tcp://1.1.1.1:443"
+    interval: 30s
+    client:
+      timeout: 5s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: gotify
+        description: "Cannot reach Cloudflare 1.1.1.1:443. If wan-quad9 is also down, the ISP/WAN is down"
+        failure-threshold: 4
+        success-threshold: 2
+
+  - name: wan-quad9
+    group: internet
+    url: "tcp://9.9.9.9:443"
+    interval: 30s
+    client:
+      timeout: 5s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: gotify
+        description: "Cannot reach Quad9 9.9.9.9:443. If wan-cloudflare is also down, the ISP/WAN is down"
+        failure-threshold: 4
+        success-threshold: 2
+
   - name: truenas
     url: "{{ truenas_url }}"
     <<: *defaults
