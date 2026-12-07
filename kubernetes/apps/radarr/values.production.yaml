@@ -45,7 +45,7 @@ controllers:
         image:
           repository: docker.io/linuxserver/radarr
           tag: 7.0.3
-          digest: sha256:ee90f529885fa42b7d5a7f5b75816b01f9c39c8a9061fef9ab4f4e611a2964d1
+          digest: sha256:751d7e70b06fc824806d70b652f08d7ff347cf06725b14460fb36cea03bafd78
         # s6 resets the umask in non-root mode. Start Radarr directly so
         # imported media keeps the existing group-writable permissions.
         command:
