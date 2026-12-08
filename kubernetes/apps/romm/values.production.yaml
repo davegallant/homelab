@@ -63,6 +63,9 @@ controllers:
           DB_HOST: 127.0.0.1
           DB_NAME: romm
           DB_USER: romm-user
+          # s6-overlay refuses the root-owned emptyDir mounted at /run
+          # unless this explicit opt-in is set (RomM 5.5.x).
+          S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: "1"
         probes:
           startup:
             enabled: true
