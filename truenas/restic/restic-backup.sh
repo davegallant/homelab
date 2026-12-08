@@ -169,6 +169,13 @@ if [ -n "$RESTIC_EXCLUDE_FILE" ]; then
     EXCLUDE_ARGS=(--exclude-file "$RESTIC_EXCLUDE_FILE")
 fi
 
+# A run that dies mid-upload (e.g. a DNS outage, pve 2026-12-07) leaves its
+# repository lock behind, and the next run's forget then fails. The flock
+# above means no other run of this job is live, so remove stale locks first.
+# unlock only removes locks whose process is gone or that are over 30m old.
+timeout --signal=INT --kill-after=5m "$MAX_RUNTIME" \
+    restic -r "$RESTIC_REPOSITORY" unlock
+
 # --time records when the data was frozen. SIGINT lets restic remove its
 # repository lock before exiting; timeout exits 124, which the EXIT trap
 # reports.
