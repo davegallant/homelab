@@ -41,9 +41,11 @@ and 6 monthly archives. Restic history on top would only repeat it.
    `/run/restic-backup/<job>`. Restic records absolute paths, so the fixed
    path lets each run compare against the previous one instead of re-reading
    everything, and restores land under a predictable path.
-3. Backs up with tag `<job>` and the snapshot's creation time, then applies
+3. Removes stale repository locks left by a crashed run (`restic unlock`;
+   the job's `flock` rules out a live one).
+4. Backs up with tag `<job>` and the snapshot's creation time, then applies
    retention (7 daily, 4 weekly, 6 monthly) grouped by host and tag.
-4. Unmounts and reports the result to Gatus.
+5. Unmounts and reports the result to Gatus.
 
 Snapshots are taken while datasets are in use, so they are crash-consistent.
 Garage's LMDB metadata store is designed to recover from that state; for a
