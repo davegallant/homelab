@@ -1,6 +1,6 @@
 services:
   adguard-secondary:
-    image: docker.io/adguard/adguardhome:v1.0.1@sha256:727dbf6c9db29e5cf07fff9118cf1fc210e177a600c2f1f50e76f464cf0bea59
+    image: docker.io/adguard/adguardhome:v1.0.2@sha256:f44c2b346e95d6e52441c24cc3acdebeae1ac2ffefcad88ad8904e4e6216e218
     container_name: adguard-secondary
     network_mode: host
     restart: always
