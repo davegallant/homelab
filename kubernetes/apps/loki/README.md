@@ -8,8 +8,11 @@ userspace Tailscale sidecar registers the `loki` tailnet identity with
 the identity volume and recreate the Secret only when registering a new node.
 
 Kubernetes Alloy writes to the ClusterIP service. LXC Alloy shippers use the
-`loki` tailnet name on port 3100; the endpoint has no application-level
-authentication, so Headscale ACLs and Cilium policy restrict access.
+`loki` tailnet name on port 3100; Loki has no application-level
+authentication, so Headscale ACLs and Cilium policy restrict access. Tailnet
+traffic passes through the `tailnet-filter` Caddy sidecar, which allows only
+`/loki/api/v1/push` and `/ready` and returns 403 for the query API. Query
+Loki through Grafana or the in-cluster Service.
 See the [VictoriaMetrics chart](../victoriametrics/chart/) for its configuration.
 
 The daily Velero schedule backs up the data PVC and excludes Secrets. A
