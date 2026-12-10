@@ -51,8 +51,7 @@ ansible-playbook kubernetes/apps/qbittorrent/provision.yml \
 kubectl --context homelab apply -f kubernetes/apps/argocd/applications/qbittorrent.yaml
 ```
 
-Provisioning does not rotate an existing Tailscale registration Secret;
-refresh expired keys through a separately reviewed change. Keep the workload
+Keep the workload
 pinned to w-1 unless local-volume recovery and relocation are explicitly
 approved.
 
