@@ -24,7 +24,7 @@ Workload-specific constraints to preserve during changes and restores:
 - Immich PostgreSQL needs a writable root filesystem for its entrypoint.
 - Speedtest Tracker's app needs a writable root filesystem for its s6 runtime;
   its backup hook writes a protected temporary dump and renames it into place.
-- Alloy, k8s-readonly, and the qBittorrent egress monitor need scoped API tokens.
+- Alloy and the qBittorrent egress monitor need scoped API tokens.
 - qBittorrent and Prowlarr prepare writable runtime directories with non-root
   init containers; Prowlarr and FlareSolverr also need writable driver copies.
 - Lidarr, Radarr, and Sonarr use umask `002` for group-writable media files.
