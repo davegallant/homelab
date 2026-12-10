@@ -32,6 +32,8 @@
         dest: "~/docker-compose.yml"
         mode: "0640"
 
+    # Only DNS is open. The web UI and API are served over HTTPS through tailnet
+    # Caddy, which reaches AdGuard on 127.0.0.1:80.
     - name: Allow AdGuard DNS from the LAN and tailnet
       community.general.ufw:
         rule: allow
@@ -44,20 +46,6 @@
           - { port: "53", proto: tcp }
           - { port: "53", proto: udp }
 
-    # The web UI and API are served only over HTTPS through tailnet Caddy,
-    # which reaches AdGuard on 127.0.0.1:80. Plain HTTP would send the admin
-    # credentials in clear text.
-    - name: Remove plain-HTTP AdGuard web UI rules
-      community.general.ufw:
-        rule: allow
-        delete: true
-        port: "80"
-        proto: tcp
-        from_ip: "{{ item }}"
-      loop:
-        - "{{ homelab_lan_subnet }}"
-        - "{{ homelab_tailnet_subnet }}"
-
     # Tailnet Caddy binds only the tailnet IP.
     - name: Allow tailnet Caddy HTTPS from the tailnet
       community.general.ufw:
@@ -65,26 +53,6 @@
         port: "443"
         proto: tcp
         from_ip: "{{ homelab_tailnet_subnet }}"
-
-    # AdGuard encryption (DoH/DoT/DoQ) is disabled and the setup wizard (3000)
-    # only runs before first configuration; nothing listens on these.
-    - name: Remove unused AdGuard firewall rules
-      community.general.ufw:
-        rule: allow
-        delete: true
-        port: "{{ item.port }}"
-        proto: "{{ item.proto }}"
-        from_ip: "{{ item.from }}"
-      loop:
-        - { port: "853", proto: tcp, from: "{{ homelab_lan_subnet }}" }
-        - { port: "853", proto: tcp, from: "{{ homelab_tailnet_subnet }}" }
-        - { port: "853", proto: udp, from: "{{ homelab_lan_subnet }}" }
-        - { port: "853", proto: udp, from: "{{ homelab_tailnet_subnet }}" }
-        - { port: "443", proto: udp, from: "{{ homelab_lan_subnet }}" }
-        - { port: "443", proto: udp, from: "{{ homelab_tailnet_subnet }}" }
-        - { port: "443", proto: tcp, from: "{{ homelab_lan_subnet }}" }
-        - { port: "3000", proto: tcp, from: "{{ homelab_lan_subnet }}" }
-        - { port: "3000", proto: tcp, from: "{{ homelab_tailnet_subnet }}" }
 
     - name: Enable UFW
       community.general.ufw:

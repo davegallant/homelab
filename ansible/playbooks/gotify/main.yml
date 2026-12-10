@@ -43,12 +43,6 @@
         # Mailrise runs as a non-root user and must read it; ~ is 0700.
         mode: "0644"
 
-    - name: Create 'config' directory
-      ansible.builtin.file:
-        path: "~/config"
-        state: directory
-        mode: "0755"
-
     - name: Enable UFW
       community.general.ufw:
         state: enabled

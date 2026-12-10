@@ -1,10 +1,3 @@
-- name: Remove legacy Docker .list files to prevent Signed-By conflicts
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - /etc/apt/sources.list.d/docker.list
-
 - name: Install python
   ansible.builtin.apt:
     name:
