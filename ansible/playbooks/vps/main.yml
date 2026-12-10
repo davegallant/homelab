@@ -119,6 +119,7 @@
         src: traefik_config.yml.j2
         dest: "~/config/traefik/traefik_config.yml"
         mode: "0640"
+      register: traefik_static_config
 
     - name: Copy traefik dynamic config
       ansible.builtin.template:
@@ -205,6 +206,14 @@
         state: started
         restart: true
       when: headscale_config.changed
+
+    # Traefik reads its static configuration only at startup.
+    - name: Restart Traefik after static configuration changes # noqa: no-handler
+      community.docker.docker_container:
+        name: traefik
+        state: started
+        restart: true
+      when: traefik_static_config.changed
 
     - name: Read Headscale nodes
       ansible.builtin.command:
