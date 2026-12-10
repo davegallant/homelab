@@ -40,26 +40,15 @@
     # Enforce role and monitoring tags by hostname after nodes enroll.
     headscale_node_tags:
       adguard-home: [tag:monitored]
-      audiobookshelf: [tag:monitored, tag:pangolin]
-      bedrock: [tag:monitored]
-      bento-pdf: [tag:monitored, tag:pangolin]
+      bedrock-debian: [tag:monitored]
       cinema: [tag:monitored]
-      forgejo: [tag:monitored, tag:pangolin]
       gatus: [tag:gatus]
       gotify: [tag:monitored, tag:pangolin]
-      grafana: [tag:monitored]
       loki: [tag:loki]
       igotify: [tag:monitored, tag:pangolin]
-      invidious: [tag:monitored]
-      jellyfin: [tag:monitored, tag:pangolin]
       kratos: [tag:external]
-      mealie: [tag:monitored, tag:pangolin]
       muse: [tag:external]
-      navidrome: [tag:monitored, tag:pangolin]
-      paperless-ngx: [tag:monitored, tag:pangolin]
-      searxng: [tag:monitored]
-      umami: [tag:monitored, tag:pangolin]
-      upsnap: [tag:monitored]
+      upsnap-debian: [tag:monitored]
   tasks:
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-docker.yml
