@@ -126,6 +126,10 @@
         dest: "~/config/traefik/dynamic_config.yml"
         mode: "0640"
 
+    - name: Harden SSH and ban brute-force sources
+      ansible.builtin.include_role:
+        name: ssh_hardening
+
     - name: Allow SSH before enabling the firewall
       community.general.ufw:
         rule: allow
