@@ -32,7 +32,7 @@
         dest: "~/docker-compose.yml"
         mode: "0640"
 
-    - name: Allow AdGuard DNS and web UI from the LAN and tailnet
+    - name: Allow AdGuard DNS from the LAN and tailnet
       community.general.ufw:
         rule: allow
         port: "{{ item.0.port }}"
@@ -43,7 +43,20 @@
         adguard_ports:
           - { port: "53", proto: tcp }
           - { port: "53", proto: udp }
-          - { port: "80", proto: tcp }
+
+    # The web UI and API are served only over HTTPS through tailnet Caddy,
+    # which reaches AdGuard on 127.0.0.1:80. Plain HTTP would send the admin
+    # credentials in clear text.
+    - name: Remove plain-HTTP AdGuard web UI rules
+      community.general.ufw:
+        rule: allow
+        delete: true
+        port: "80"
+        proto: tcp
+        from_ip: "{{ item }}"
+      loop:
+        - "{{ homelab_lan_subnet }}"
+        - "{{ homelab_tailnet_subnet }}"
 
     # Tailnet Caddy binds only the tailnet IP.
     - name: Allow tailnet Caddy HTTPS from the tailnet
