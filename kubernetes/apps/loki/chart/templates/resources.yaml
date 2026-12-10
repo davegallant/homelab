@@ -36,7 +36,30 @@ metadata:
   name: loki-tailscale-config
 data:
   serve-config.json: |
-    {"TCP":{"3100":{"TCPForward":"127.0.0.1:3100"}}}
+    {"TCP":{"3100":{"TCPForward":"127.0.0.1:3101"}}}
+---
+# Loki has no authentication. Tailnet clients (LXC Alloy shippers, Gatus) reach
+# it only through this filter, which allows log pushes and the readiness check
+# and rejects the query API. In-cluster clients use the Service directly.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-tailnet-filter
+data:
+  Caddyfile: |
+    {
+      admin off
+      auto_https off
+      persist_config off
+    }
+
+    :3101 {
+      @allowed path /loki/api/v1/push /ready
+      handle @allowed {
+        reverse_proxy 127.0.0.1:3100
+      }
+      respond 403
+    }
 ---
 apiVersion: v1
 kind: Service
@@ -105,6 +128,26 @@ spec:
             - {name: data, mountPath: /loki}
             - {name: config, mountPath: /etc/loki}
             - {name: tmp, mountPath: /tmp}
+        - name: tailnet-filter
+          image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+          args: [caddy, run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - {name: XDG_CONFIG_HOME, value: /tmp/caddy/config}
+            - {name: XDG_DATA_HOME, value: /tmp/caddy/data}
+          resources:
+            requests: {cpu: 5m, memory: 24Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          volumeMounts:
+            - {name: tailnet-filter-config, mountPath: /etc/caddy, readOnly: true}
+            - {name: tailnet-filter-tmp, mountPath: /tmp}
         - name: tailscale
           image: ghcr.io/tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
           securityContext:
@@ -144,6 +187,10 @@ spec:
           emptyDir: {}
         - name: tailscale-config
           configMap: {name: loki-tailscale-config}
+        - name: tailnet-filter-config
+          configMap: {name: loki-tailnet-filter}
+        - name: tailnet-filter-tmp
+          emptyDir: {}
         - name: data
           persistentVolumeClaim: {claimName: loki-data}
         - name: config
