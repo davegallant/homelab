@@ -1,10 +1,11 @@
 # Managed by Ansible (playbooks/vps). Upstream reference:
 # https://docs.pangolin.net/self-host/manual/docker-compose
-# NOTE: api.insecure exposes the Traefik dashboard. That matches the current
-# manual deployment; consider restricting it once this is under Ansible.
+# The Traefik API and dashboard are disabled: nothing in the stack uses them,
+# and api.insecure served them unauthenticated on :8080 to every container on
+# the pangolin network.
 api:
-  insecure: true
-  dashboard: true
+  insecure: false
+  dashboard: false
 providers:
   http:
     endpoint: "http://pangolin:3001/api/v1/traefik-config"
@@ -44,6 +45,9 @@ entryPoints:
         certResolver: "letsencrypt"
   udp-19132:
     address: ":19132/udp"
+# Upstream Pangolin default. Pangolin HTTPS targets whose certificate does not
+# match the target hostname depend on it. Remove it only after checking every
+# HTTPS target in Pangolin's database verifies.
 serversTransport:
   insecureSkipVerify: true
 ping:
