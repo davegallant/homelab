@@ -19,7 +19,11 @@ contactPoints:
       - uid: gotify-webhook
         type: webhook
         settings:
-          url: https://gotify.davegallant.ca/message?token=$__env{GOTIFY_ALERT_TOKEN}
+          url: https://gotify.davegallant.ca/message
+          # Gotify accepts the application token as a bearer credential,
+          # which keeps it out of URLs and access logs.
+          authorization_scheme: Bearer
+          authorization_credentials: $__env{GOTIFY_ALERT_TOKEN}
           httpMethod: POST
           maxAlerts: 10
 policies:

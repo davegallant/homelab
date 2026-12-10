@@ -285,7 +285,7 @@ data:
             print("GOTIFY_TOKEN absent, not sending (gaps above)", file=sys.stderr)
             return
         body = json.dumps({"title": title, "message": message, "priority": 8}).encode()
-        req = urllib.request.Request(f"{GOTIFY_URL}?token={GOTIFY_TOKEN}", data=body, headers={"Content-Type": "application/json"}, method="POST")
+        req = urllib.request.Request(GOTIFY_URL, data=body, headers={"Content-Type": "application/json", "X-Gotify-Key": GOTIFY_TOKEN}, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 print(f"Gotify response: {r.status}")

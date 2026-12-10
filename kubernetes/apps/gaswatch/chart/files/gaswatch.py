@@ -798,7 +798,7 @@ async def send_gotify(config: Config, title: str, message: str) -> None:
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.post(
                 endpoint,
-                params={"token": config.gotify_token},
+                headers={"X-Gotify-Key": config.gotify_token},
                 data={"title": title, "message": message, "priority": "5"},
             ) as response:
                 if not 200 <= response.status < 300:
