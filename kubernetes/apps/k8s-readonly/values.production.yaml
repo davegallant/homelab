@@ -1,22 +1,17 @@
 ---
 # k8s-readonly — Argo CD production values (bjw-s app-template).
-# Tailnet-only read-only Kubernetes API proxy, for Tux's Velero/PV audit.
+# Tailnet-only, read-only Kubernetes API access for Muse.
 #
-# Chain: Tux (tailnet, via tunnel proxy)
-#   -> tailnet-gateway at 100.100.0.8 -> Gateway TLS termination
-#   -> Service port 8001 -> kubectl proxy on 0.0.0.0:8001 (default filter, NO
-#      --disable-filter, so writes are rejected by the proxy itself)
-#   -> https://kubernetes.default.svc with the pod's ServiceAccount
-#      token, whose RBAC is rbac.yaml (get/list/watch only, no secrets).
+# Chain: Muse (tailnet) -> tailnet-gateway at 100.100.0.8 -> Gateway TLS
+#   termination -> Service port 8001 -> Caddy -> https://kubernetes.default.svc
 #
-# Access remains tailnet-only. There is NO public URL and NO Pangolin
-# resource. The inbound Tailscale and Caddy sidecars have been removed.
+# Callers authenticate themselves: Muse sends its own ServiceAccount token
+# (`muse` in rbac.yaml) as `Authorization: Bearer`, and the API server checks
+# it. The pod holds no credential, so reaching the URL grants nothing. Caddy
+# also rejects anything but GET/HEAD, upgrades, and exec/attach/port-forward/
+# proxy paths before the request reaches the API server.
 #
-# kubectl is pinned to the Kubernetes 1.37.3 client (matching the
-# cluster minor) and its verified linux/amd64 manifest digest.
-#
-# There is deliberately no app Secret: the API auth is the pod's
-# ServiceAccount token (rbac.yaml), mounted by Kubernetes itself.
+# Access remains tailnet-only. There is NO public URL and NO Pangolin resource.
 controllers:
   k8s-readonly:
     type: deployment
@@ -24,13 +19,8 @@ controllers:
     serviceAccount:
       name: k8s-readonly
     pod:
-      # The proxy container needs the ServiceAccount token.
-      # serviceAccount.name above (controllers.k8s-readonly.serviceAccount.name,
-      # fixed by the 2026-10-24 Codex render check - pod.serviceAccountName
-      # is rejected by app-template) selects the SA; automount here
-      # mounts it into the pod. The token's RBAC is read-only and has no
-      # secrets access or write permissions.
-      automountServiceAccountToken: true
+      # Callers bring their own token; this pod needs no API credential.
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -51,26 +41,76 @@ controllers:
             drop:
               - ALL
         image:
-          repository: registry.k8s.io/kubectl
-          tag: v1.37.3
-          digest: sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
-        command:
-          - kubectl
-        args:
-          - proxy
-          - --address=0.0.0.0
-          - --port=8001
-          - --api-prefix=/
-          # The Gateway preserves the original Host, while kubectl proxy
-          # defaults to localhost-only. Allow the app hostname and loopback.
-          - '--accept-hosts=^(localhost|127\.0\.0\.1|\[::1\]|k8s-readonly\.tail\.davegallant\.ca)$'
+          repository: docker.io/library/caddy
+          tag: 2.11.9-alpine
+          digest: sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+        args: [caddy, run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
+        env:
+          XDG_CONFIG_HOME: /tmp/caddy/config
+          XDG_DATA_HOME: /tmp/caddy/data
         resources:
           requests:
             cpu: 10m
-            memory: 100Mi
+            memory: 32Mi
           limits:
             cpu: 500m
-            memory: 512Mi
+            memory: 128Mi
+
+configMaps:
+  caddy:
+    data:
+      Caddyfile: |
+        {
+        	admin off
+        	auto_https off
+        	persist_config off
+        }
+
+        :8001 {
+        	# Caddy redacts the Authorization header in access logs.
+        	log
+
+        	route {
+        		@interactive path_regexp ^/api/v1/(namespaces/[^/]+/)?(pods|services|nodes)/[^/]+/(exec|attach|portforward|proxy)
+        		respond @interactive 403
+
+        		@upgrade header Connection *Upgrade*
+        		respond @upgrade 403
+
+        		@write not method GET HEAD
+        		respond @write 405
+
+        		@anonymous not header Authorization "Bearer *"
+        		respond @anonymous 401
+
+        		reverse_proxy https://kubernetes.default.svc:443 {
+        			header_up Host kubernetes.default.svc
+        			transport http {
+        				tls_trusted_ca_certs /etc/kube-ca/ca.crt
+        				tls_server_name kubernetes.default.svc
+        			}
+        		}
+        	}
+        }
+
+persistence:
+  caddy:
+    type: configMap
+    identifier: caddy
+    globalMounts:
+      - path: /etc/caddy
+        readOnly: true
+  kube-ca:
+    type: configMap
+    name: kube-root-ca.crt
+    globalMounts:
+      - path: /etc/kube-ca
+        readOnly: true
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
+
 service:
   k8s-readonly:
     controller: k8s-readonly
@@ -91,7 +131,7 @@ rawResources:
         description: >
           Default deny for the readonly API proxy. Ingress comes only from
           the tailnet Gateway (see the tailnet-gateway chart). Egress is DNS
-          and the in-cluster API server.
+          and the Kubernetes API server.
         endpointSelector: {}
         egress:
           - toEndpoints:
@@ -105,7 +145,7 @@ rawResources:
                   - port: "53"
                     protocol: TCP
           - toEntities:
-              - cluster
+              - kube-apiserver
         egressDeny:
           - toCIDR:
               - 192.168.1.0/24
