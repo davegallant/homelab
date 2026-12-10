@@ -1,8 +1,9 @@
 ---
-# Read-only RBAC for the k8s-readonly proxy. Applied by hand, NOT via
-# Argo CD (same reason as namespace.yaml: homelab project cannot create
-# ClusterRoles/ClusterRoleBindings). Review this file in full before
-# applying - it is the security boundary for the whole proxy.
+# Read-only RBAC for k8s-readonly callers. Applied by hand, NOT via Argo CD
+# (the homelab project cannot create ClusterRoles/ClusterRoleBindings). The
+# proxy pod's own ServiceAccount is rendered by the Argo chart and has no
+# binding.
+# Review this file in full before applying: it is the security boundary.
 #
 # ALLOWED: get/list/watch only, on the resources needed for a Velero/PV
 # audit. Pod logs are get-only via the pods/log subresource. NOT allowed,
@@ -11,20 +12,9 @@
 # else. A token leak therefore gives read-only cluster state, never Secrets
 # or a write.
 #
-# Defense in depth, in order: (1) this RBAC, (2) kubectl proxy's default
-# filter (no --disable-filter, so writes are rejected by the proxy
-# itself before they reach the API server), (3) tailnet-only access
-# through the shared tailnet Gateway (no public URL, no Pangolin resource).
-# The proxy itself does not authenticate callers: every tailnet node the
-# Headscale ACL allows to reach the Gateway on 443 can read through it.
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: k8s-readonly
-  namespace: k8s-readonly
-  labels:
-    app.kubernetes.io/name: k8s-readonly
----
+# Defense in depth, in order: (1) each caller's own token, checked by the API
+# server; the proxy pod holds none, (2) this RBAC, (3) Caddy's method and path
+# filter, (4) tailnet-only access through the shared Gateway.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -63,5 +53,30 @@ roleRef:
   name: k8s-readonly
 subjects:
   - kind: ServiceAccount
-    name: k8s-readonly
+    name: muse
     namespace: k8s-readonly
+---
+# Muse's own identity. Muse sends this token as `Authorization: Bearer`;
+# the API server, not the proxy, authenticates it. Copy it to Muse and Vault
+# (`muse_k8s_readonly_token`) without printing it:
+#   kubectl -n k8s-readonly get secret muse-token -o jsonpath='{.data.token}' | base64 -d | pbcopy
+# Revoke by deleting the Secret; recreate it to rotate.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: muse
+  namespace: k8s-readonly
+  labels:
+    app.kubernetes.io/name: k8s-readonly
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: muse-token
+  namespace: k8s-readonly
+  labels:
+    app.kubernetes.io/name: k8s-readonly
+  annotations:
+    kubernetes.io/service-account.name: muse
+type: kubernetes.io/service-account-token
