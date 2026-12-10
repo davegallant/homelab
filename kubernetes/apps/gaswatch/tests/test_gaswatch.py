@@ -1153,3 +1153,40 @@ def test_gotify_network_error_never_exposes_token(monkeypatch, tmp_path) -> None
 
     assert "secret" not in str(error.value)
     assert "ClientError" in str(error.value)
+
+
+def test_gotify_token_is_sent_as_header_not_query(monkeypatch, tmp_path) -> None:
+    calls = []
+
+    class Response:
+        status = 200
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args) -> None:
+            return None
+
+    class RecordingSession:
+        def __init__(self, **kwargs) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args) -> None:
+            return None
+
+        def post(self, url, **kwargs):
+            calls.append((url, kwargs))
+            return Response()
+
+    monkeypatch.setattr("gaswatch.aiohttp.ClientSession", RecordingSession)
+    config = config_for_path(tmp_path / "state.json")
+
+    asyncio.run(send_gotify(config, "title", "body"))
+
+    [(url, kwargs)] = calls
+    assert config.gotify_token not in url
+    assert "params" not in kwargs
+    assert kwargs["headers"] == {"X-Gotify-Key": config.gotify_token}

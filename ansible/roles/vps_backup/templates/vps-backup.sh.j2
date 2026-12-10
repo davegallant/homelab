@@ -22,7 +22,10 @@ STAGING="$(mktemp -d /var/tmp/vps-backup.XXXXXX)"
 
 backup_failed() {
     if [ -n "${GOTIFY_URL:-}" ] && [ -n "${GOTIFY_TOKEN:-}" ]; then
-        curl -fsS --max-time 30 -X POST "${GOTIFY_URL%/}/message?token=${GOTIFY_TOKEN}" \
+        # The header comes from a file descriptor, so the token stays out of
+        # URLs, proxy logs and curl's argv.
+        curl -fsS --max-time 30 -X POST "${GOTIFY_URL%/}/message" \
+            -H @<(printf 'X-Gotify-Key: %s\n' "$GOTIFY_TOKEN") \
             -F "title=VPS backup failed" \
             -F "message=$1" \
             -F "priority=8" || true
