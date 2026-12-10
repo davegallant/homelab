@@ -7,6 +7,7 @@
       - sqlite3
     state: present
     update_cache: true
+    cache_valid_time: 3600
     # Deliberately from distribution repos, not version-pinned:
     # unattended-upgrades keeps them current, and restic repos are stable
     # across versions.
