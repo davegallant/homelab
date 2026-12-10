@@ -1,3 +1,15 @@
+- name: Read the installed beszel-agent version
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - --showformat=${Version}
+      - --show
+      - beszel-agent
+  register: beszel_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
 - name: Download beszel-agent package
   ansible.builtin.get_url:
     # beszel_version is defined in group_vars/all/vars.yaml. Renovate groups
@@ -6,16 +18,21 @@
     checksum: "sha256:https://github.com/henrygd/beszel/releases/download/v{{ beszel_version }}/beszel_{{ beszel_version }}_checksums.txt"
     dest: /tmp/beszel-agent.deb
     mode: "0644"
+  when: beszel_installed.stdout != beszel_version
 
 - name: Install beszel-agent package
   ansible.builtin.apt:
     deb: /tmp/beszel-agent.deb
-  when: not ansible_check_mode
+  register: beszel_package
+  when:
+    - beszel_installed.stdout != beszel_version
+    - not ansible_check_mode
 
 - name: Remove downloaded beszel-agent package
   ansible.builtin.file:
     path: /tmp/beszel-agent.deb
     state: absent
+  when: beszel_installed.stdout != beszel_version
 
 - name: Configure beszel-agent
   ansible.builtin.copy:
@@ -27,6 +44,7 @@
     owner: beszel
     group: beszel
     mode: "0600"
+  register: beszel_config_websocket
   no_log: true
   when: (beszel_agent_mode | default('websocket')) == 'websocket'
 
@@ -38,6 +56,7 @@
     owner: beszel
     group: beszel
     mode: "0600"
+  register: beszel_config_ssh
   no_log: true
   when: (beszel_agent_mode | default('websocket')) == 'ssh'
 
@@ -58,18 +77,31 @@
     owner: root
     group: root
     mode: "0644"
+  register: beszel_override_ssh
   no_log: true
   when: (beszel_agent_mode | default('websocket')) == 'ssh'
 
-- name: Reset failed state from the package's own first-boot start attempt
+- name: Reset failed state from the package's own first-boot start attempt # noqa: no-handler
   ansible.builtin.command:
     cmd: systemctl reset-failed beszel-agent
   changed_when: false
   failed_when: false
+  when: beszel_package is changed
 
 - name: Enable and start beszel-agent
   ansible.builtin.systemd:
     name: beszel-agent
     daemon_reload: true
     enabled: true
+    state: started
+
+- name: Restart beszel-agent after changes # noqa: no-handler
+  ansible.builtin.systemd:
+    name: beszel-agent
+    daemon_reload: true
     state: restarted
+  when: >-
+    beszel_package is changed
+    or beszel_config_websocket is changed
+    or beszel_config_ssh is changed
+    or beszel_override_ssh is changed
