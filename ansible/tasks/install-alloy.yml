@@ -13,10 +13,14 @@
     state: directory
     mode: "0755"
 
+# The checksum pins the key file holding Grafana's signing key
+# B53A E77B ADB6 30A6 8304 6005 963F A277 1045 8545. If Grafana reissues the
+# file, verify the fingerprint with `gpg --show-keys` before updating it.
 - name: Download Grafana GPG key
   ansible.builtin.get_url:
     url: https://apt.grafana.com/gpg-full.key
     dest: /etc/apt/keyrings/grafana.asc
+    checksum: sha256:d8f5f6f4c174c3b9184cb6ebbf691a2ee69831a109425de4e821f5b43c53a2f8
     mode: "0644"
   register: alloy_apt_key
 
