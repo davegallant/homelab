@@ -28,9 +28,11 @@ runner:
         # Job containers stay unprivileged; the DinD pod sidecar is privileged.
         privileged: false
         network: host
-        # Provide the DinD client certificates to trusted image-build jobs.
-        # The chart uses a string for container.options.
-        options: "--volume /certs/client:/certs/client:ro"
+        # The DinD client certificates give root on the privileged daemon, so
+        # jobs get them only by declaring the mount in their workflow:
+        #   container: {image: node:22-bookworm, volumes: ["/certs/client:/certs/client:ro"]}
+        # Only arca's publish-image job does. Without them, DinD's TLS client
+        # verification rejects jobs that reach 127.0.0.1:2376.
         valid_volumes:
           - /certs/client
 
