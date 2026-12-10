@@ -4,7 +4,7 @@ suspend: false
 image:
   repository: dhi.io/python
   tag: 3.15.2-debian13
-  digest: sha256:e8b42dfa624fca10140536ae2244c711c772f8fd03ee2f860bfb482299a05f1d
+  digest: sha256:404f224b8cd786c97582f346b37ad4ad4db88adf50854a2806f491a5b9e5d23f
 state:
   claimName: gaswatch-state
   size: 256Mi
