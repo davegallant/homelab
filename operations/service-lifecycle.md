@@ -44,8 +44,9 @@ retain protected rollback data for a stated period. Remove resource configuratio
 and live resources separately, with a reviewed per-resource deletion list.
 Never use bulk pruning to infer what is safe to delete.
 
-Beszel, Headlamp and k8s-readonly remain until usage and
-access requirements establish that one can be retired. Do not equate similar
+Beszel and Headlamp remain until usage and access requirements establish that
+one can be retired. k8s-readonly is Muse's read-only API access; keep it while
+Muse uses it. Do not equate similar
 names or UI functions with redundant operational needs.
 
 ## Incident evidence

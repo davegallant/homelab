@@ -43,6 +43,6 @@ new alert's metric and notification path; establish a fully off-cluster heartbea
 with an independently reachable notification destination; run the isolated restore
 drills; investigate the next scheduled watchdog run; review each retained PVC
 before deletion. No live service, PVC, credentials or backup was deleted. No
-restore drill or deployment was performed. Retiring Beszel, Headlamp or
-k8s-readonly still needs actual usage evidence; these are review candidates,
-not approved removals inferred from functional overlap.
+restore drill or deployment was performed. Retiring Beszel or Headlamp
+still needs actual usage evidence; these are review candidates, not approved
+removals inferred from functional overlap. k8s-readonly serves Muse.
