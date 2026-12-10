@@ -8,6 +8,33 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-common-packages.yml
 
+    # Proxmox rewrites the container's resolv.conf on start, replacing the
+    # tailnet resolver Tailscale installs. Without MagicDNS, Alloy cannot
+    # resolve `loki`. The marker file tells Proxmox to leave it alone.
+    - name: Keep Proxmox from managing resolv.conf
+      ansible.builtin.file:
+        path: /etc/.pve-ignore.resolv.conf
+        state: touch
+        mode: "0644"
+        modification_time: preserve
+        access_time: preserve
+
+    - name: Read the active resolver
+      ansible.builtin.command:
+        cmd: grep -q '^nameserver 100.100.100.100' /etc/resolv.conf
+      register: cinema_tailnet_dns
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # Toggle accept-dns instead of restarting tailscaled, which would drop the
+    # Tailscale SSH session this play runs over.
+    - name: Have Tailscale reinstall the tailnet resolver
+      ansible.builtin.shell:
+        cmd: tailscale set --accept-dns=false && tailscale set --accept-dns=true
+      changed_when: true
+      when: cinema_tailnet_dns.rc != 0
+
     - name: Install packages
       ansible.builtin.apt:
         name:
@@ -16,6 +43,7 @@
           - samba
         state: present
         update_cache: true
+        cache_valid_time: 3600
 
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-alloy.yml
