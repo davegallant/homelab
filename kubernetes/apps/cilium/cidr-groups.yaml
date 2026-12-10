@@ -1,0 +1,13 @@
+---
+# The Pangolin VPS public address. Workload policies reference this group
+# (toCIDRSet: cidrGroupRef) so a VPS move changes one file. Keep it aligned with
+# pangolin_vps_public_ipv4 in ansible/playbooks/vps/main.yml. Sync this before
+# any policy that references it: an unknown group matches nothing, which would
+# cut Newt tunnels and public routes.
+apiVersion: cilium.io/v2
+kind: CiliumCIDRGroup
+metadata:
+  name: pangolin-vps
+spec:
+  externalCIDRs:
+    - 72.11.149.242/32
