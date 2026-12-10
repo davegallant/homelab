@@ -127,16 +127,19 @@
         shell: /usr/sbin/nologin
         create_home: false
 
+    - name: Check for the Samba user
+      ansible.builtin.command:
+        argv: [pdbedit, -L, -u, "{{ cinema_samba_username }}"]
+      register: cinema_samba_user
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # The password goes through stdin, so it never appears in a process's argv.
     - name: Configure Samba password
-      ansible.builtin.shell:
-        cmd: |
-          set -o pipefail
-          if pdbedit -L -u "{{ cinema_samba_username }}" >/dev/null 2>&1; then
-            printf '%s\n%s\n' "{{ cinema_samba_password }}" "{{ cinema_samba_password }}" | smbpasswd -s "{{ cinema_samba_username }}"
-          else
-            printf '%s\n%s\n' "{{ cinema_samba_password }}" "{{ cinema_samba_password }}" | smbpasswd -s -a "{{ cinema_samba_username }}"
-          fi
-        executable: /usr/bin/bash
+      ansible.builtin.command:
+        argv: "{{ ['smbpasswd', '-s'] + ([] if cinema_samba_user.rc == 0 else ['-a']) + [cinema_samba_username] }}"
+        stdin: "{{ cinema_samba_password }}\n{{ cinema_samba_password }}"
       changed_when: true
       no_log: true
 
