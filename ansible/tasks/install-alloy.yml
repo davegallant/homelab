@@ -5,6 +5,7 @@
       - python3-debian
     state: present
     update_cache: true
+    cache_valid_time: 3600
 
 - name: Ensure /etc/apt/keyrings directory exists
   ansible.builtin.file:
@@ -17,6 +18,7 @@
     url: https://apt.grafana.com/gpg-full.key
     dest: /etc/apt/keyrings/grafana.asc
     mode: "0644"
+  register: alloy_apt_key
 
 - name: Add Grafana APT repository
   ansible.builtin.deb822_repository:
@@ -27,13 +29,15 @@
     components: main
     signed_by: /etc/apt/keyrings/grafana.asc
     state: present
+  register: alloy_apt_source
 
 - name: Install alloy
   ansible.builtin.apt:
     name:
       - alloy
     state: present
-    update_cache: true
+    update_cache: "{{ alloy_apt_key is changed or alloy_apt_source is changed }}"
+  register: alloy_package
 
 - name: Ensure docker group exists
   ansible.builtin.group:
@@ -46,6 +50,7 @@
     name: alloy
     groups: docker
     append: true
+  register: alloy_docker_group
   when: alloy_docker_discovery | default(true)
 
 - name: Create /etc/alloy directory
@@ -62,6 +67,7 @@
     dest: /etc/alloy/config.alloy
     mode: "0644"
     backup: true
+  register: alloy_config
 
 - name: Disable Alloy reporting
   ansible.builtin.lineinfile:
@@ -70,10 +76,18 @@
     line: "CUSTOM_ARGS=--disable-reporting"
     create: true
     mode: "0644"
+  register: alloy_args
 
 - name: Enable and start alloy
   ansible.builtin.systemd:
     name: alloy
-    daemon_reload: true
     enabled: true
+    state: started
+
+- name: Restart alloy after changes # noqa: no-handler
+  ansible.builtin.systemd:
+    name: alloy
     state: restarted
+  when: >-
+    alloy_package is changed or alloy_docker_group is changed
+    or alloy_config is changed or alloy_args is changed
