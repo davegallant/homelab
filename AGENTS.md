@@ -89,8 +89,8 @@ Every service playbook follows this exact pattern:
 - **Privilege escalation**: not specified (hosts are accessed as root via Tailscale SSH)
 - **Edge hosts** (e.g. `vps`): reached over plain SSH via the operator's
   `~/.ssh/config`, not the tailnet — set `ansible_user: root` in the play,
-  allow SSH and required agent ports before enabling UFW, skip Alloy without
-  a Loki route, and opt out of CI with `.no-ci`. The VPS runs Beszel in SSH
+  allow SSH and required agent ports before enabling UFW, and skip Alloy
+  without a Loki route. The VPS runs Beszel in SSH
   mode; restrict its agent port to the hub's verified egress IP.
 - **Task directive order**: `name:` first, then module with parameters, then conditionals
 - **Hosts value**: must match the playbook directory name and the inventory hostname
@@ -151,12 +151,6 @@ port only from the hub's configured egress IP.
 - Variables: `UPPER_SNAKE_CASE`, always double-quoted (`"$VAR"`)
 - Temp file cleanup: use `trap ... EXIT`
 
-## CI / GitHub Actions Conventions
-
-- Workflow and step names: sentence case; action versions: major-version pinning (`@v6`)
-- Runner: `ubuntu-latest`; multi-line shell: `run: |` (literal block scalar)
-- Automated commit messages: conventional commits format (`chore: update containers table`)
-
 ## Dependency Management
 
 - **Renovate** opens PRs as soon as updates are available (`renovate.json`). Nothing auto-merges -- merging
@@ -185,9 +179,7 @@ image IDs after each deployment before calling the update live.
 5. If using secrets, reference via `{{ variable }}` and define in `group_vars/all/secrets.yaml`.
    Non-secret shared values go in `group_vars/all/vars.yaml` (unencrypted)
 6. Run `just lint` from the repo root before opening a PR
-7. If the host must never run in CI (edge infra like the VPS), add a
-   `.no-ci` marker file in the playbook directory with a comment explaining why
-8. If the service runs a Newt sidecar (public through Pangolin), add it to
+7. If the service runs a Newt sidecar (public through Pangolin), add it to
    `kubernetes/apps/lan-gateway/chart/values.yaml` `apps` (Kubernetes) or
    `excluded` with a reason. `just lint` fails otherwise. Deploy order: sync
    `lan-gateway`, prove the route, then run the `adguard-home` playbook with
@@ -290,11 +282,6 @@ secret.
 - Render Kubernetes Secrets from Ansible Vault into protected temporary files
   through the apply playbook. Keep secret values out of Git and command output.
 - Alloy's Talos DaemonSet reads pod logs through the Kubernetes API with a
-  node-local pod selector. It cannot read Talos node service logs. Its Loki
-  LAN firewall exception is scoped to TCP 3100 from the Talos node IPs.
-- Before adding Loki sources, check Grafana's `df -i /` as well as `df -h /`.
-  Loki chunks exhausted the 12 GiB LXC's inodes while 2.1 GiB of blocks
-  remained free; writes to Loki's WAL and chunks then failed. Expand its root
-  disk through `expand-grafana-rootfs.yml` after confirming an off-host backup.
-  Reapplying the Grafana Compose stack restarts Loki; wait for `/ready` to
-  recover before checking ingestion.
+  node-local pod selector. It cannot read Talos node service logs.
+- Loki's tailnet listener accepts only pushes and `/ready`; query Loki through
+  Grafana or the in-cluster Service.
