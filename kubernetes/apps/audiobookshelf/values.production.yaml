@@ -98,8 +98,8 @@ controllers:
           - --disable-ssh
         image:
           repository: docker.io/fosrl/newt
-          tag: 1.22.0
-          digest: sha256:047ca00209592ea711a430c7858d8ef2164f3ccbb2edc8472e4a93abb0f188ca
+          tag: 1.22.1
+          digest: sha256:477f1929fc9e2c7180e776d16b0c6b69a6603e5fadf07035ff09e9fa69680a06
         envFrom:
           - secretRef:
               name: audiobookshelf-newt-external
