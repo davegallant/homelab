@@ -312,13 +312,13 @@ rawResources:
           matchLabels:
             k8s:app.kubernetes.io/name: prowlarr
         egress:
-          - toCIDR:
-              - 72.11.149.242/32
-              - 104.21.68.109/32
-              - 162.248.221.215/32
-              - 162.248.221.248/32
-              - 172.64.80.1/32
-              - 194.127.164.6/32
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+              - cidr: 104.21.68.109/32
+              - cidr: 162.248.221.215/32
+              - cidr: 162.248.221.248/32
+              - cidr: 172.64.80.1/32
+              - cidr: 194.127.164.6/32
             toPorts:
               - ports:
                   - port: "443"

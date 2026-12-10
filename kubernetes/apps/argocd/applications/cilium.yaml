@@ -21,7 +21,7 @@ spec:
       targetRevision: main
       path: kubernetes/apps/cilium
       directory:
-        include: network-policy.yaml
+        include: "{network-policy.yaml,cidr-groups.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: cilium-system
