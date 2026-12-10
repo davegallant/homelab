@@ -6,7 +6,7 @@ Workload-to-workload traffic includes **0 cross-node** and **14,543 same-node** 
 
 ## Capture and limits
 
-- Capture file: [`hubble-flows-20261024T2226Z.jsonl.gz`](hubble-flows-20261024T2226Z.jsonl.gz) (gzip-compressed JSONL from `hubble --port-forward --kube-namespace cilium-system observe --follow --all-namespaces --output json --print-node-name`; no verdict filter).
+- Capture file: `hubble-flows-20261024T2226Z.jsonl.gz`, removed from the repository and its history on 2026-12-10 (gzip-compressed JSONL from `hubble --port-forward --kube-namespace cilium-system observe --follow --all-namespaces --output json --print-node-name`; no verdict filter).
 - Capture event times: `2026-10-24T22:26:19.393085795Z` through `2026-10-24T22:56:36.006150735Z` (30 minutes 16.6 seconds between first and last events). Hubble Relay was healthy with 3/3 nodes connected when the capture began.
 - Pod placement was joined by endpoint IP against the inventories saved at capture start and end. Host endpoint IPs were mapped to nodes using the saved CiliumNode address inventory. Non-pod source IPs are retained in parentheses; events without a pod identity are not assigned to a workload.
 - A 30-minute sample misses infrequent and scheduled traffic, including hourly RSS syncs and nightly jobs. This is a sample map, not a complete inventory.
