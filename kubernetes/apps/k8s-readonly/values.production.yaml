@@ -89,11 +89,9 @@ rawResources:
         namespace: k8s-readonly
       spec:
         description: >
-          Default deny for the readonly API proxy. Ingress is via the
-          Tailscale sidecar TCPForward to localhost Caddy, not via
-          cluster networking, so no pod ingress is allowed. Egress is
-          DNS and the in-cluster API server. No external destinations
-          are permitted without Hubble evidence.
+          Default deny for the readonly API proxy. Ingress comes only from
+          the tailnet Gateway (see the tailnet-gateway chart). Egress is DNS
+          and the in-cluster API server.
         endpointSelector: {}
         egress:
           - toEndpoints:
