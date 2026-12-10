@@ -9,9 +9,10 @@
   ansible.builtin.apt:
     name:
       - python3
-      - python3-pip
       - python3-requests
     state: present
+    update_cache: true
+    cache_valid_time: 3600
 
 - name: Ensure /etc/apt/keyrings directory exists
   ansible.builtin.file:
@@ -25,16 +26,19 @@
     dest: /etc/apt/keyrings/docker.asc
     mode: "0644"
     force: true
+  register: docker_apt_key
 
 - name: Add Docker repository sources file (with keyring)
   ansible.builtin.template:
     src: docker.sources.j2
     dest: /etc/apt/sources.list.d/docker.sources
     mode: "0644"
+  register: docker_apt_source
 
-- name: Update apt cache to load Docker repo
+- name: Update apt cache to load Docker repo # noqa: no-handler
   ansible.builtin.apt:
     update_cache: true
+  when: docker_apt_key is changed or docker_apt_source is changed
 
 - name: Install docker
   ansible.builtin.apt:
@@ -45,6 +49,33 @@
       - docker-ce-cli
       - docker-compose-plugin
     state: present
+
+# Docker's default json-file driver never rotates. The local driver rotates and
+# compresses, and `docker logs` (which Alloy uses) still works. It applies to
+# containers created after the daemon restarts. Other daemon.json keys are kept.
+- name: Read Docker daemon configuration
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: docker_daemon_json
+  failed_when: false
+
+- name: Rotate container logs
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: >-
+      {{ ((docker_daemon_json.content | default('e30=') | b64decode | from_json)
+      | combine({'log-driver': 'local', 'log-opts': {'max-size': '20m', 'max-file': '5'}}))
+      | to_nice_json }}
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_daemon_config
+
+- name: Restart Docker to apply the daemon configuration # noqa: no-handler
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+  when: docker_daemon_config is changed
 
 - name: Ensure ufw is installed
   ansible.builtin.apt:
