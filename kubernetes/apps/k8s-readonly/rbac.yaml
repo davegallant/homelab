@@ -14,8 +14,9 @@
 # Defense in depth, in order: (1) this RBAC, (2) kubectl proxy's default
 # filter (no --disable-filter, so writes are rejected by the proxy
 # itself before they reach the API server), (3) tailnet-only access
-# (no public URL, no Pangolin resource), (4) no Headscale ACL change
-# needed because the sidecar joins untagged (member-owned).
+# through the shared tailnet Gateway (no public URL, no Pangolin resource).
+# The proxy itself does not authenticate callers: every tailnet node the
+# Headscale ACL allows to reach the Gateway on 443 can read through it.
 apiVersion: v1
 kind: ServiceAccount
 metadata:

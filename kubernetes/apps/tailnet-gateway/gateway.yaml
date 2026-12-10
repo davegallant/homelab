@@ -1,8 +1,4 @@
 ---
-# GATE-0-OPEN: GatewayClass cilium and TLS Secret are unproven.
-# Do NOT sync until Gate 0 proves GatewayClass exists, Cilium
-# gatewayAPI/LB-IPAM values are set, and the wildcard Secret
-# issuance plan is approved. See README.md.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -10,7 +6,6 @@ metadata:
   namespace: tailnet-gateway
 spec:
   gatewayClassName: cilium
-  # Gate 2 staging address confirmed unused by Dave.
   addresses:
     - type: IPAddress
       value: 192.168.1.185
