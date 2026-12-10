@@ -1,8 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended",
-    "helpers:pinGitHubActionDigests"
+    "config:recommended"
   ],
   "ignorePaths": [
     "ansible/tasks/docker-compose-up.yml",
@@ -60,8 +59,7 @@
       "customType": "regex",
       "description": "Version pins annotated with a renovate: comment",
       "managerFilePatterns": [
-        "/^ansible/group_vars/all/vars\\.yaml$/",
-        "/^\\.github/workflows/[^/]+\\.yml$/"
+        "/^ansible/group_vars/all/vars\\.yaml$/"
       ],
       "matchStrings": [
         "#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+)\\s+depName=(?<depName>[^\\s]+)\\s*\\n\\s*[A-Za-z_]+:\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
