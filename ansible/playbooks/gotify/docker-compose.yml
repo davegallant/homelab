@@ -10,7 +10,7 @@ services:
     security_opt:
       - no-new-privileges:true
   caddy:
-    image: ghcr.io/davegallant/homelab-caddy-cloudflare:2.11.9-a8737d0@sha256:ed3980963b032b6ad1a16a004c31d1068e74e46fe1efa16939cef21c362fcb0e
+    image: ghcr.io/davegallant/homelab-caddy-cloudflare:2.11.9-a8737d0@sha256:9720d03c997ecdb6f24d23e0c57d8d14aa80a7633408eb24d72b24e462f93aa5
     container_name: caddy-gotify
     restart: always
     networks:
