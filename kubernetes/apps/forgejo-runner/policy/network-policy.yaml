@@ -61,6 +61,17 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
+    # Public hostnames that resolve to the lan-gateway VIP. Cilium translates the
+    # VIP to the Caddy pod before policy runs, so the toFQDNs rules below never
+    # match this traffic; allow the Caddy pod on its backend port directly.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: lan-gateway
+            k8s:app.kubernetes.io/name: lan-gateway
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
     - toFQDNs:
         - matchName: data.forgejo.org
         - matchName: forgejo.davegallant.ca
