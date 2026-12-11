@@ -512,7 +512,7 @@ commands() {
         *) reply_command "$PR" "$COMMENT_ID" "unknown command \`/foreman $COMMAND\`. Try \`/foreman merge\`." ;;
       esac
     done < <(jq -r '.[] | select(.body | test("^\\s*/foreman\\b"))
-                    | [.id, .user.login, (.body | capture("^\\s*/foreman\\s*(?<c>[a-z-]*)").c)]
+                    | [.id, .user.login, (.body | capture("^\\s*/foreman[\\s-]*(?<c>[a-z]*)").c)]
                     | @tsv' <<<"$COMMENTS")
   done < <(gh pr list --repo "$FOREMAN_REPO" --state open --limit 100 --json number --jq '.[].number')
 }
