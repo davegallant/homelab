@@ -21,18 +21,20 @@ Foreman merges a PR without Dave only when every one of these holds:
 - The author is in `foreman_automerge_authors` (Renovate).
 - The review's first line is `Risk: low`. The prompt forbids a low rating
   unless the agent read the upstream changes.
-- Every changed file is under `ansible/` or under `kubernetes/apps/<app>/`.
-- Each changed app directory is deployed by an Application in
-  `foreman_argocd_projects`.
-- No changed app is in `foreman_argocd_excluded_apps`.
-- No file under `kubernetes/apps/argocd/` changes, since that would change
-  Argo CD itself or an Application manifest.
+- Every changed file is under `ansible/` or `kubernetes/apps/`.
+- Each changed file maps to an Argo CD app:
+  - a file in `kubernetes/apps/<dir>/` maps to the Applications whose
+    manifests reference that directory;
+  - an Application manifest, such as a chart bump, maps to `argocd`, which
+    applies it, and to the Application itself;
+  - any other file under `kubernetes/apps/argocd/` maps to `argocd`.
+- No affected app is in `foreman_argocd_excluded_apps` (empty by default).
 - Each affected app is Synced and Healthy before the merge. A sync deploys
   everything pending for an app, so Dave's own unsynced changes never ride
   along.
 
 After merging (squash, pinned to the reviewed commit), Foreman deploys each
-affected app:
+affected app, `argocd` first:
 
 1. Waits for Argo CD to see the merge.
 2. Requests a sync without pruning, unless Argo CD already started one.
@@ -46,9 +48,9 @@ is left as it is for Dave to inspect. Foreman never reverts.
 Ansible changes are merged, never applied. Dave runs the playbooks, and the
 digest lists them.
 
-Argo CD enforces the same limits. The `foreman` account's `role:foreman` in
-`kubernetes/apps/argocd/values.yaml` can get and sync only `homelab/*`, and
-has an explicit deny on homepage and kiwix.
+The `foreman` Argo CD account (`role:foreman` in
+`kubernetes/apps/argocd/values.yaml`) can get and sync any app. It cannot
+change, override, or delete an app.
 
 ## Notifications
 
