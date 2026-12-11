@@ -1,13 +1,14 @@
 [Unit]
-Description=Review, merge, and sync pull requests with the {{ foreman_adapter }} agent
+Description=Foreman {{ item.job }}: {{ item.description }}
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/foreman review
+ExecStart=/usr/local/bin/foreman {{ item.job }}
 EnvironmentFile=/etc/foreman/foreman.env
 LoadCredential=github-token:/etc/foreman/github-token
+LoadCredential=github-app-key:/etc/foreman/github-app-key
 LoadCredential=gotify-token:/etc/foreman/gotify-token
 LoadCredential=argocd-token:/etc/foreman/argocd-token
 StateDirectory=foreman

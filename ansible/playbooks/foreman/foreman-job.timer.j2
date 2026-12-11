@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Foreman {{ item.job }} on a schedule
+
+[Timer]
+OnCalendar={{ item.schedule }}
+{% if item.random_delay | default('') %}
+RandomizedDelaySec={{ item.random_delay }}
+{% endif %}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

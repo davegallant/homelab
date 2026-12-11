@@ -13,11 +13,24 @@
     foreman_authors:
       - davegallant
       - app/renovate
-    foreman_schedule: hourly
+    # Units: foreman.service (review), foreman-digest, foreman-commands.
+    foreman_jobs:
+      - unit: foreman
+        job: review
+        description: review, merge, and sync pull requests
+        schedule: hourly
+        random_delay: 5m
+      - unit: foreman-digest
+        job: digest
+        description: send the morning report
+        schedule: "*-*-* 07:00:00 America/Toronto"
+      - unit: foreman-commands
+        job: commands
+        description: act on Dave's /foreman PR commands
+        schedule: "*:0/5"
     foreman_max_prs: 5
     foreman_timeout: 20m
     foreman_gotify_url: https://gotify.davegallant.ca
-    foreman_digest_schedule: "*-*-* 07:00:00 America/Toronto"
     foreman_timezone: America/Toronto
     foreman_claude_model: claude-opus-5-5
     # Auto-merge: low-risk PRs from these authors that touch only ansible/ or
@@ -26,6 +39,9 @@
     # can get and sync any app.
     foreman_automerge_authors:
       - app/renovate
+    # Only these GitHub users' "/foreman merge" comments are obeyed.
+    foreman_approvers:
+      - davegallant
     foreman_argocd_url: https://argocd.tail.davegallant.ca
     foreman_argocd_excluded_apps: []
     foreman_sync_timeout: 600
@@ -45,6 +61,7 @@
           - gh
           - git
           - jq
+          - openssl
         state: present
         update_cache: true
         cache_valid_time: 3600
@@ -126,20 +143,29 @@
         - { name: github-token, value: "{{ foreman_github_token }}" }
         - { name: gotify-token, value: "{{ foreman_gotify_token }}" }
         - { name: argocd-token, value: "{{ foreman_argocd_token | default('') }}" }
+        # GitHub App key (setup/github-app.sh); empty means use github-token.
+        - { name: github-app-key, value: "{{ foreman_github_app_key | default('') }}" }
       loop_control:
         label: "{{ item.name }}"
       no_log: true
 
-    - name: Copy systemd units
+    - name: Copy systemd services
       ansible.builtin.template:
-        src: "{{ item }}.j2"
-        dest: "/etc/systemd/system/{{ item }}"
+        src: foreman-job.service.j2
+        dest: "/etc/systemd/system/{{ item.unit }}.service"
         mode: "0644"
-      loop:
-        - foreman.service
-        - foreman.timer
-        - foreman-digest.service
-        - foreman-digest.timer
+      loop: "{{ foreman_jobs }}"
+      loop_control:
+        label: "{{ item.unit }}"
+
+    - name: Copy systemd timers
+      ansible.builtin.template:
+        src: foreman-job.timer.j2
+        dest: "/etc/systemd/system/{{ item.unit }}.timer"
+        mode: "0644"
+      loop: "{{ foreman_jobs }}"
+      loop_control:
+        label: "{{ item.unit }}"
 
     - name: Enable UFW
       community.general.ufw:
@@ -148,10 +174,10 @@
 
     - name: Enable foreman timers
       ansible.builtin.systemd_service:
-        name: "{{ item }}"
+        name: "{{ item.unit }}.timer"
         enabled: true
         state: started
         daemon_reload: true
-      loop:
-        - foreman.timer
-        - foreman-digest.timer
+      loop: "{{ foreman_jobs }}"
+      loop_control:
+        label: "{{ item.unit }}"
