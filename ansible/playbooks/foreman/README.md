@@ -1,89 +1,132 @@
 # foreman
 
-An LXC that reviews pull requests on a timer. Every hour it lists open,
-non-draft pull requests from the authors in `foreman_authors`. It runs an
-agent on each head commit it has not reviewed yet, then posts the agent's
-output as a PR comment. It never merges, pushes, approves, or deploys: Dave
-stays the merge gate.
+An LXC that runs an agent over this repository and reports to Dave through
+its own Gotify app (icon: `assets/foreman-icon.png`). It has two jobs:
 
-## Split between worker and agent
+- **`foreman review`** runs hourly. For each open, non-draft PR from
+  `foreman_authors`, it reviews every head commit it has not reviewed yet and
+  posts the review as a PR comment. If the PR is safe, Foreman merges it and
+  syncs its Argo CD apps (see Auto-merge). Otherwise the PR waits for Dave.
+- **`foreman digest`** runs daily at 07:00 Toronto time. It sends a Markdown
+  report covering the last 24 hours:
+  - what changed, and which of those PRs Foreman merged and synced;
+  - what may still need deploying;
+  - drifted Argo CD apps;
+  - PRs waiting on Dave.
 
-`foreman.sh` is the worker. It contains no agent-specific code. It runs
-as root and does all the GitHub I/O: it lists PRs, clones the repository,
-writes the context files, and posts the comment. The GitHub token reaches it
-only as a systemd credential.
+## Auto-merge
 
-An adapter is the only agent-specific code. The worker runs it as the
-unprivileged `agent` user, with an empty environment and no GitHub token.
+Foreman merges a PR without Dave only when every one of these holds:
+
+- The author is in `foreman_automerge_authors` (Renovate).
+- The review's first line is `Risk: low`. The prompt forbids a low rating
+  unless the agent read the upstream changes.
+- Every changed file is under `ansible/` or under `kubernetes/apps/<app>/`.
+- Each changed app directory is deployed by an Application in
+  `foreman_argocd_projects`.
+- No changed app is in `foreman_argocd_excluded_apps`.
+- No file under `kubernetes/apps/argocd/` changes, since that would change
+  Argo CD itself or an Application manifest.
+- Each affected app is Synced and Healthy before the merge. A sync deploys
+  everything pending for an app, so Dave's own unsynced changes never ride
+  along.
+
+After merging (squash, pinned to the reviewed commit), Foreman deploys each
+affected app:
+
+1. Waits for Argo CD to see the merge.
+2. Requests a sync without pruning, unless Argo CD already started one.
+3. Waits up to `foreman_sync_timeout` for the app to be Synced and Healthy at
+   a revision containing the merge.
+
+It records the outcome as a PR comment with a `foreman:deployed` or
+`foreman:deploy-failed` marker; the digest reads these comments. A failed sync
+is left as it is for Dave to inspect. Foreman never reverts.
+
+Ansible changes are merged, never applied. Dave runs the playbooks, and the
+digest lists them.
+
+Argo CD enforces the same limits. The `foreman` account's `role:foreman` in
+`kubernetes/apps/argocd/values.yaml` can get and sync only `homelab/*`, and
+has an explicit deny on homepage and kiwix.
 
 ## Notifications
 
-Foreman sends Gotify messages through its own app, so you can mute or
-prioritize it separately:
-
 | Event | Priority |
 |---|---|
-| Review posted, risk low | 2 |
-| Review posted, risk medium or unparsed | 5 |
-| Review posted, risk high | 8 |
-| Review failed (sent once per PR commit, not on every retry) | 8 |
+| Review rated high risk | 8 |
+| Merge or sync failed | 8 |
+| Review or report could not be produced (once per commit) | 8 |
+| Review rated medium risk, or the rating is unparsed | 5 |
+| Low-risk Renovate PR that Foreman may not merge (the message gives the reason) | 4 |
+| Morning report | 4 |
+| Morning report on a quiet day | 1 |
 
-The risk comes from the review's first line (`Risk: low|medium|high`), which
-the prompt requires. An adapter therefore only has to print the review; it
-needs no Gotify access.
+Successful merges and syncs, and Dave's own low-risk PRs, send nothing.
+
+## Worker and agent
+
+`foreman.sh` contains no agent-specific code. It runs as root and does all the
+GitHub, Gotify, and Argo CD I/O. Its tokens reach it as systemd credentials. A
+lock lets only one job run at a time.
+
+The adapter runs as the unprivileged `agent` user, with an empty environment
+and none of those tokens.
 
 ## Adapter contract
 
 An adapter is an executable at `adapters/<name>/adapter.sh`. The worker runs
 it with:
 
-- **stdin**: the prompt (`prompts/pr-review.md`).
-- **Working directory**: a clone of the repository checked out at the PR's head
-  commit.
-- **`$AGENT_CONTEXT_DIR`**: `.agent-context/` in that directory, holding
-  `pr.json` (PR metadata) and `pr.diff`.
+- **stdin**: the prompt, either `prompts/pr-review.md` or `prompts/digest.md`.
+- **Working directory**: a clone of the repository, checked out at the PR head
+  for reviews or at the default branch for the digest.
+- **`$AGENT_CONTEXT_DIR`**: `.agent-context/` in that clone, holding the job's
+  input files, which the prompt lists.
 - **`$HOME`**: the agent user's home, with credentials in
   `~/.config/foreman/agent.env`.
 
 The adapter must:
 
-- print the review as GitHub Markdown on stdout;
+- print Markdown on stdout;
 - exit 0 on success.
 
-A non-zero exit or empty output posts nothing, and the worker retries on the
-next run. Each run is killed after `foreman_timeout`.
+For a review, the first line must be `Risk: low|medium|high`; the prompt asks
+for it. A non-zero exit or empty output means failure, and the review is
+retried next hour. Each run is killed after `foreman_timeout`.
 
-An adapter directory holds three files:
+An adapter directory holds:
 
 | File | Purpose |
 |---|---|
 | `adapter.sh` | Runs the agent read-only, following the contract above |
 | `install.yml` | Ansible tasks that install the agent's CLI |
-| `agent.env.j2` | The agent's credentials, from Vault |
+| `agent.env.j2` | The agent's credentials and settings, from Vault |
 
 To switch agents, add a directory for the new agent and change
-`foreman_adapter` in `main.yml`. The worker, prompt, timer, and comment
-format stay the same.
+`foreman_adapter` in `main.yml`. The `claude` adapter uses
+`foreman_claude_model`.
 
 ## Secrets
 
-Add these to `group_vars/all/secrets.yaml` with `just edit-secrets`:
+Add these with `just edit-secrets`:
 
 - `foreman_github_token`: a fine-grained GitHub token scoped to this
-  repository, with **Pull requests: read and write** and **Contents: read**.
-- `foreman_gotify_token`: the token of a new Gotify application named
-  **Foreman** (Gotify → Apps → Create application).
-- `foreman_claude_token`: the output of `claude setup-token` (used by the
-  `claude` adapter).
+  repository, with **Pull requests: read and write** and **Contents: read and
+  write**. Contents write is what merging needs.
+- `foreman_gotify_token`: the token of the Gotify application **Foreman**.
+- `foreman_claude_token`: the output of `claude setup-token`.
+- `foreman_argocd_token`: from `argocd account generate-token --account
+  foreman`. Without it, auto-merge stays off and every PR waits for Dave.
 
 ## Operating
 
 ```sh
-systemctl start foreman.service     # run now
-journalctl -u foreman -f            # follow a run (also in Loki)
-systemctl list-timers foreman.timer
+ssh root@foreman systemctl start foreman.service         # review now
+ssh root@foreman systemctl start foreman-digest.service  # report now
+ssh root@foreman journalctl -u foreman -u foreman-digest -f
 ```
 
-To review a commit again, delete its comment. Each comment carries a hidden
-`foreman:review sha=<commit>` marker, and the worker skips any commit
+To review a commit again, delete its review comment. Each review carries a
+hidden `foreman:review sha=<commit>` marker, and the worker skips any commit
 whose marker is already on the PR.

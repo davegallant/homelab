@@ -1,0 +1,9 @@
+[Unit]
+Description=Send the Foreman morning report daily
+
+[Timer]
+OnCalendar={{ foreman_digest_schedule }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

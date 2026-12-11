@@ -153,8 +153,11 @@ port only from the hub's configured egress IP.
 
 ## Dependency Management
 
-- **Renovate** opens PRs as soon as updates are available (`renovate.json`). Nothing auto-merges -- merging
-  to `main` applies to live hosts, so every update is reviewed and merged by hand
+- **Renovate** opens PRs as soon as updates are available (`renovate.json`). Foreman
+  (`ansible/playbooks/foreman/`) reviews every PR, and merges and syncs only low-risk Renovate PRs
+  inside its limits; every other PR is reviewed and merged by hand. The limits live in two places
+  that must change together: the `foreman_*` vars in its `main.yml` and the `role:foreman` RBAC in
+  `kubernetes/apps/argocd/values.yaml`
 - Container image versions are pinned in each `docker-compose.yml`
 - Ansible Galaxy collections: `ansible.posix`, `community.docker`, `community.general`
 
