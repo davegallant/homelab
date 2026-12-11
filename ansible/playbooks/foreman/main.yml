@@ -140,14 +140,18 @@
         dest: "/etc/foreman/{{ item.name }}"
         mode: "0600"
       loop:
-        - { name: github-token, value: "{{ foreman_github_token }}" }
         - { name: gotify-token, value: "{{ foreman_gotify_token }}" }
         - { name: argocd-token, value: "{{ foreman_argocd_token | default('') }}" }
-        # GitHub App key (setup/github-app.sh); empty means use github-token.
-        - { name: github-app-key, value: "{{ foreman_github_app_key | default('') }}" }
+        # GitHub App key, written by setup/github-app.sh.
+        - { name: github-app-key, value: "{{ foreman_github_app_key }}" }
       loop_control:
         label: "{{ item.name }}"
       no_log: true
+
+    - name: Remove the retired personal GitHub token
+      ansible.builtin.file:
+        path: /etc/foreman/github-token
+        state: absent
 
     - name: Copy systemd services
       ansible.builtin.template:
