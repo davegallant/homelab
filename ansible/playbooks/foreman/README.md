@@ -3,7 +3,7 @@
 An LXC that runs an agent over this repository and reports to Dave through
 its own Gotify app (icon: `assets/foreman-icon.png`). On GitHub it acts as its
 own GitHub App, shown as `<app>[bot]`; `setup/github-app.sh` creates the app.
-Without the app it falls back to `foreman_github_token`. It has three jobs:
+It has three jobs:
 
 - **`foreman review`** runs hourly. For each open, non-draft PR from
   `foreman_authors`, it reviews every head commit it has not reviewed yet and
@@ -125,9 +125,6 @@ Add these with `just edit-secrets`:
 - `foreman_github_app_id`, `foreman_github_installation_id`,
   `foreman_github_app_key`: the GitHub App, written by `setup/github-app.sh`.
   Foreman mints an installation token valid for one hour on each run.
-- `foreman_github_token`: a fallback fine-grained token for this repository
-  (**Pull requests** and **Contents**: read and write). It is used only while
-  the app is not configured.
 - `foreman_gotify_token`: the token of the Gotify application **Foreman**.
 - `foreman_claude_token`: the output of `claude setup-token`.
 - `foreman_argocd_token`: from `argocd account generate-token --account

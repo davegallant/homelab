@@ -23,6 +23,7 @@ set -euo pipefail
 : "${FOREMAN_ADAPTER:?path to the agent adapter executable}"
 : "${FOREMAN_PROMPT_DIR:?directory holding the prompt files}"
 : "${CREDENTIALS_DIRECTORY:?run through systemd with LoadCredential=}"
+: "${FOREMAN_GITHUB_INSTALLATION_ID:?the GitHub App installation ID}"
 
 AGENT_USER="${FOREMAN_AGENT_USER:-agent}"
 AGENT_NAME="${FOREMAN_AGENT_NAME:-agent}"
@@ -57,16 +58,15 @@ mint_app_token() {
     jq -er .token
 }
 
-# Act as the GitHub App (shows as <app>[bot]) when it is configured, else as
-# the personal token. App tokens expire after an hour; renew after 45 minutes.
+# Act as the GitHub App (shows as <app>[bot]). App tokens expire after an
+# hour; renew after 45 minutes.
 refresh_github_token() {
-  if [[ -n "${FOREMAN_GITHUB_APP_ID:-}" && -s "$GITHUB_APP_KEY" ]]; then
-    if ((GH_TOKEN_AT < 0 || SECONDS - GH_TOKEN_AT > 2700)); then
-      GH_TOKEN="$(mint_app_token)"
-      GH_TOKEN_AT=$SECONDS
-    fi
-  elif ((GH_TOKEN_AT < 0)); then
-    GH_TOKEN="$(cat "$CREDENTIALS_DIRECTORY/github-token")"
+  if [[ -z "${FOREMAN_GITHUB_APP_ID:-}" || ! -s "$GITHUB_APP_KEY" ]]; then
+    echo "The GitHub App is not configured; run setup/github-app.sh" >&2
+    exit 1
+  fi
+  if ((GH_TOKEN_AT < 0 || SECONDS - GH_TOKEN_AT > 2700)); then
+    GH_TOKEN="$(mint_app_token)"
     GH_TOKEN_AT=$SECONDS
   fi
   export GH_TOKEN
