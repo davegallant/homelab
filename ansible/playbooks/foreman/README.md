@@ -42,6 +42,10 @@ Foreman merges a PR without Dave only when every one of these holds:
     applies it, and to the Application itself;
   - any other file under `kubernetes/apps/argocd/` maps to `argocd`.
 - No affected app is in `foreman_argocd_excluded_apps` (empty by default).
+- The PR is not a Talos or Kubernetes update. Those touch
+  `foreman_protected_paths` or match `foreman_protected_pattern` (in the
+  title or branch). Foreman reviews them and notifies Dave, but never merges
+  them, even on `/foreman merge`; they follow the manual upgrade runbook.
 - Each affected app is Synced and Healthy before the merge. A sync deploys
   everything pending for an app, so Dave's own unsynced changes never ride
   along.

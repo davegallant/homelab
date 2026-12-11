@@ -36,6 +36,11 @@ WORK_ROOT="$STATE_DIR/work"
 AGENT_HOME="$(getent passwd "$AGENT_USER" | cut -d: -f6)"
 AUTOMERGE_AUTHORS="${FOREMAN_AUTOMERGE_AUTHORS:-}"
 SYNC_TIMEOUT="${FOREMAN_SYNC_TIMEOUT:-600}"
+# Updates Foreman reviews but never merges, even on Dave's /foreman merge:
+# path prefixes (comma-separated), and an extended regex matched against the
+# PR title and branch.
+PROTECTED_PATHS="${FOREMAN_PROTECTED_PATHS:-}"
+PROTECTED_PATTERN="${FOREMAN_PROTECTED_PATTERN:-}"
 
 APPROVERS="${FOREMAN_APPROVERS:-}"
 GITHUB_APP_KEY="$CREDENTIALS_DIRECTORY/github-app-key"
@@ -194,6 +199,28 @@ plan_automerge() {
   plan_deploy "$REPO_DIR" "$PR_JSON"
 }
 
+# Whether a PR is one Foreman never merges (Talos, Kubernetes). Sets
+# PLAN_REASON when it is.
+is_protected() {
+  local PR_JSON="$1" FILE PREFIX NAMES
+  local -a PREFIXES
+  IFS=, read -r -a PREFIXES <<<"$PROTECTED_PATHS"
+  while read -r FILE; do
+    for PREFIX in "${PREFIXES[@]}"; do
+      if [[ -n "$PREFIX" && "$FILE" == "$PREFIX"* ]]; then
+        PLAN_REASON="it changes $FILE, which Foreman never merges"
+        return 0
+      fi
+    done
+  done < <(jq -r '.files[].path' "$PR_JSON")
+  NAMES="$(jq -r '"\(.title // "") \(.headRefName // "")"' "$PR_JSON")"
+  if [[ -n "$PROTECTED_PATTERN" ]] && grep -qiE "$PROTECTED_PATTERN" <<<"$NAMES"; then
+    PLAN_REASON="it updates Talos or Kubernetes, which Foreman never merges"
+    return 0
+  fi
+  return 1
+}
+
 # Work out which Argo CD apps a PR deploys and check each can be synced now.
 # Sets PLAN_APPS, or PLAN_REASON and fails. $1 PR checkout, $2 pr.json.
 plan_deploy() {
@@ -204,6 +231,9 @@ plan_deploy() {
   PLAN_REASON=""
   if [[ -z "$ARGOCD_TOKEN" ]]; then
     PLAN_REASON="Foreman has no Argo CD token"
+    return 1
+  fi
+  if is_protected "$PR_JSON"; then
     return 1
   fi
   while read -r FILE; do
@@ -473,7 +503,7 @@ command_merge() {
   local PR="$1" COMMENT_ID="$2"
   local DIR="$WORK_ROOT/pr-$PR" PR_JSON HEAD REVIEWED TITLE URL STATE
   PR_JSON="$(gh pr view "$PR" --repo "$FOREMAN_REPO" \
-    --json number,title,url,state,headRefOid,files,comments)"
+    --json number,title,url,state,headRefOid,headRefName,files,comments)"
   STATE="$(jq -r .state <<<"$PR_JSON")"
   HEAD="$(jq -r .headRefOid <<<"$PR_JSON")"
   TITLE="$(jq -r .title <<<"$PR_JSON")"
@@ -489,7 +519,7 @@ command_merge() {
   fi
   refresh_mirror "+refs/pull/$PR/head:refs/pr/$PR"
   prepare_checkout "$DIR" "$HEAD"
-  jq '{files}' <<<"$PR_JSON" >"$DIR/pr.json"
+  jq '{files, title, headRefName}' <<<"$PR_JSON" >"$DIR/pr.json"
   if ! plan_deploy "$DIR/repo" "$DIR/pr.json"; then
     reply_command "$PR" "$COMMENT_ID" "not merging: $PLAN_REASON."
     notify "Foreman: could not merge PR #$PR" "$(pr_link "$TITLE" "$URL")"$'\n\n'"$PLAN_REASON." 5 "$URL"
