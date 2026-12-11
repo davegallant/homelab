@@ -37,6 +37,8 @@ Write these sections, each as a short bulleted list:
 4. **Waiting on Dave**: open PRs, highest risk first, with the risk and link.
    Write "None" if there are none.
 
+Write every PR as a Markdown link, for example
+`[#1840](https://github.com/...)`, using the `url` from the context files.
 Keep it short enough to read on a phone: at most about 30 lines. Print only
 the report as Markdown, with no title line (the notification has one). Do not
 modify files.
