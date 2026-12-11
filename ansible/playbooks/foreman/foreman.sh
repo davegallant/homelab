@@ -260,7 +260,9 @@ plan_deploy() {
         APP_DIR="${APP_DIR%%/*}"
         NAME=""
         for MANIFEST in "$REPO_DIR"/kubernetes/apps/argocd/applications/*.yaml; do
-          grep -qF "kubernetes/apps/$APP_DIR/" "$MANIFEST" || continue
+          # Helm apps reference files inside the directory; directory apps
+          # end with "path: kubernetes/apps/<dir>" and no trailing slash.
+          grep -qE "kubernetes/apps/$APP_DIR(/|[\"']?[[:space:]]*\$)" "$MANIFEST" || continue
           NAME="$(awk '/^metadata:/ {m = 1; next} m && /^  name:/ {print $2; exit}' "$MANIFEST")"
           APPS["$NAME"]=1
         done
@@ -543,9 +545,11 @@ command_review() {
   fi
 }
 
-# Find approvers' unhandled "/foreman <command>" comments on open PRs.
+# Find approvers' unhandled "/foreman <command>" comments on open PRs. MODE
+# "ack" only adds an 👀 reaction (done before waiting for the lock, so Dave
+# sees the command was seen even while a review runs); "run" carries them out.
 commands() {
-  local PR COMMENTS
+  local MODE="${1:-run}" PR COMMENTS
   [[ -n "$APPROVERS" ]] || return 0
   while read -r PR; do
     COMMENTS="$(gh api --paginate "repos/$FOREMAN_REPO/issues/$PR/comments" | jq -s 'add // []')"
@@ -553,6 +557,11 @@ commands() {
       [[ ",$APPROVERS," == *",$AUTHOR,"* ]] || continue
       if jq -e --arg m "foreman:command id=$COMMENT_ID " \
         'any(.[]; (.body + " ") | contains($m))' <<<"$COMMENTS" >/dev/null; then
+        continue
+      fi
+      if [[ "$MODE" == ack ]]; then
+        gh api -X POST "repos/$FOREMAN_REPO/issues/comments/$COMMENT_ID/reactions" \
+          -f content=eyes >/dev/null || echo "Could not react to comment $COMMENT_ID" >&2
         continue
       fi
       case "$COMMAND" in
@@ -646,13 +655,14 @@ case "${1:-review}" in
   review | digest | commands)
     mkdir -p "$WORK_ROOT"
     chmod 0711 "$STATE_DIR" "$WORK_ROOT"
+    [[ "$1" == commands ]] && commands ack
     # One job at a time: both use the mirror and the agent's home.
     exec 9>"$STATE_DIR/lock"
     flock 9
     trap 'rm -rf "${WORK_ROOT:?}"/pr-* "$WORK_ROOT/digest"' EXIT
     case "$1" in
       digest) digest ;;
-      commands) commands ;;
+      commands) commands run ;;
       *) review_all ;;
     esac
     ;;
