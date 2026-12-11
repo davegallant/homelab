@@ -37,6 +37,9 @@ controllers:
           HIDE_REFERER: "true"
           HOME: /tmp
           PYTHONDONTWRITEBYTECODE: "1"
+          # From 0.71.2, notifications to private addresses are refused unless
+          # allowed. Gotify is on the LAN; watch targets stay restricted.
+          ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE: "true"
         probes:
           startup:
             enabled: true
