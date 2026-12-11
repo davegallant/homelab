@@ -1,12 +1,21 @@
 # foreman
 
 An LXC that runs an agent over this repository and reports to Dave through
-its own Gotify app (icon: `assets/foreman-icon.png`). It has two jobs:
+its own Gotify app (icon: `assets/foreman-icon.png`). On GitHub it acts as its
+own GitHub App, shown as `<app>[bot]`; `setup/github-app.sh` creates the app.
+Without the app it falls back to `foreman_github_token`. It has three jobs:
 
 - **`foreman review`** runs hourly. For each open, non-draft PR from
   `foreman_authors`, it reviews every head commit it has not reviewed yet and
   posts the review as a PR comment. If the PR is safe, Foreman merges it and
   syncs its Argo CD apps (see Auto-merge). Otherwise the PR waits for Dave.
+- **`foreman commands`** runs every 5 minutes. It acts on PR comments from
+  `foreman_approvers` that start with `/foreman`. `/foreman merge` merges a PR
+  Foreman held back and syncs its apps, with the same deploy checks as
+  auto-merge; it skips only the author and risk checks. Foreman merges only
+  the head commit it last reviewed. If the PR changed after that review,
+  Foreman says so on the PR and you comment the command again once it has
+  re-reviewed. Foreman replies to every command on the PR.
 - **`foreman digest`** runs daily at 07:00 Toronto time. It sends a Markdown
   report covering the last 24 hours:
   - what changed, and which of those PRs Foreman merged and synced;
@@ -113,9 +122,12 @@ To switch agents, add a directory for the new agent and change
 
 Add these with `just edit-secrets`:
 
-- `foreman_github_token`: a fine-grained GitHub token scoped to this
-  repository, with **Pull requests: read and write** and **Contents: read and
-  write**. Contents write is what merging needs.
+- `foreman_github_app_id`, `foreman_github_installation_id`,
+  `foreman_github_app_key`: the GitHub App, written by `setup/github-app.sh`.
+  Foreman mints an installation token valid for one hour on each run.
+- `foreman_github_token`: a fallback fine-grained token for this repository
+  (**Pull requests** and **Contents**: read and write). It is used only while
+  the app is not configured.
 - `foreman_gotify_token`: the token of the Gotify application **Foreman**.
 - `foreman_claude_token`: the output of `claude setup-token`.
 - `foreman_argocd_token`: from `argocd account generate-token --account
@@ -126,7 +138,8 @@ Add these with `just edit-secrets`:
 ```sh
 ssh root@foreman systemctl start foreman.service         # review now
 ssh root@foreman systemctl start foreman-digest.service  # report now
-ssh root@foreman journalctl -u foreman -u foreman-digest -f
+ssh root@foreman systemctl start foreman-commands.service  # act on /foreman comments now
+ssh root@foreman journalctl -u 'foreman*' -f
 ```
 
 To review a commit again, delete its review comment. Each review carries a

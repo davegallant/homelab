@@ -7,6 +7,8 @@
 #                    paths is merged, and its Argo CD apps are synced and
 #                    checked. Dave hears through Gotify only when a PR needs
 #                    him or a merge or sync fails. (Hourly.)
+#   foreman commands Act on Dave's PR commands (every few minutes). Today:
+#                    "/foreman merge" merges and syncs a PR Foreman held back.
 #   foreman digest   Send a morning report through Gotify: what changed in the
 #                    last 24 hours, what may need deploying, and which PRs are
 #                    waiting. (Daily.)
@@ -34,8 +36,42 @@ AGENT_HOME="$(getent passwd "$AGENT_USER" | cut -d: -f6)"
 AUTOMERGE_AUTHORS="${FOREMAN_AUTOMERGE_AUTHORS:-}"
 SYNC_TIMEOUT="${FOREMAN_SYNC_TIMEOUT:-600}"
 
-GH_TOKEN="$(cat "$CREDENTIALS_DIRECTORY/github-token")"
-export GH_TOKEN
+APPROVERS="${FOREMAN_APPROVERS:-}"
+GITHUB_APP_KEY="$CREDENTIALS_DIRECTORY/github-app-key"
+GH_TOKEN_AT=-1
+
+# Mint a GitHub App installation token (valid one hour) from the app's key.
+mint_app_token() {
+  local NOW HEADER PAYLOAD UNSIGNED SIG
+  b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+  NOW=$(date +%s)
+  HEADER=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+  PAYLOAD=$(printf '{"iat":%s,"exp":%s,"iss":"%s"}' "$((NOW - 60))" "$((NOW + 540))" \
+    "$FOREMAN_GITHUB_APP_ID" | b64url)
+  UNSIGNED="$HEADER.$PAYLOAD"
+  SIG=$(printf '%s' "$UNSIGNED" | openssl dgst -sha256 -sign "$GITHUB_APP_KEY" -binary | b64url)
+  curl -fsS --max-time 30 -X POST \
+    -H @<(printf 'Authorization: Bearer %s.%s\n' "$UNSIGNED" "$SIG") \
+    -H 'Accept: application/vnd.github+json' \
+    "https://api.github.com/app/installations/$FOREMAN_GITHUB_INSTALLATION_ID/access_tokens" |
+    jq -er .token
+}
+
+# Act as the GitHub App (shows as <app>[bot]) when it is configured, else as
+# the personal token. App tokens expire after an hour; renew after 45 minutes.
+refresh_github_token() {
+  if [[ -n "${FOREMAN_GITHUB_APP_ID:-}" && -s "$GITHUB_APP_KEY" ]]; then
+    if ((GH_TOKEN_AT < 0 || SECONDS - GH_TOKEN_AT > 2700)); then
+      GH_TOKEN="$(mint_app_token)"
+      GH_TOKEN_AT=$SECONDS
+    fi
+  elif ((GH_TOKEN_AT < 0)); then
+    GH_TOKEN="$(cat "$CREDENTIALS_DIRECTORY/github-token")"
+    GH_TOKEN_AT=$SECONDS
+  fi
+  export GH_TOKEN
+}
+refresh_github_token
 GOTIFY_TOKEN="$(cat "$CREDENTIALS_DIRECTORY/gotify-token")"
 ARGOCD_TOKEN=""
 if [[ -n "${FOREMAN_ARGOCD_URL:-}" && -s "$CREDENTIALS_DIRECTORY/argocd-token" ]]; then
@@ -132,8 +168,6 @@ app_state() {
 # $1 author, $2 risk, $3 PR checkout, $4 pr.json.
 plan_automerge() {
   local AUTHOR="$1" RISK="$2" REPO_DIR="$3" PR_JSON="$4"
-  local FILE APP_DIR MANIFEST NAME STATE
-  local -A APPS=()
   PLAN_APPS=()
   PLAN_REASON=""
   if [[ -z "$ARGOCD_TOKEN" || -z "$AUTOMERGE_AUTHORS" ]]; then
@@ -146,6 +180,21 @@ plan_automerge() {
   fi
   if [[ "$RISK" != low ]]; then
     PLAN_REASON="the review rated it $RISK risk"
+    return 1
+  fi
+  plan_deploy "$REPO_DIR" "$PR_JSON"
+}
+
+# Work out which Argo CD apps a PR deploys and check each can be synced now.
+# Sets PLAN_APPS, or PLAN_REASON and fails. $1 PR checkout, $2 pr.json.
+plan_deploy() {
+  local REPO_DIR="$1" PR_JSON="$2"
+  local FILE APP_DIR MANIFEST NAME STATE
+  local -A APPS=()
+  PLAN_APPS=()
+  PLAN_REASON=""
+  if [[ -z "$ARGOCD_TOKEN" ]]; then
+    PLAN_REASON="Foreman has no Argo CD token"
     return 1
   fi
   while read -r FILE; do
@@ -264,7 +313,7 @@ contains_commit() {
 # Merge a PR and deploy its apps. Posts the outcome on the PR; notifies Dave
 # only on failure.
 merge_and_deploy() {
-  local PR="$1" SHA="$2" URL="$3" TITLE="$4"
+  local PR="$1" SHA="$2" URL="$3" TITLE="$4" EXTRA_MARKER="${5:-}"
   local MERGE_SHA APP DONE=() NOTE
   if ! gh pr merge "$PR" --repo "$FOREMAN_REPO" --squash --match-head-commit "$SHA" >/dev/null; then
     notify "Foreman: could not merge PR #$PR" "$TITLE"$'\n'"$URL"$'\n'"The PR is low risk but the merge failed. Check: journalctl -u foreman" 8
@@ -278,7 +327,7 @@ merge_and_deploy() {
     if ! deploy_app "$APP" "$MERGE_SHA"; then
       NOTE="Merged as $MERGE_SHA. Synced: ${DONE[*]:-none}. Failed: $DEPLOY_ERROR. Foreman left the app as it is for you to inspect."
       gh pr comment "$PR" --repo "$FOREMAN_REPO" \
-        --body "Foreman: $NOTE"$'\n\n'"<!-- foreman:deploy-failed sha=$MERGE_SHA -->" >/dev/null || true
+        --body "Foreman: $NOTE"$'\n\n'"<!-- foreman:deploy-failed sha=$MERGE_SHA -->$EXTRA_MARKER" >/dev/null || true
       notify "Foreman: sync failed after merging PR #$PR" "$TITLE"$'\n'"$URL"$'\n'"$NOTE" 8
       return 1
     fi
@@ -292,7 +341,7 @@ merge_and_deploy() {
     NOTE+="; no Argo CD app to sync"
   fi
   gh pr comment "$PR" --repo "$FOREMAN_REPO" \
-    --body "Foreman: $NOTE."$'\n\n'"<!-- foreman:deployed sha=$MERGE_SHA -->" >/dev/null || true
+    --body "Foreman: $NOTE."$'\n\n'"<!-- foreman:deployed sha=$MERGE_SHA -->$EXTRA_MARKER" >/dev/null || true
 }
 
 already_reviewed() {
@@ -380,6 +429,7 @@ review_all() {
       break
     fi
     COUNT=$((COUNT + 1))
+    refresh_github_token
     # Each review runs in its own process so one failing PR (for example, a
     # push between listing and fetching) does not stop the others.
     if ! "$0" --review-one "$PR" "$SHA"; then
@@ -392,6 +442,70 @@ review_all() {
       --json number,headRefOid,author,isDraft \
       --jq '.[] | select(.isDraft | not) | "\(.number) \(.headRefOid) \(.author.login)"'
   )
+}
+
+# Reply on a PR to a command comment, marking the command handled.
+reply_command() {
+  local PR="$1" COMMENT_ID="$2" MESSAGE="$3"
+  gh pr comment "$PR" --repo "$FOREMAN_REPO" \
+    --body "Foreman: $MESSAGE"$'\n\n'"<!-- foreman:command id=$COMMENT_ID -->" >/dev/null
+}
+
+# Carry out one "/foreman merge" from an approver: merge the head commit
+# Foreman last reviewed and sync its apps, with the same deploy checks as
+# auto-merge. The approval covers what Dave read, so a newer push needs a new
+# command.
+command_merge() {
+  local PR="$1" COMMENT_ID="$2"
+  local DIR="$WORK_ROOT/pr-$PR" PR_JSON HEAD REVIEWED TITLE URL STATE
+  PR_JSON="$(gh pr view "$PR" --repo "$FOREMAN_REPO" \
+    --json number,title,url,state,headRefOid,files,comments)"
+  STATE="$(jq -r .state <<<"$PR_JSON")"
+  HEAD="$(jq -r .headRefOid <<<"$PR_JSON")"
+  TITLE="$(jq -r .title <<<"$PR_JSON")"
+  URL="$(jq -r .url <<<"$PR_JSON")"
+  REVIEWED="$(jq -r '[.comments[].body | capture("foreman:review sha=(?<sha>[0-9a-f]{40})").sha] | last // ""' <<<"$PR_JSON")"
+  if [[ "$STATE" != OPEN ]]; then
+    reply_command "$PR" "$COMMENT_ID" "not merging: the PR is ${STATE,,}."
+    return 0
+  fi
+  if [[ "$HEAD" != "$REVIEWED" ]]; then
+    reply_command "$PR" "$COMMENT_ID" "not merging: the PR changed since the review you approved. Foreman will review $HEAD; comment \`/foreman merge\` again after that."
+    return 0
+  fi
+  refresh_mirror "+refs/pull/$PR/head:refs/pr/$PR"
+  prepare_checkout "$DIR" "$HEAD"
+  jq '{files}' <<<"$PR_JSON" >"$DIR/pr.json"
+  if ! plan_deploy "$DIR/repo" "$DIR/pr.json"; then
+    reply_command "$PR" "$COMMENT_ID" "not merging: $PLAN_REASON."
+    notify "Foreman: could not merge PR #$PR" "$TITLE"$'\n'"$URL"$'\n'"$PLAN_REASON." 5
+    return 0
+  fi
+  echo "Merging PR #$PR at $HEAD on Dave's command"
+  merge_and_deploy "$PR" "$HEAD" "$URL" "$TITLE" $'\n'"<!-- foreman:command id=$COMMENT_ID -->" || true
+  rm -rf "$DIR"
+}
+
+# Find approvers' unhandled "/foreman <command>" comments on open PRs.
+commands() {
+  local PR COMMENTS
+  [[ -n "$APPROVERS" ]] || return 0
+  while read -r PR; do
+    COMMENTS="$(gh api --paginate "repos/$FOREMAN_REPO/issues/$PR/comments" | jq -s 'add // []')"
+    while IFS=$'\t' read -r COMMENT_ID AUTHOR COMMAND; do
+      [[ ",$APPROVERS," == *",$AUTHOR,"* ]] || continue
+      if jq -e --arg m "foreman:command id=$COMMENT_ID " \
+        'any(.[]; (.body + " ") | contains($m))' <<<"$COMMENTS" >/dev/null; then
+        continue
+      fi
+      case "$COMMAND" in
+        merge) command_merge "$PR" "$COMMENT_ID" ;;
+        *) reply_command "$PR" "$COMMENT_ID" "unknown command \`/foreman $COMMAND\`. Try \`/foreman merge\`." ;;
+      esac
+    done < <(jq -r '.[] | select(.body | test("^\\s*/foreman\\b"))
+                    | [.id, .user.login, (.body | capture("^\\s*/foreman\\s*(?<c>[a-z-]*)").c)]
+                    | @tsv' <<<"$COMMENTS")
+  done < <(gh pr list --repo "$FOREMAN_REPO" --state open --limit 100 --json number --jq '.[].number')
 }
 
 # The first line of the latest PR comment containing marker $2, or nothing.
@@ -471,17 +585,21 @@ case "${1:-review}" in
   --review-one)
     review_one "$2" "$3"
     ;;
-  review | digest)
+  review | digest | commands)
     mkdir -p "$WORK_ROOT"
     chmod 0711 "$STATE_DIR" "$WORK_ROOT"
     # One job at a time: both use the mirror and the agent's home.
     exec 9>"$STATE_DIR/lock"
     flock 9
     trap 'rm -rf "${WORK_ROOT:?}"/pr-* "$WORK_ROOT/digest"' EXIT
-    if [[ "$1" == digest ]]; then digest; else review_all; fi
+    case "$1" in
+      digest) digest ;;
+      commands) commands ;;
+      *) review_all ;;
+    esac
     ;;
   *)
-    echo "usage: foreman [review|digest]" >&2
+    echo "usage: foreman [review|digest|commands]" >&2
     exit 2
     ;;
 esac
