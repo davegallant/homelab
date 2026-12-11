@@ -335,3 +335,36 @@ external-endpoints:
         description: "TrueNAS hephaestus restic backup failed or missed its daily run"
         failure-threshold: 1
         success-threshold: 1
+  # Foreman's jobs (ansible/playbooks/foreman/). Each run reports here, so a
+  # broken Foreman (expired agent token, GitHub App key, stopped timers) alerts
+  # instead of going quiet. Commands can wait behind a long review run.
+  - name: review
+    group: foreman
+    token: "{{ foreman_gatus_token }}"
+    heartbeat:
+      interval: 3h
+    alerts:
+      - type: gotify
+        description: "Foreman's hourly PR review failed twice in a row or stopped running"
+        failure-threshold: 2
+        success-threshold: 1
+  - name: commands
+    group: foreman
+    token: "{{ foreman_gatus_token }}"
+    heartbeat:
+      interval: 2h
+    alerts:
+      - type: gotify
+        description: "Foreman's /foreman command runs are failing or stopped"
+        failure-threshold: 3
+        success-threshold: 1
+  - name: digest
+    group: foreman
+    token: "{{ foreman_gatus_token }}"
+    heartbeat:
+      interval: 26h
+    alerts:
+      - type: gotify
+        description: "Foreman's morning report failed or did not run"
+        failure-threshold: 1
+        success-threshold: 1

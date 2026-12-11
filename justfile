@@ -6,14 +6,18 @@ default:
 lint:
     just test
     python3 scripts/check-pod-security.py --self-test
-    python3 scripts/check-rendered-pod-security.py
+    just check
+    cd ansible && ANSIBLE_VAULT_PASSWORD_FILE="${ANSIBLE_VAULT_PASSWORD_FILE:-$PWD/.vault_pass}" ansible-lint
+    just lint-renovate
+
+# Lint checks that need no Vault; Foreman runs these on a PR before merging it
+check:
     yamllint -c .yamllint.yaml ansible/ kubernetes/
+    python3 scripts/check-rendered-pod-security.py
     python3 scripts/check-velero-backup-coverage.py
     python3 scripts/rendered_backup_coverage.py
     python3 scripts/check_lan_gateway_coverage.py
-    cd ansible && ANSIBLE_VAULT_PASSWORD_FILE="${ANSIBLE_VAULT_PASSWORD_FILE:-$PWD/.vault_pass}" ansible-lint
     shellcheck scripts/*.sh kubernetes/apps/qbittorrent/scripts/*.sh ansible/playbooks/foreman/*.sh ansible/playbooks/foreman/adapters/*/*.sh
-    just lint-renovate
 
 # Compare live Pangolin resources with the LAN gateway values (needs ssh vps)
 check-lan-gateway-pangolin:

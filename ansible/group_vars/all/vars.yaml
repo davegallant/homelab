@@ -11,6 +11,12 @@ beszel_version: "0.21.2"
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 claude_code_version: "2.1.341"
 
+# Helm and kubectl for the foreman host's pre-merge checks (`just check`).
+# renovate: datasource=github-releases depName=helm/helm
+helm_version: "4.2.3"
+# renovate: datasource=github-releases depName=kubernetes/kubernetes
+kubectl_version: "1.36.3"
+
 homelab_lan_subnet: 192.168.1.0/24
 # Headscale/Tailscale CGNAT range: every tailnet address.
 homelab_tailnet_subnet: 100.64.0.0/10
