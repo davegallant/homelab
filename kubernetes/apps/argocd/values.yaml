@@ -9,11 +9,20 @@ configs:
     timeout.reconciliation.jitter: 60s
     accounts.admin: apiKey
     accounts.muse: apiKey
+    # Foreman (ansible/playbooks/foreman) syncs apps after auto-merging
+    # low-risk Renovate PRs. Limited to the homelab project: platform,
+    # gateway, and backup apps stay manual.
+    accounts.foreman: apiKey
   rbac:
     policy.default: ""
     policy.csv: |
       g, admin, role:admin
       g, muse, role:readonly
+      p, role:foreman, applications, get, homelab/*, allow
+      p, role:foreman, applications, sync, homelab/*, allow
+      p, role:foreman, applications, sync, homelab/homepage, deny
+      p, role:foreman, applications, sync, homelab/kiwix, deny
+      g, foreman, role:foreman
 dex:
   enabled: false
 notifications:
