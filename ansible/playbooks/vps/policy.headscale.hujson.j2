@@ -67,6 +67,14 @@
 			"src":    ["tag:gatus"],
 			"dst":    ["100.100.0.7:53", "{{ headscale_primary_dns_ip }}:53"],
 		},
+		// Foreman (PR review worker) notifies Dave through Gotify. Its Loki,
+		// Beszel and DNS access comes from tag:monitored.
+		{
+			"action": "accept",
+			"proto":  "tcp",
+			"src":    ["tag:foreman"],
+			"dst":    ["100.100.0.10:443"],
+		},
 		// Match tailnet IPs for user-owned member devices. (On Headscale
 		// >= 0.28 "*" only covers 100.64.0.0/10 — internet-bound traffic
 		// needs the explicit rule below.) Tagged devices are excluded as
@@ -208,6 +216,14 @@
 			"deny":   ["100.100.0.8:53"],
 		},
 		{% endif %}
+		{% if headscale_include_foreman_tests | default(true) %}
+		{
+			"src":    "tag:foreman",
+			"proto":  "tcp",
+			"accept": ["100.100.0.10:443", "100.100.0.8:443", "tag:loki:3100"],
+			"deny":   ["100.100.0.11:443", "100.100.0.7:443", "100.100.0.22:443", "100.100.0.1:443", "tag:external:443"],
+		},
+		{% endif %}
 	],
 	"sshTests": [
 		{
@@ -251,6 +267,7 @@
 		"tag:loki":      [],
 		"tag:monitored": [],
 		"tag:gatus":     [],
+		"tag:foreman":   [],
 		"tag:external":  [],
 	},
 }

@@ -42,6 +42,7 @@
       adguard-home: [tag:monitored]
       bedrock-debian: [tag:monitored]
       cinema: [tag:monitored]
+      foreman: [tag:monitored, tag:foreman]
       gatus: [tag:gatus]
       gotify: [tag:monitored, tag:pangolin]
       loki: [tag:loki]
@@ -225,6 +226,14 @@
               | length
             ) > 0
           }}
+      tags: [headscale_policy]
+
+    # Policy tests resolve tags against live nodes, so the tag:foreman tests
+    # apply only once the foreman node has joined (with a tagged preauth key).
+    - name: Determine whether Foreman policy tests apply
+      ansible.builtin.set_fact:
+        headscale_include_foreman_tests: >-
+          {{ 'foreman' in (headscale_nodes.stdout | from_json | map(attribute='name') | list) }}
       tags: [headscale_policy]
 
     - name: Copy Headscale policy
