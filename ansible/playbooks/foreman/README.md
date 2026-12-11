@@ -9,10 +9,14 @@ It has three jobs:
   `foreman_authors`, it reviews every head commit it has not reviewed yet and
   posts the review as a PR comment. If the PR is safe, Foreman merges it and
   syncs its Argo CD apps (see Auto-merge). Otherwise the PR waits for Dave.
+  Outside `foreman_merge_hours` (08:00–21:00 Toronto), Renovate PRs wait
+  unreviewed for the first run inside them, so a bad sync never lands
+  overnight.
 - **`foreman commands`** runs every 5 minutes. It acts on PR comments from
   `foreman_approvers` that start with `/foreman`. `/foreman merge` merges a PR
   Foreman held back and syncs its apps, with the same deploy checks as
-  auto-merge; it skips only the author and risk checks. Foreman merges only
+  auto-merge, including `just check`; it skips only the author, risk, and
+  merge-hours checks. Foreman merges only
   the head commit it last reviewed. If the PR changed after that review,
   Foreman says so on the PR and you comment the command again once it has
   re-reviewed. `/foreman review` reviews the current head again. A
@@ -49,6 +53,11 @@ Foreman merges a PR without Dave only when every one of these holds:
 - Each affected app is Synced and Healthy before the merge. A sync deploys
   everything pending for an app, so Dave's own unsynced changes never ride
   along.
+- `just check` passes on the PR head: yamllint, shellcheck, and the rendered
+  pod-security, backup-coverage, and LAN gateway checks. It runs the parts of
+  `just lint` that need no Vault, as the `checker` user, which holds no
+  credentials. This tests the change itself, whatever the review's rating.
+- It is within `foreman_merge_hours` (Renovate PRs wait unreviewed until then).
 
 After merging (squash, pinned to the reviewed commit), Foreman deploys each
 affected app, `argocd` first:
@@ -82,6 +91,13 @@ change, override, or delete an app.
 | Morning report on a quiet day | 1 |
 
 Successful merges and syncs, and Dave's own low-risk PRs, send nothing.
+
+Foreman's own health is watched by Gatus. Each job reports every run to the
+external endpoint `foreman_<job>` in `ansible/playbooks/gatus/config/config.yaml`,
+which alerts through Gatus's Gotify app when runs fail (adapter failures
+included, such as an expired agent token) or stop arriving: review after two
+failures or 3 hours, commands after three failures or 2 hours, digest after
+one failure or 26 hours.
 
 ## Worker and agent
 
@@ -134,7 +150,10 @@ Add these with `just edit-secrets`:
   `foreman_github_app_key`: the GitHub App, written by `setup/github-app.sh`.
   Foreman mints an installation token valid for one hour on each run.
 - `foreman_gotify_token`: the token of the Gotify application **Foreman**.
-- `foreman_claude_token`: the output of `claude setup-token`.
+- `foreman_claude_token`: the output of `claude setup-token`. It lasts about a
+  year; when it expires, reviews fail and Gatus alerts.
+- `foreman_gatus_token`: the push token for the `foreman` Gatus endpoints
+  (any random string; the Gatus playbook reads the same variable).
 - `foreman_argocd_token`: from `argocd account generate-token --account
   foreman`. Without it, auto-merge stays off and every PR waits for Dave.
 

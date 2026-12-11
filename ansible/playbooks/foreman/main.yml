@@ -51,6 +51,15 @@
       - ansible/playbooks/talos-cluster/
     foreman_protected_pattern: "talos|kubernetes/kubernetes|kubernetes-kubernetes"
     foreman_sync_timeout: 600
+    # Auto-merge only between these hours (foreman_timezone, end exclusive);
+    # Renovate PRs that arrive outside them wait unreviewed until morning.
+    foreman_merge_hours: "8-21"
+    # Runs `just check` on a PR before Foreman merges it. It holds no
+    # credentials, unlike the agent user.
+    foreman_check_user: checker
+    # Each job reports its runs here (external endpoints foreman_<job> in
+    # ansible/playbooks/gatus/config/config.yaml).
+    foreman_gatus_url: https://gatus.tail.davegallant.ca
   tasks:
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-common-packages.yml
@@ -67,18 +76,62 @@
           - gh
           - git
           - jq
+          - just
           - openssl
+          - python3-yaml
+          - shellcheck
+          - yamllint
         state: present
         update_cache: true
         cache_valid_time: 3600
 
-    - name: Create agent user
+    - name: Create foreman directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /etc/foreman
+        - /etc/foreman/prompts
+        - /usr/local/lib/foreman
+
+    - name: Download helm
+      ansible.builtin.get_url:
+        url: "https://get.helm.sh/helm-v{{ helm_version }}-linux-amd64.tar.gz"
+        checksum: "sha256:https://get.helm.sh/helm-v{{ helm_version }}-linux-amd64.tar.gz.sha256sum"
+        dest: "/usr/local/lib/foreman/helm-v{{ helm_version }}.tar.gz"
+        mode: "0644"
+      register: foreman_helm_archive
+
+    - name: Install helm # noqa: no-handler
+      ansible.builtin.unarchive:
+        src: "{{ foreman_helm_archive.dest }}"
+        dest: /usr/local/bin
+        remote_src: true
+        include:
+          - linux-amd64/helm
+        extra_opts:
+          - --strip-components=1
+        mode: "0755"
+      when: foreman_helm_archive.changed
+
+    - name: Download kubectl
+      ansible.builtin.get_url:
+        url: "https://dl.k8s.io/release/v{{ kubectl_version }}/bin/linux/amd64/kubectl"
+        checksum: "sha256:https://dl.k8s.io/release/v{{ kubectl_version }}/bin/linux/amd64/kubectl.sha256"
+        dest: /usr/local/bin/kubectl
+        mode: "0755"
+
+    - name: Create agent and check users
       ansible.builtin.user:
-        name: "{{ foreman_agent_user }}"
+        name: "{{ item }}"
         system: true
-        home: "/home/{{ foreman_agent_user }}"
+        home: "/home/{{ item }}"
         shell: /usr/sbin/nologin
         create_home: true
+      loop:
+        - "{{ foreman_agent_user }}"
+        - "{{ foreman_check_user }}"
 
     - name: Install the agent
       ansible.builtin.include_tasks:
@@ -100,16 +153,6 @@
         group: "{{ foreman_agent_user }}"
         mode: "0600"
       no_log: true
-
-    - name: Create foreman directories
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: directory
-        mode: "0755"
-      loop:
-        - /etc/foreman
-        - /etc/foreman/prompts
-        - /usr/local/lib/foreman
 
     - name: Copy the agent adapter
       ansible.builtin.copy:
@@ -148,6 +191,7 @@
       loop:
         - { name: gotify-token, value: "{{ foreman_gotify_token }}" }
         - { name: argocd-token, value: "{{ foreman_argocd_token | default('') }}" }
+        - { name: gatus-token, value: "{{ foreman_gatus_token | default('') }}" }
         # GitHub App key, written by setup/github-app.sh.
         - { name: github-app-key, value: "{{ foreman_github_app_key }}" }
       loop_control:

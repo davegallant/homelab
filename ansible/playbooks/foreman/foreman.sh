@@ -43,6 +43,14 @@ PROTECTED_PATHS="${FOREMAN_PROTECTED_PATHS:-}"
 PROTECTED_PATTERN="${FOREMAN_PROTECTED_PATTERN:-}"
 
 APPROVERS="${FOREMAN_APPROVERS:-}"
+# Runs the repository checks on a PR; holds no credentials.
+CHECK_USER="${FOREMAN_CHECK_USER:-}"
+# Auto-merge hours in FOREMAN_TIMEZONE, "START-END" (END exclusive). Outside
+# them, auto-merge authors' PRs wait unreviewed, so a bad sync never lands
+# while Dave sleeps.
+MERGE_HOURS="${FOREMAN_MERGE_HOURS:-}"
+# Problems in this run that mean Foreman itself is broken (reported to Gatus).
+ERRORS="$WORK_ROOT/errors"
 GITHUB_APP_KEY="$CREDENTIALS_DIRECTORY/github-app-key"
 GH_TOKEN_AT=-1
 
@@ -143,6 +151,67 @@ prepare_checkout() {
   mkdir -p "$DIR/repo/.agent-context"
 }
 
+# Record a problem that means Foreman itself is broken, not a PR.
+record_error() {
+  echo "$1" >&2
+  echo "$1" >>"$ERRORS"
+}
+
+# Whether auto-merge may run now.
+in_merge_window() {
+  [[ -n "$MERGE_HOURS" ]] || return 0
+  local HOUR
+  HOUR="$(TZ="${FOREMAN_TIMEZONE:-UTC}" date +%-H)"
+  ((HOUR >= ${MERGE_HOURS%-*} && HOUR < ${MERGE_HOURS#*-}))
+}
+
+# Report a job's run to its Gatus external endpoint foreman_<job>. Gatus
+# alerts when a run fails or none arrives within the heartbeat interval.
+report_heartbeat() {
+  local JOB="$1" ERROR="$2" SUCCESS=true TOKEN
+  [[ -n "${FOREMAN_GATUS_URL:-}" && -s "$CREDENTIALS_DIRECTORY/gatus-token" ]] || return 0
+  [[ -z "$ERROR" ]] || SUCCESS=false
+  TOKEN="$(cat "$CREDENTIALS_DIRECTORY/gatus-token")"
+  curl -fsS --max-time 30 -o /dev/null -X POST -G \
+    -H @<(printf 'Authorization: Bearer %s\n' "$TOKEN") \
+    --data-urlencode "success=$SUCCESS" --data-urlencode "error=$ERROR" \
+    "${FOREMAN_GATUS_URL%/}/api/v1/endpoints/foreman_$JOB/external" ||
+    echo "Gatus heartbeat failed" >&2
+}
+
+# Run the repository's Vault-free checks (`just check`) as the check user on
+# what merging commit $2 would produce: the default branch with $2 merged in.
+# Sets PLAN_REASON when they fail. $1 is the PR's work directory.
+run_checks() {
+  local DIR="$1/check" SHA="$2" LOG BRANCH
+  [[ -n "$CHECK_USER" ]] || return 0
+  BRANCH="$(git -C "$MIRROR" symbolic-ref --short HEAD)"
+  prepare_checkout "$DIR" "refs/heads/$BRANCH"
+  git -C "$DIR/repo" fetch --quiet origin "$SHA"
+  if ! git -C "$DIR/repo" -c user.name=foreman -c user.email=foreman@localhost \
+    merge --quiet --no-edit FETCH_HEAD >/dev/null; then
+    PLAN_REASON="it does not merge cleanly into $BRANCH"
+    rm -rf "$DIR"
+    return 1
+  fi
+  chown -R "$CHECK_USER:" "$DIR"
+  LOG="$1/check.log"
+  echo "Running just check on $BRANCH with $SHA merged"
+  if (cd "$DIR/repo" &&
+    timeout --kill-after=1m "$TIMEOUT" \
+      setpriv --reuid="$CHECK_USER" --regid="$CHECK_USER" --init-groups \
+      env -i HOME="$DIR" PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 \
+      PYTHONDONTWRITEBYTECODE=1 just check) >"$LOG" 2>&1; then
+    rm -rf "$DIR"
+    return 0
+  fi
+  echo "just check failed at $SHA:" >&2
+  tail -n 30 "$LOG" >&2
+  PLAN_REASON="the repository checks (\`just check\`) failed; see \`journalctl -u 'foreman*'\`"
+  rm -rf "$DIR"
+  return 1
+}
+
 # Run the adapter as the agent user in $1/repo with prompt $2; print its output.
 run_agent() {
   local DIR="$1" PROMPT="$2"
@@ -179,9 +248,9 @@ app_state() {
 
 # Decide whether Foreman may merge a PR without Dave. Sets PLAN_APPS to the
 # Argo CD apps the PR deploys, or PLAN_REASON to why Dave must decide.
-# $1 author, $2 risk, $3 PR checkout, $4 pr.json.
+# $1 author, $2 risk, $3 PR checkout, $4 pr.json, $5 head commit.
 plan_automerge() {
-  local AUTHOR="$1" RISK="$2" REPO_DIR="$3" PR_JSON="$4"
+  local AUTHOR="$1" RISK="$2" REPO_DIR="$3" PR_JSON="$4" SHA="$5"
   PLAN_APPS=()
   PLAN_REASON=""
   if [[ -z "$ARGOCD_TOKEN" || -z "$AUTOMERGE_AUTHORS" ]]; then
@@ -196,7 +265,7 @@ plan_automerge() {
     PLAN_REASON="the review rated it $RISK risk"
     return 1
   fi
-  plan_deploy "$REPO_DIR" "$PR_JSON"
+  plan_deploy "$REPO_DIR" "$PR_JSON" "$SHA"
 }
 
 # Whether a PR is one Foreman never merges (Talos, Kubernetes). Sets
@@ -221,10 +290,11 @@ is_protected() {
   return 1
 }
 
-# Work out which Argo CD apps a PR deploys and check each can be synced now.
-# Sets PLAN_APPS, or PLAN_REASON and fails. $1 PR checkout, $2 pr.json.
+# Work out which Argo CD apps a PR deploys, check each can be synced now, and
+# run the repository checks. Sets PLAN_APPS, or PLAN_REASON and fails.
+# $1 PR checkout, $2 pr.json, $3 head commit.
 plan_deploy() {
-  local REPO_DIR="$1" PR_JSON="$2"
+  local REPO_DIR="$1" PR_JSON="$2" SHA="$3"
   local FILE APP_DIR MANIFEST NAME STATE
   local -A APPS=()
   PLAN_APPS=()
@@ -301,7 +371,7 @@ plan_deploy() {
     fi
     PLAN_APPS+=("$NAME")
   done
-  return 0
+  run_checks "$(dirname "$REPO_DIR")" "$SHA"
 }
 
 # Wait until an app has synced a revision containing $2 and is healthy,
@@ -411,13 +481,13 @@ review_one() {
 
   echo "Reviewing PR #$PR at $SHA with $AGENT_NAME"
   if ! OUTPUT="$(run_agent "$DIR" "$FOREMAN_PROMPT_DIR/pr-review.md")"; then
-    echo "Adapter failed for PR #$PR; will retry next run" >&2
+    record_error "The $AGENT_NAME adapter failed for PR #$PR"
     notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
       "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter failed or timed out. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     return 0
   fi
   if [[ -z "${OUTPUT//[[:space:]]/}" ]]; then
-    echo "Adapter returned nothing for PR #$PR; will retry next run" >&2
+    record_error "The $AGENT_NAME adapter returned nothing for PR #$PR"
     notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
       "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter returned no review. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     return 0
@@ -441,7 +511,7 @@ review_one() {
 
   if [[ "$MODE" == requested ]]; then
     notify "PR #$PR re-reviewed ($RISK risk)" "$(pr_link "$TITLE" "$URL")"$'\n\n'"Comment \`/foreman merge\` to merge it." 4 "$URL"
-  elif plan_automerge "$AUTHOR" "$RISK" "$DIR/repo" "$CONTEXT_DIR/pr.json"; then
+  elif plan_automerge "$AUTHOR" "$RISK" "$DIR/repo" "$CONTEXT_DIR/pr.json" "$SHA"; then
     merge_and_deploy "$PR" "$SHA" "$URL" "$TITLE" || true
   else
     echo "Not auto-merging PR #$PR: $PLAN_REASON"
@@ -467,6 +537,10 @@ review_all() {
     if [[ -n "$AUTHORS" && ",$AUTHORS," != *",$AUTHOR,"* ]]; then
       continue
     fi
+    if [[ ",$AUTOMERGE_AUTHORS," == *",$AUTHOR,"* ]] && ! in_merge_window; then
+      echo "PR #$PR waits for the merge window ($MERGE_HOURS $FOREMAN_TIMEZONE)"
+      continue
+    fi
     if already_reviewed "$PR" "$SHA"; then
       continue
     fi
@@ -479,7 +553,7 @@ review_all() {
     # Each review runs in its own process so one failing PR (for example, a
     # push between listing and fetching) does not stop the others.
     if ! "$0" --review-one "$PR" "$SHA"; then
-      echo "Review of PR #$PR failed; will retry next run" >&2
+      record_error "Review of PR #$PR failed"
       notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
         "[PR #$PR]($(pr_url "$PR")): Foreman could not prepare or post the review. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     fi
@@ -522,7 +596,7 @@ command_merge() {
   refresh_mirror "+refs/pull/$PR/head:refs/pr/$PR"
   prepare_checkout "$DIR" "$HEAD"
   jq '{files, title, headRefName}' <<<"$PR_JSON" >"$DIR/pr.json"
-  if ! plan_deploy "$DIR/repo" "$DIR/pr.json"; then
+  if ! plan_deploy "$DIR/repo" "$DIR/pr.json" "$HEAD"; then
     reply_command "$PR" "$COMMENT_ID" "not merging: $PLAN_REASON."
     notify "Foreman: could not merge PR #$PR" "$(pr_link "$TITLE" "$URL")"$'\n\n'"$PLAN_REASON." 5 "$URL"
     return 0
@@ -541,6 +615,7 @@ command_review() {
   if "$0" --review-one "$PR" "$HEAD" requested; then
     reply_command "$PR" "$COMMENT_ID" "re-reviewed $HEAD (review above). Comment \`/foreman merge\` to merge it."
   else
+    record_error "Requested review of PR #$PR failed"
     reply_command "$PR" "$COMMENT_ID" "the review of $HEAD failed. Check \`journalctl -u foreman-commands\`."
   fi
 }
@@ -638,7 +713,7 @@ digest() {
   echo "Writing the morning report with $AGENT_NAME"
   if ! OUTPUT="$(run_agent "$DIR" "$FOREMAN_PROMPT_DIR/digest.md")" ||
     [[ -z "${OUTPUT//[[:space:]]/}" ]]; then
-    echo "Adapter failed to write the morning report" >&2
+    record_error "The $AGENT_NAME adapter failed to write the morning report"
     notify "Foreman: morning report failed" \
       "The $AGENT_NAME adapter failed, timed out, or wrote nothing. Check \`journalctl -u foreman-digest\`." 5
     return 1
@@ -659,7 +734,17 @@ case "${1:-review}" in
     # One job at a time: both use the mirror and the agent's home.
     exec 9>"$STATE_DIR/lock"
     flock 9
-    trap 'rm -rf "${WORK_ROOT:?}"/pr-* "$WORK_ROOT/digest"' EXIT
+    : >"$ERRORS"
+    JOB="$1"
+    finish() {
+      local STATUS="$1" ERROR=""
+      rm -rf "${WORK_ROOT:?}"/pr-* "$WORK_ROOT/digest"
+      [[ -s "$ERRORS" ]] && ERROR="$(tail -n 1 "$ERRORS")"
+      ((STATUS == 0)) || ERROR="${ERROR:-foreman $JOB exited $STATUS}"
+      report_heartbeat "$JOB" "$ERROR"
+    }
+    trap 'finish $?' EXIT
+    trap 'exit 143' TERM
     case "$1" in
       digest) digest ;;
       commands) commands run ;;
