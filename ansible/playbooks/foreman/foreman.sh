@@ -361,8 +361,11 @@ already_reviewed() {
   grep -qF "foreman:review sha=$SHA" <<<"$BODIES"
 }
 
+# Review one PR commit. MODE "requested" (from /foreman review) only posts the
+# review and tells Dave it is ready: auto-merge happens only on the first review
+# of a commit, so asking again can never turn into a merge.
 review_one() {
-  local PR="$1" SHA="$2"
+  local PR="$1" SHA="$2" MODE="${3:-scheduled}"
   local DIR="$WORK_ROOT/pr-$PR"
   local CONTEXT_DIR="$DIR/repo/.agent-context"
   local OUTPUT BODY
@@ -404,7 +407,9 @@ review_one() {
   URL="$(jq -r .url "$CONTEXT_DIR/pr.json")"
   AUTHOR="$(jq -r .author.login "$CONTEXT_DIR/pr.json")"
 
-  if plan_automerge "$AUTHOR" "$RISK" "$DIR/repo" "$CONTEXT_DIR/pr.json"; then
+  if [[ "$MODE" == requested ]]; then
+    notify "PR #$PR re-reviewed ($RISK risk)" "$(pr_link "$TITLE" "$URL")"$'\n\n'"Comment \`/foreman merge\` to merge it." 4 "$URL"
+  elif plan_automerge "$AUTHOR" "$RISK" "$DIR/repo" "$CONTEXT_DIR/pr.json"; then
     merge_and_deploy "$PR" "$SHA" "$URL" "$TITLE" || true
   else
     echo "Not auto-merging PR #$PR: $PLAN_REASON"
@@ -495,6 +500,19 @@ command_merge() {
   rm -rf "$DIR"
 }
 
+# Carry out one "/foreman review": review the current head again, without
+# auto-merging. A later "/foreman merge" then merges this reviewed commit.
+command_review() {
+  local PR="$1" COMMENT_ID="$2" HEAD
+  HEAD="$(gh pr view "$PR" --repo "$FOREMAN_REPO" --json headRefOid --jq .headRefOid)"
+  echo "Re-reviewing PR #$PR at $HEAD on Dave's command"
+  if "$0" --review-one "$PR" "$HEAD" requested; then
+    reply_command "$PR" "$COMMENT_ID" "re-reviewed $HEAD (review above). Comment \`/foreman merge\` to merge it."
+  else
+    reply_command "$PR" "$COMMENT_ID" "the review of $HEAD failed. Check \`journalctl -u foreman-commands\`."
+  fi
+}
+
 # Find approvers' unhandled "/foreman <command>" comments on open PRs.
 commands() {
   local PR COMMENTS
@@ -509,7 +527,8 @@ commands() {
       fi
       case "$COMMAND" in
         merge) command_merge "$PR" "$COMMENT_ID" ;;
-        *) reply_command "$PR" "$COMMENT_ID" "unknown command \`/foreman $COMMAND\`. Try \`/foreman merge\`." ;;
+        review) command_review "$PR" "$COMMENT_ID" ;;
+        *) reply_command "$PR" "$COMMENT_ID" "unknown command \`/foreman $COMMAND\`. Try \`/foreman merge\` or \`/foreman review\`." ;;
       esac
     done < <(jq -r '.[] | select(.body | test("^\\s*/foreman\\b"))
                     | [.id, .user.login, (.body | capture("^\\s*/foreman[\\s-]*(?<c>[a-z]*)").c)]
@@ -592,7 +611,7 @@ digest() {
 
 case "${1:-review}" in
   --review-one)
-    review_one "$2" "$3"
+    review_one "$2" "$3" "${4:-scheduled}"
     ;;
   review | digest | commands)
     mkdir -p "$WORK_ROOT"

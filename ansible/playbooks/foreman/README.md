@@ -15,7 +15,11 @@ It has three jobs:
   auto-merge; it skips only the author and risk checks. Foreman merges only
   the head commit it last reviewed. If the PR changed after that review,
   Foreman says so on the PR and you comment the command again once it has
-  re-reviewed. Foreman replies to every command on the PR.
+  re-reviewed. `/foreman review` reviews the current head again. A
+  requested review only posts the review and notifies Dave: auto-merge
+  happens only on the first review of each commit, so asking for another
+  review never merges. `/foreman-merge` and `/foreman-review` work too.
+  Foreman replies to every command on the PR.
 - **`foreman digest`** runs daily at 07:00 Toronto time. It sends a Markdown
   report covering the last 24 hours:
   - what changed, and which of those PRs Foreman merged and synced;
