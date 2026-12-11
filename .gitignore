@@ -7,3 +7,4 @@ docs/
 kubernetes/receipts/
 
 ansible/playbooks/migrate-to-headscale/PROGRESS.md
+.DS_Store
