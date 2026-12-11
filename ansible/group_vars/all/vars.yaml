@@ -7,6 +7,10 @@
 # renovate: datasource=github-releases depName=henrygd/beszel
 beszel_version: "0.21.2"
 
+# Claude Code CLI for the foreman host's claude adapter.
+# renovate: datasource=npm depName=@anthropic-ai/claude-code
+claude_code_version: "2.1.341"
+
 homelab_lan_subnet: 192.168.1.0/24
 # Headscale/Tailscale CGNAT range: every tailnet address.
 homelab_tailnet_subnet: 100.64.0.0/10

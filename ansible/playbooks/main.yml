@@ -2,6 +2,7 @@
 - import_playbook: adguard-home/main.yml
 - import_playbook: bedrock/main.yml
 - import_playbook: cinema/main.yml
+- import_playbook: foreman/main.yml
 - import_playbook: gatus/main.yml
 - import_playbook: gotify/main.yml
 - import_playbook: igotify/main.yml

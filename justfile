@@ -12,7 +12,7 @@ lint:
     python3 scripts/rendered_backup_coverage.py
     python3 scripts/check_lan_gateway_coverage.py
     cd ansible && ANSIBLE_VAULT_PASSWORD_FILE="${ANSIBLE_VAULT_PASSWORD_FILE:-$PWD/.vault_pass}" ansible-lint
-    shellcheck scripts/*.sh kubernetes/apps/qbittorrent/scripts/*.sh
+    shellcheck scripts/*.sh kubernetes/apps/qbittorrent/scripts/*.sh ansible/playbooks/foreman/*.sh ansible/playbooks/foreman/adapters/*/*.sh
     just lint-renovate
 
 # Compare live Pangolin resources with the LAN gateway values (needs ssh vps)

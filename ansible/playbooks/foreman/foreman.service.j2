@@ -1,0 +1,13 @@
+[Unit]
+Description=Review open pull requests with the {{ foreman_adapter }} agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/foreman
+EnvironmentFile=/etc/foreman/foreman.env
+LoadCredential=github-token:/etc/foreman/github-token
+LoadCredential=gotify-token:/etc/foreman/gotify-token
+StateDirectory=foreman
+StateDirectoryMode=0711
