@@ -182,10 +182,20 @@ rawResources:
                     protocol: TCP
           - toEntities:
               - cluster
+          # Gotify LAN address (AdGuard answers gotify.davegallant.ca with it for cluster DNS).
+          - toCIDR:
+              - 192.168.1.100/32
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
         egressDeny:
           # The world allow above must never become a LAN backdoor.
+          # Gotify's LAN address is the one exception; the allow rule above admits it.
           - toCIDRSet:
               - cidr: 192.168.1.0/24
+                except:
+                  - 192.168.1.100/32
               - cidr: 10.96.0.0/12
               - cidr: 10.245.0.0/16
 
