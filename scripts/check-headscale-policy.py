@@ -6,12 +6,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+import jinja2
 import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAYBOOK = ROOT / "ansible/playbooks/vps/main.yml"
-POLICY = ROOT / "ansible/playbooks/vps/policy.headscale.hujson"
+POLICY = ROOT / "ansible/playbooks/vps/policy.headscale.hujson.j2"
+VARS = ROOT / "ansible/group_vars/all/vars.yaml"
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "vps"]
 
 
@@ -34,21 +36,45 @@ def headscale(*args: str, input_text: str | None = None) -> str:
     return result.stdout
 
 
+def render_policy(expected_tags: dict, node_names: set[str]) -> str:
+    """Render the policy template as the VPS playbook does.
+
+    The playbook derives these flags from the live node list (see the
+    headscale_policy tasks in ansible/playbooks/vps/main.yml). Ansible renders
+    templates with trim_blocks enabled.
+    """
+    shared_vars = yaml.safe_load(VARS.read_text())
+    context = {
+        "headscale_primary_dns_ip": shared_vars["headscale_primary_dns_ip"],
+        "headscale_include_beszel_agent_tests": any(
+            name in node_names
+            for name, tags in expected_tags.items()
+            if "tag:beszel-agent" in tags
+        ),
+        "headscale_include_foreman_tests": "foreman" in node_names,
+    }
+    env = jinja2.Environment(
+        undefined=jinja2.StrictUndefined,
+        trim_blocks=True,
+        keep_trailing_newline=True,
+    )
+    return env.from_string(POLICY.read_text()).render(context)
+
+
 def main() -> int:
     try:
         playbook = yaml.safe_load(PLAYBOOK.read_text())[0]
         expected_tags = playbook["vars"]["headscale_node_tags"]
-        policy = POLICY.read_text()
-
-        headscale("policy", "check", "--file", "/dev/stdin", input_text=policy)
-        active_policy = headscale("policy", "get")
-        if active_policy.rstrip() != policy.rstrip():
-            raise RuntimeError("deployed policy differs from the repository policy")
-
         nodes = json.loads(headscale("nodes", "list", "-o", "json"))
         nodes_by_name = {node["name"]: node for node in nodes}
         if len(nodes_by_name) != len(nodes):
             raise RuntimeError("Headscale returned duplicate node names")
+
+        policy = render_policy(expected_tags, set(nodes_by_name))
+        headscale("policy", "check", "--file", "/dev/stdin", input_text=policy)
+        active_policy = headscale("policy", "get")
+        if active_policy.rstrip() != policy.rstrip():
+            raise RuntimeError("deployed policy differs from the repository policy")
 
         errors = []
         for name, tags in expected_tags.items():
@@ -75,7 +101,7 @@ def main() -> int:
             f"{len(expected_tags)} managed nodes have the expected tags."
         )
         return 0
-    except (OSError, KeyError, IndexError, TypeError, ValueError, RuntimeError) as exc:
+    except (OSError, KeyError, IndexError, TypeError, ValueError, RuntimeError, jinja2.TemplateError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
