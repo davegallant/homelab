@@ -13,7 +13,7 @@ claude_code_version: "2.1.341"
 
 # Helm and kubectl for the foreman host's pre-merge checks (`just check`).
 # renovate: datasource=github-releases depName=helm/helm
-helm_version: "4.2.3"
+helm_version: "4.3.3"
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 kubectl_version: "1.36.3"
 
