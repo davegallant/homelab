@@ -32,7 +32,6 @@ MIRROR="$STATE_DIR/repo.git"
 WORK_ROOT="$STATE_DIR/work"
 AGENT_HOME="$(getent passwd "$AGENT_USER" | cut -d: -f6)"
 AUTOMERGE_AUTHORS="${FOREMAN_AUTOMERGE_AUTHORS:-}"
-ARGOCD_PROJECTS="${FOREMAN_ARGOCD_PROJECTS:-}"
 SYNC_TIMEOUT="${FOREMAN_SYNC_TIMEOUT:-600}"
 
 GH_TOKEN="$(cat "$CREDENTIALS_DIRECTORY/github-token")"
@@ -133,7 +132,7 @@ app_state() {
 # $1 author, $2 risk, $3 PR checkout, $4 pr.json.
 plan_automerge() {
   local AUTHOR="$1" RISK="$2" REPO_DIR="$3" PR_JSON="$4"
-  local FILE APP_DIR MANIFEST NAME PROJECT STATE
+  local FILE APP_DIR MANIFEST NAME STATE
   local -A APPS=()
   PLAN_APPS=()
   PLAN_REASON=""
@@ -154,9 +153,19 @@ plan_automerge() {
       ansible/*)
         # Merged only: Dave runs playbooks (listed in the morning report).
         ;;
+      kubernetes/apps/argocd/applications/*.yaml)
+        # An Application manifest (often a chart bump): the argocd app applies
+        # it, then the Application itself syncs.
+        APPS[argocd]=1
+        NAME="$(awk '/^metadata:/ {m = 1; next} m && /^  name:/ {print $2; exit}' "$REPO_DIR/$FILE")"
+        if [[ -z "$NAME" ]]; then
+          PLAN_REASON="Foreman could not read the Application name in $FILE"
+          return 1
+        fi
+        APPS["$NAME"]=1
+        ;;
       kubernetes/apps/argocd/*)
-        PLAN_REASON="it changes Argo CD or an Application manifest ($FILE)"
-        return 1
+        APPS[argocd]=1
         ;;
       kubernetes/apps/*/*)
         APP_DIR="${FILE#kubernetes/apps/}"
@@ -165,11 +174,6 @@ plan_automerge() {
         for MANIFEST in "$REPO_DIR"/kubernetes/apps/argocd/applications/*.yaml; do
           grep -qF "kubernetes/apps/$APP_DIR/" "$MANIFEST" || continue
           NAME="$(awk '/^metadata:/ {m = 1; next} m && /^  name:/ {print $2; exit}' "$MANIFEST")"
-          PROJECT="$(awk '/^  project:/ {print $2; exit}' "$MANIFEST")"
-          if [[ ",$ARGOCD_PROJECTS," != *",$PROJECT,"* ]]; then
-            PLAN_REASON="$NAME is in Argo CD project $PROJECT, which Foreman does not sync"
-            return 1
-          fi
           APPS["$NAME"]=1
         done
         if [[ -z "$NAME" ]]; then
@@ -186,8 +190,13 @@ plan_automerge() {
 
   # Syncing an app deploys everything pending for it, so only merge when each
   # app is in sync and healthy now; otherwise Dave's own unsynced change would
-  # ride along.
+  # ride along. The argocd app goes first: it applies Application manifests.
+  local -a ORDER=()
+  [[ -n "${APPS[argocd]:-}" ]] && ORDER+=(argocd)
   for NAME in "${!APPS[@]}"; do
+    [[ "$NAME" == argocd ]] || ORDER+=("$NAME")
+  done
+  for NAME in "${ORDER[@]}"; do
     if ! STATE="$(app_state "$NAME")"; then
       PLAN_REASON="Foreman could not read $NAME from Argo CD"
       return 1
