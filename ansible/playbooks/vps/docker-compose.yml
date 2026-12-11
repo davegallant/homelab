@@ -34,7 +34,7 @@ services:
 
   pangolin:
     # https://github.com/fosrl/pangolin/releases
-    image: docker.io/fosrl/pangolin:1.27.2@sha256:c239b2f2e84a444f67ff0f61671fe6955308fda8212a2a8009f462f44cd34796
+    image: docker.io/fosrl/pangolin:1.28.3@sha256:4c584321065bf8b3be177a30592f91e28e088c50ea5b2e3649438c463a13edc3
     container_name: pangolin
     restart: unless-stopped
     deploy:
