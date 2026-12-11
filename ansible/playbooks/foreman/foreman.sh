@@ -78,18 +78,17 @@ if [[ -n "${FOREMAN_ARGOCD_URL:-}" && -s "$CREDENTIALS_DIRECTORY/argocd-token" ]
   ARGOCD_TOKEN="$(cat "$CREDENTIALS_DIRECTORY/argocd-token")"
 fi
 
-# Send a Gotify message; pass "markdown" as the fourth argument to have clients
-# render it. Best effort: a Gotify outage must not stop the work.
+# Send a Gotify message. MESSAGE is Markdown; URL, if given, opens when the
+# notification is tapped. Best effort: a Gotify outage must not stop the work.
 notify() {
-  local TITLE="$1" MESSAGE="$2" PRIORITY="$3" FORMAT="${4:-plain}"
+  local TITLE="$1" MESSAGE="$2" PRIORITY="$3" URL="${4:-}"
   [[ -n "${FOREMAN_GOTIFY_URL:-}" ]] || return 0
   # The header comes from a file descriptor, so the token stays out of argv.
   jq -n --arg title "$TITLE" --arg message "$MESSAGE" --argjson priority "$PRIORITY" \
-    --arg format "$FORMAT" \
-    '{title: $title, message: $message, priority: $priority}
-     + if $format == "markdown"
-       then {extras: {"client::display": {contentType: "text/markdown"}}}
-       else {} end' |
+    --arg url "$URL" \
+    '{title: $title, message: $message, priority: $priority,
+      extras: ({"client::display": {contentType: "text/markdown"}}
+               + if $url != "" then {"client::notification": {click: {url: $url}}} else {} end)}' |
     curl -fsS --max-time 30 -o /dev/null -X POST "${FOREMAN_GOTIFY_URL%/}/message" \
       -H @<(printf 'X-Gotify-Key: %s\n' "$GOTIFY_TOKEN") \
       -H 'Content-Type: application/json' \
@@ -99,12 +98,22 @@ notify() {
 
 # Notify about a failure once per key, not on every retry.
 notify_failure_once() {
-  local KEY="$1" TITLE="$2" MESSAGE="$3"
+  local KEY="$1" TITLE="$2" MESSAGE="$3" URL="${4:-}"
   local MARK="$STATE_DIR/failed-$KEY"
   [[ -e "$MARK" ]] && return 0
   touch "$MARK"
-  notify "$TITLE" "$MESSAGE" 8
+  notify "$TITLE" "$MESSAGE" 8 "$URL"
 }
+
+# A Markdown link to a PR: "[title](url)".
+pr_link() {
+  local TEXT="$1" URL="$2"
+  TEXT="${TEXT//[/\\[}"
+  TEXT="${TEXT//]/\\]}"
+  printf '[%s](%s)' "$TEXT" "$URL"
+}
+
+pr_url() { printf 'https://github.com/%s/pull/%s' "$FOREMAN_REPO" "$1"; }
 
 git_auth() {
   git -c credential.helper= -c credential.helper='!gh auth git-credential' "$@"
@@ -316,7 +325,7 @@ merge_and_deploy() {
   local PR="$1" SHA="$2" URL="$3" TITLE="$4" EXTRA_MARKER="${5:-}"
   local MERGE_SHA APP DONE=() NOTE
   if ! gh pr merge "$PR" --repo "$FOREMAN_REPO" --squash --match-head-commit "$SHA" >/dev/null; then
-    notify "Foreman: could not merge PR #$PR" "$TITLE"$'\n'"$URL"$'\n'"The PR is low risk but the merge failed. Check: journalctl -u foreman" 8
+    notify "Foreman: could not merge PR #$PR" "$(pr_link "$TITLE" "$URL")"$'\n\n'"The PR is low risk but the merge failed. Check \`journalctl -u foreman\`." 8 "$URL"
     return 1
   fi
   MERGE_SHA="$(gh pr view "$PR" --repo "$FOREMAN_REPO" --json mergeCommit --jq .mergeCommit.oid)"
@@ -328,7 +337,7 @@ merge_and_deploy() {
       NOTE="Merged as $MERGE_SHA. Synced: ${DONE[*]:-none}. Failed: $DEPLOY_ERROR. Foreman left the app as it is for you to inspect."
       gh pr comment "$PR" --repo "$FOREMAN_REPO" \
         --body "Foreman: $NOTE"$'\n\n'"<!-- foreman:deploy-failed sha=$MERGE_SHA -->$EXTRA_MARKER" >/dev/null || true
-      notify "Foreman: sync failed after merging PR #$PR" "$TITLE"$'\n'"$URL"$'\n'"$NOTE" 8
+      notify "Foreman: sync failed after merging PR #$PR" "$(pr_link "$TITLE" "$URL")"$'\n\n'"$NOTE" 8 "$URL"
       return 1
     fi
     DONE+=("$APP")
@@ -369,13 +378,13 @@ review_one() {
   if ! OUTPUT="$(run_agent "$DIR" "$FOREMAN_PROMPT_DIR/pr-review.md")"; then
     echo "Adapter failed for PR #$PR; will retry next run" >&2
     notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
-      "The $AGENT_NAME adapter failed or timed out. Foreman retries hourly. Check: journalctl -u foreman"
+      "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter failed or timed out. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     return 0
   fi
   if [[ -z "${OUTPUT//[[:space:]]/}" ]]; then
     echo "Adapter returned nothing for PR #$PR; will retry next run" >&2
     notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
-      "The $AGENT_NAME adapter returned no review. Foreman retries hourly. Check: journalctl -u foreman"
+      "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter returned no review. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     return 0
   fi
 
@@ -403,11 +412,11 @@ review_one() {
     # a low-risk Renovate PR Foreman may not merge on its own. His own
     # low-risk PRs are already in his hands.
     case "$RISK" in
-      high) notify "PR #$PR is not safe to merge (high risk)" "$TITLE"$'\n'"$URL" 8 ;;
-      medium | unknown) notify "PR #$PR needs your review ($RISK risk)" "$TITLE"$'\n'"$URL" 5 ;;
+      high) notify "PR #$PR is not safe to merge (high risk)" "$(pr_link "$TITLE" "$URL")" 8 "$URL" ;;
+      medium | unknown) notify "PR #$PR needs your review ($RISK risk)" "$(pr_link "$TITLE" "$URL")" 5 "$URL" ;;
       low)
         if [[ ",$AUTOMERGE_AUTHORS," == *",$AUTHOR,"* ]]; then
-          notify "PR #$PR needs you" "$TITLE"$'\n'"$URL"$'\n'"Low risk, but $PLAN_REASON." 4
+          notify "PR #$PR needs you" "$(pr_link "$TITLE" "$URL")"$'\n\n'"Low risk, but $PLAN_REASON." 4 "$URL"
         fi
         ;;
     esac
@@ -435,7 +444,7 @@ review_all() {
     if ! "$0" --review-one "$PR" "$SHA"; then
       echo "Review of PR #$PR failed; will retry next run" >&2
       notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
-        "Foreman could not prepare or post the review. Foreman retries hourly. Check: journalctl -u foreman"
+        "[PR #$PR]($(pr_url "$PR")): Foreman could not prepare or post the review. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     fi
   done < <(
     gh pr list --repo "$FOREMAN_REPO" --state open --limit 100 \
@@ -478,7 +487,7 @@ command_merge() {
   jq '{files}' <<<"$PR_JSON" >"$DIR/pr.json"
   if ! plan_deploy "$DIR/repo" "$DIR/pr.json"; then
     reply_command "$PR" "$COMMENT_ID" "not merging: $PLAN_REASON."
-    notify "Foreman: could not merge PR #$PR" "$TITLE"$'\n'"$URL"$'\n'"$PLAN_REASON." 5
+    notify "Foreman: could not merge PR #$PR" "$(pr_link "$TITLE" "$URL")"$'\n\n'"$PLAN_REASON." 5 "$URL"
     return 0
   fi
   echo "Merging PR #$PR at $HEAD on Dave's command"
@@ -573,10 +582,10 @@ digest() {
     [[ -z "${OUTPUT//[[:space:]]/}" ]]; then
     echo "Adapter failed to write the morning report" >&2
     notify "Foreman: morning report failed" \
-      "The $AGENT_NAME adapter failed, timed out, or wrote nothing. Check: journalctl -u foreman-digest" 5
+      "The $AGENT_NAME adapter failed, timed out, or wrote nothing. Check \`journalctl -u foreman-digest\`." 5
     return 1
   fi
-  notify "Foreman morning report · $TODAY" "$OUTPUT" 4 markdown
+  notify "Foreman morning report · $TODAY" "$OUTPUT" 4
   echo "Sent the morning report"
   rm -rf "$DIR"
 }
