@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <rect width="512" height="512" rx="112" fill="#1E2A3A"/>
-  <!-- hard hat -->
-  <path d="M120 300 A136 136 0 0 1 392 300 Z" fill="#F5B700"/>
-  <rect x="234" y="168" width="44" height="132" rx="14" fill="#D99A00"/>
-  <path d="M168 300 A88 112 0 0 1 214 192" fill="none" stroke="#FFD24D" stroke-width="14" stroke-linecap="round"/>
-  <rect x="80" y="288" width="352" height="48" rx="24" fill="#F5B700"/>
-  <rect x="80" y="318" width="352" height="18" rx="9" fill="#D99A00"/>
-  <!-- approval badge -->
-  <circle cx="380" cy="384" r="78" fill="#2EB872" stroke="#1E2A3A" stroke-width="18"/>
-  <path d="M342 386 L368 412 L418 360" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- hard hat, centred -->
+  <g transform="translate(256 256) scale(1.15) translate(-256 -250)">
+    <path d="M120 300 A136 136 0 0 1 392 300 Z" fill="#F5B700"/>
+    <rect x="234" y="168" width="44" height="132" rx="14" fill="#D99A00"/>
+    <path d="M168 300 A88 112 0 0 1 214 192" fill="none" stroke="#FFD24D" stroke-width="14" stroke-linecap="round"/>
+    <rect x="80" y="288" width="352" height="48" rx="24" fill="#F5B700"/>
+    <rect x="80" y="318" width="352" height="18" rx="9" fill="#D99A00"/>
+  </g>
 </svg>
