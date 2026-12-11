@@ -1,0 +1,136 @@
+---
+- name: Install foreman
+  hosts: foreman
+  vars:
+    # No Docker on this host: ship journal logs only.
+    alloy_docker_discovery: false
+    # Which adapters/<name>/ directory to install. Swapping agents means adding
+    # a directory there and changing this value; nothing else changes.
+    foreman_adapter: claude
+    foreman_agent_user: agent
+    foreman_repo: davegallant/homelab
+    # Only review PRs from these authors: a public PR's text is untrusted input.
+    foreman_authors:
+      - davegallant
+      - app/renovate
+    foreman_schedule: hourly
+    foreman_max_prs: 5
+    foreman_timeout: 20m
+    foreman_gotify_url: https://gotify.davegallant.ca
+  tasks:
+    - ansible.builtin.include_tasks:
+        file: ../../tasks/install-common-packages.yml
+
+    - ansible.builtin.include_tasks:
+        file: ../../tasks/install-alloy.yml
+
+    - ansible.builtin.include_tasks:
+        file: ../../tasks/install-beszel-agent.yml
+
+    - name: Install worker packages
+      ansible.builtin.apt:
+        name:
+          - gh
+          - git
+          - jq
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create agent user
+      ansible.builtin.user:
+        name: "{{ foreman_agent_user }}"
+        system: true
+        home: "/home/{{ foreman_agent_user }}"
+        shell: /usr/sbin/nologin
+        create_home: true
+
+    - name: Install the agent
+      ansible.builtin.include_tasks:
+        file: "adapters/{{ foreman_adapter }}/install.yml"
+
+    - name: Create agent config directory
+      ansible.builtin.file:
+        path: "/home/{{ foreman_agent_user }}/.config/foreman"
+        state: directory
+        owner: "{{ foreman_agent_user }}"
+        group: "{{ foreman_agent_user }}"
+        mode: "0700"
+
+    - name: Copy agent credentials
+      ansible.builtin.template:
+        src: "adapters/{{ foreman_adapter }}/agent.env.j2"
+        dest: "/home/{{ foreman_agent_user }}/.config/foreman/agent.env"
+        owner: "{{ foreman_agent_user }}"
+        group: "{{ foreman_agent_user }}"
+        mode: "0600"
+      no_log: true
+
+    - name: Create foreman directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /etc/foreman
+        - /etc/foreman/prompts
+        - /usr/local/lib/foreman
+
+    - name: Copy the agent adapter
+      ansible.builtin.copy:
+        src: "adapters/{{ foreman_adapter }}/adapter.sh"
+        dest: /usr/local/lib/foreman/adapter
+        mode: "0755"
+
+    - name: Copy foreman script
+      ansible.builtin.copy:
+        src: foreman.sh
+        dest: /usr/local/bin/foreman
+        mode: "0755"
+
+    - name: Copy prompts
+      ansible.builtin.copy:
+        src: prompts/pr-review.md
+        dest: /etc/foreman/prompts/pr-review.md
+        mode: "0644"
+
+    - name: Copy worker settings
+      ansible.builtin.template:
+        src: foreman.env.j2
+        dest: /etc/foreman/foreman.env
+        mode: "0644"
+
+    # Root-only; systemd hands them to the worker as credentials, never to the
+    # agent.
+    - name: Copy worker tokens
+      ansible.builtin.copy:
+        content: "{{ item.value }}"
+        dest: "/etc/foreman/{{ item.name }}"
+        mode: "0600"
+      loop:
+        - { name: github-token, value: "{{ foreman_github_token }}" }
+        - { name: gotify-token, value: "{{ foreman_gotify_token }}" }
+      loop_control:
+        label: "{{ item.name }}"
+      no_log: true
+
+    - name: Copy systemd units
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: "0644"
+      loop:
+        - foreman.service
+        - foreman.timer
+
+    - name: Enable UFW
+      community.general.ufw:
+        state: enabled
+        policy: deny
+
+    - name: Enable foreman timer
+      ansible.builtin.systemd_service:
+        name: foreman.timer
+        enabled: true
+        state: started
+        daemon_reload: true

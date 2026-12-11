@@ -1,0 +1,14 @@
+- name: Install Node.js for Claude Code
+  ansible.builtin.apt:
+    name:
+      - nodejs
+      - npm
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install Claude Code
+  community.general.npm:
+    name: "@anthropic-ai/claude-code"
+    version: "{{ claude_code_version }}"
+    global: true
