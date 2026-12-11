@@ -44,6 +44,12 @@
       - davegallant
     foreman_argocd_url: https://argocd.tail.davegallant.ca
     foreman_argocd_excluded_apps: []
+    # Reviewed and notified, never merged (not even by /foreman merge):
+    # Talos and Kubernetes upgrades follow the manual runbook.
+    foreman_protected_paths:
+      - kubernetes/cluster/
+      - ansible/playbooks/talos-cluster/
+    foreman_protected_pattern: "talos|kubernetes/kubernetes|kubernetes-kubernetes"
     foreman_sync_timeout: 600
   tasks:
     - ansible.builtin.include_tasks:
