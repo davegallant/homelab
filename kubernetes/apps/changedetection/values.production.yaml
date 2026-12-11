@@ -31,8 +31,8 @@ controllers:
               - ALL
         image:
           repository: docker.io/dgtlmoon/changedetection.io
-          tag: 0.71.1
-          digest: sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351
+          tag: 0.71.3
+          digest: sha256:0f930879aec40b9b9d1d39b07136962393972c434f6b10b9e25046103c522480
         env:
           HIDE_REFERER: "true"
           HOME: /tmp
