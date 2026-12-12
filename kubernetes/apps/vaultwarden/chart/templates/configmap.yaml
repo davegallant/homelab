@@ -1,0 +1,64 @@
+# Env-only configuration. Every name below exists in the .env.template of the
+# pinned release; re-check it when Vaultwarden changes major/minor version.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vaultwarden-env
+  namespace: {{ .Release.Namespace }}
+data:
+  DATA_FOLDER: /data
+  DATABASE_URL: /data/db.sqlite3
+  ROCKET_ADDRESS: 127.0.0.1
+  ROCKET_PORT: {{ .Values.vaultwarden.port | quote }}
+  ENABLE_WEBSOCKET: "true"
+  SIGNUPS_ALLOWED: "false"
+  SIGNUPS_VERIFY: "false"
+  INVITATIONS_ALLOWED: {{ .Values.vaultwarden.invitationsAllowed | quote }}
+  PASSWORD_HINTS_ALLOWED: "false"
+  SHOW_PASSWORD_HINT: "false"
+  ORG_EVENTS_ENABLED: "true"
+  # No outbound requests from the icon service (SSRF surface).
+  ICON_SERVICE: internal
+  DISABLE_ICON_DOWNLOAD: "true"
+  ICON_CACHE_TTL: "0"
+  HTTP_REQUEST_BLOCK_NON_GLOBAL_IPS: "true"
+  PUSH_ENABLED: "false"
+  # Set by the in-pod proxy from the trusted X-Forwarded-For chain.
+  IP_HEADER: X-Real-IP
+  LOGIN_RATELIMIT_SECONDS: {{ .Values.vaultwarden.loginRateLimitSeconds | quote }}
+  LOGIN_RATELIMIT_MAX_BURST: {{ .Values.vaultwarden.loginRateLimitMaxBurst | quote }}
+  ADMIN_RATELIMIT_SECONDS: "300"
+  ADMIN_RATELIMIT_MAX_BURST: "3"
+  ADMIN_SESSION_LIFETIME: "20"
+  LOG_LEVEL: info
+  EXTENDED_LOGGING: "true"
+  TZ: America/Toronto
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vaultwarden-scripts
+  namespace: {{ .Release.Namespace }}
+data:
+  prepare.sh: |
+{{ .Files.Get "files/prepare.sh" | indent 4 }}
+  snapshot-loop.sh: |
+{{ .Files.Get "files/snapshot-loop.sh" | indent 4 }}
+  Caddyfile: |
+{{ .Files.Get "files/Caddyfile" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vaultwarden-guardian
+  namespace: {{ .Release.Namespace }}
+data:
+  guardian.py: |
+{{ .Files.Get "files/guardian.py" | indent 4 }}
+---
+# Written by the guardian between runs; Argo CD ignores its data.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vaultwarden-guardian-state
+  namespace: {{ .Release.Namespace }}

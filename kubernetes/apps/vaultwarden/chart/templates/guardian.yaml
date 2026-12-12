@@ -1,0 +1,137 @@
+{{- define "vaultwarden.guardianPod" }}
+metadata:
+  labels:
+    app.kubernetes.io/name: vaultwarden-guardian
+spec:
+  serviceAccountName: vaultwarden-guardian
+  automountServiceAccountToken: true
+  restartPolicy: Never
+  enableServiceLinks: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: guardian
+      image: {{ .Values.guardian.image }}
+      imagePullPolicy: IfNotPresent
+      command: [python3, /app/guardian.py, {{ .mode | quote }}]
+      env:
+        - name: KUBE_API
+          value: {{ .Values.guardian.apiServer | quote }}
+        - name: SERVICE_URL
+          value: "http://vaultwarden.{{ .Release.Namespace }}.svc:{{ .Values.proxy.port }}"
+        - name: NAMESPACE
+          value: {{ .Release.Namespace | quote }}
+        - name: GOTIFY_URL
+          value: {{ .Values.guardian.gotifyUrl | quote }}
+        - name: GOTIFY_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.guardian.gotifySecret | quote }}
+              key: token
+        - name: EXPECTED_DOMAIN
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.vaultwarden.runtimeSecret | quote }}
+              key: DOMAIN
+        - name: ROLLBACK_AFTER
+          value: {{ .Values.guardian.rollbackAfterFailures | quote }}
+        - name: DOWN_AFTER
+          value: {{ .Values.guardian.downAfterFailures | quote }}
+        - name: LAG_DAYS
+          value: {{ .Values.guardian.lagDays | quote }}
+        - name: SECURITY_LAG_HOURS
+          value: {{ .Values.guardian.securityLagHours | quote }}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi
+      volumeMounts:
+        - name: guardian
+          mountPath: /app
+          readOnly: true
+  volumes:
+    - name: guardian
+      configMap:
+        name: vaultwarden-guardian
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vaultwarden-guardian
+  namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vaultwarden-guardian
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [vaultwarden]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [vaultwarden-guardian-state]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vaultwarden-guardian
+  namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vaultwarden-guardian
+subjects:
+  - kind: ServiceAccount
+    name: vaultwarden-guardian
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vaultwarden-guardian
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: {{ .Values.guardian.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      ttlSecondsAfterFinished: 86400
+      template:
+        {{- include "vaultwarden.guardianPod" (merge (dict "mode" "guard") .) | nindent 8 }}
+---
+# Post-deploy gate: fails the Argo CD sync when the new version does not pass
+# the web vault, config, login, sync, /admin, and signup checks.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vaultwarden-verify
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 420
+  template:
+    {{- include "vaultwarden.guardianPod" (merge (dict "mode" "verify") .) | nindent 4 }}

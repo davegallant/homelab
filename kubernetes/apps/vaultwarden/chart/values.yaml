@@ -1,0 +1,50 @@
+# The public hostname is deliberately absent from Git: DOMAIN comes from the
+# vaultwarden-runtime-external Secret, rendered from Ansible Vault
+# (vaultwarden_domain) by ansible/playbooks/talos-cluster/vaultwarden-secret.yml.
+vaultwarden:
+  image: docker.io/vaultwarden/server:1.37.4@sha256:efb3cde962015fcc036b2ea625242248611943b27212ebf4392841fb30fad055
+  # Loopback only: the proxy container is the pod's sole listener.
+  port: 8000
+  runtimeSecret: vaultwarden-runtime-external
+  # Bootstrap only. Disable once both accounts exist (README).
+  admin:
+    enabled: false
+    existingSecret: vaultwarden-admin-external
+  invitationsAllowed: false
+  loginRateLimitSeconds: 60
+  loginRateLimitMaxBurst: 5
+
+# In-pod Caddy: blocks /admin, sets security headers, and derives the client
+# IP from X-Forwarded-For only when the connection comes from loopback (Newt).
+proxy:
+  image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+  port: 8080
+
+newt:
+  enabled: false
+  existingSecret: vaultwarden-newt-external
+  image: docker.io/fosrl/newt:1.22.2@sha256:811c1b8c383f344b60e9a264bcc4b087496de9b4a56637e7fc78e3b43c587f34
+  # The only public address the pod may reach: the Pangolin VPS.
+  pangolinCidr: 72.11.149.242/32
+
+node: k8s-w-1
+
+storage:
+  size: 5Gi
+
+snapshots:
+  preStartKeep: 10
+  hourlyKeep: 48
+
+guardian:
+  image: dhi.io/python:3.15.3-debian13@sha256:c63a19f1ccf0160f18ffaeec7ad70ccf95f6489e21dca02541d0e13173a6cbd8
+  schedule: "*/10 * * * *"
+  gotifyUrl: https://gotify.davegallant.ca
+  gotifySecret: vaultwarden-gotify-external
+  apiServer: https://192.168.1.210:6443
+  # Consecutive failed runs of a never-healthy image before rolling back.
+  rollbackAfterFailures: 2
+  # Consecutive failed runs of the last good image before paging.
+  downAfterFailures: 3
+  lagDays: 7
+  securityLagHours: 24

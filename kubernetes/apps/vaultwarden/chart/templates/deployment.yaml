@@ -1,0 +1,236 @@
+{{- define "vaultwarden.containerSecurity" }}
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultwarden
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  # Recreate: the old pod is gone before the initContainer snapshots SQLite.
+  strategy:
+    type: Recreate
+  # A crash-looping update turns the Deployment Degraded, failing the sync.
+  progressDeadlineSeconds: 300
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vaultwarden
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vaultwarden
+      annotations:
+        checksum/scripts: {{ .Files.Get "files/prepare.sh" | cat (.Files.Get "files/snapshot-loop.sh") (.Files.Get "files/Caddyfile") | sha256sum }}
+        checksum/env: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        # Scratch volumes hold nothing worth restoring.
+        backup.velero.io/backup-volumes-excludes: tmp,proxy-config,proxy-data,newt-tmp,scripts
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: {{ .Values.node }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: prepare
+          image: {{ .Values.vaultwarden.image }}
+          imagePullPolicy: IfNotPresent
+          command: [bash, /scripts/prepare.sh]
+          env:
+            - name: VAULTWARDEN_IMAGE
+              value: {{ .Values.vaultwarden.image | quote }}
+            - name: PRE_START_KEEP
+              value: {{ .Values.snapshots.preStartKeep | quote }}
+          {{- include "vaultwarden.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+      containers:
+        - name: vaultwarden
+          image: {{ .Values.vaultwarden.image }}
+          imagePullPolicy: IfNotPresent
+          {{- include "vaultwarden.containerSecurity" . | nindent 10 }}
+          envFrom:
+            - configMapRef:
+                name: vaultwarden-env
+          env:
+            - name: DOMAIN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.vaultwarden.runtimeSecret | quote }}
+                  key: DOMAIN
+            {{- if .Values.vaultwarden.admin.enabled }}
+            - name: ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.vaultwarden.admin.existingSecret | quote }}
+                  key: ADMIN_TOKEN
+            {{- end }}
+          startupProbe:
+            exec:
+              command: [curl, -fsS, -m, "5", -o, /dev/null, "http://127.0.0.1:{{ .Values.vaultwarden.port }}/alive"]
+            periodSeconds: 5
+            timeoutSeconds: 6
+            failureThreshold: 36
+          livenessProbe:
+            exec:
+              command: [curl, -fsS, -m, "5", -o, /dev/null, "http://127.0.0.1:{{ .Values.vaultwarden.port }}/alive"]
+            periodSeconds: 30
+            timeoutSeconds: 6
+            failureThreshold: 3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+        - name: db-snapshot
+          image: {{ .Values.vaultwarden.image }}
+          imagePullPolicy: IfNotPresent
+          command: [bash, /scripts/snapshot-loop.sh]
+          {{- include "vaultwarden.containerSecurity" . | nindent 10 }}
+          envFrom:
+            - configMapRef:
+                name: vaultwarden-env
+          env:
+            - name: DOMAIN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.vaultwarden.runtimeSecret | quote }}
+                  key: DOMAIN
+            - name: HOURLY_KEEP
+              value: {{ .Values.snapshots.hourlyKeep | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+        - name: proxy
+          image: {{ .Values.proxy.image }}
+          imagePullPolicy: IfNotPresent
+          command: [caddy, run, --config, /scripts/Caddyfile, --adapter, caddyfile]
+          {{- include "vaultwarden.containerSecurity" . | nindent 10 }}
+          env:
+            - name: PROXY_PORT
+              value: {{ .Values.proxy.port | quote }}
+            - name: VAULTWARDEN_PORT
+              value: {{ .Values.vaultwarden.port | quote }}
+            - name: XDG_CONFIG_HOME
+              value: /config
+            - name: XDG_DATA_HOME
+              value: /data
+          ports:
+            - name: http
+              containerPort: {{ .Values.proxy.port }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /alive
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: proxy-config
+              mountPath: /config
+            - name: proxy-data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 5m
+              memory: 24Mi
+            limits:
+              cpu: 300m
+              memory: 128Mi
+        {{- if .Values.newt.enabled }}
+        - name: newt
+          image: {{ .Values.newt.image }}
+          imagePullPolicy: IfNotPresent
+          args:
+            - --disable-ssh
+          {{- include "vaultwarden.containerSecurity" . | nindent 10 }}
+          env:
+            - name: HOME
+              value: /tmp
+            - name: XDG_CONFIG_HOME
+              value: /tmp/.config
+          envFrom:
+            - secretRef:
+                name: {{ .Values.newt.existingSecret | quote }}
+          volumeMounts:
+            - name: newt-tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 5m
+              memory: 24Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+        {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vaultwarden-data
+        - name: tmp
+          emptyDir: {}
+        - name: scripts
+          configMap:
+            name: vaultwarden-scripts
+        - name: proxy-config
+          emptyDir: {}
+        - name: proxy-data
+          emptyDir: {}
+        - name: newt-tmp
+          emptyDir: {}
