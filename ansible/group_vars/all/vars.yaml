@@ -15,7 +15,7 @@ claude_code_version: "2.1.341"
 # renovate: datasource=github-releases depName=helm/helm
 helm_version: "4.3.3"
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
-kubectl_version: "1.36.3"
+kubectl_version: "1.37.4"
 
 homelab_lan_subnet: 192.168.1.0/24
 # Headscale/Tailscale CGNAT range: every tailnet address.
