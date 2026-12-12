@@ -1,0 +1,6 @@
+apiVersion: v2
+name: vaultwarden
+description: Vaultwarden password manager with an update guardian and Pangolin Newt access
+type: application
+version: 0.1.0
+appVersion: "1.37.4"

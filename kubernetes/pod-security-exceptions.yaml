@@ -4,6 +4,12 @@ exceptions:
   qbittorrent/qbittorrent-egress-monitor pod automountServiceAccountToken: >-
     check.py reads only the egress policy and its Argo Application with a
     scoped read-only token.
+  vaultwarden/vaultwarden-guardian pod automountServiceAccountToken: >-
+    The update guardian gets and patches only the vaultwarden Deployment (for
+    rollback) and its own state ConfigMap, through a namespaced Role.
+  vaultwarden/vaultwarden-verify pod automountServiceAccountToken: >-
+    The PostSync gate reads the vaultwarden Deployment image with the same
+    namespaced guardian Role.
   headlamp/headlamp pod automountServiceAccountToken: >-
     Headlamp uses in-cluster Kubernetes configuration; users authenticate with
     their own token and the service account has no cluster role binding.

@@ -1,0 +1,38 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		# Newt connects from loopback after Pangolin's Traefik replaced any
+		# client-supplied X-Forwarded-For. Anything else is untrusted, so a
+		# spoofed header from inside the cluster is ignored.
+		trusted_proxies static 127.0.0.1/32 ::1/128
+		trusted_proxies_strict
+		client_ip_headers X-Forwarded-For
+	}
+}
+
+:{$PROXY_PORT} {
+	log {
+		output stdout
+		format json
+	}
+
+	# The admin panel is never served through the proxy; use kubectl
+	# port-forward to the loopback listener instead (README).
+	@admin path /admin /admin/*
+	respond @admin 403
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		?X-Frame-Options "SAMEORIGIN"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:{$VAULTWARDEN_PORT} {
+		header_up X-Real-IP {client_ip}
+	}
+}

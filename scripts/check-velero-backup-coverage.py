@@ -14,6 +14,8 @@ POLICY_ANNOTATION = "homelab.davegallant.ca/backup-policy"
 # Platform namespaces do not have an ordinary homelab Application, but still
 # need explicit backup coverage when they hold recoverable application data.
 PLATFORM_BACKUP_NAMESPACES = {"monitoring", "argo-workflows"}
+# Ordinary workloads in their own narrow project still need a backup decision.
+ORDINARY_PROJECTS = {"homelab", "vaultwarden"}
 
 
 def fail(message: str) -> None:
@@ -26,7 +28,7 @@ for path in sorted(APPLICATIONS_DIR.glob("*.yaml")):
     application = yaml.safe_load(path.read_text())
     if application.get("kind") != "Application":
         continue
-    if application.get("spec", {}).get("project") != "homelab":
+    if application.get("spec", {}).get("project") not in ORDINARY_PROJECTS:
         continue
 
     name = application["metadata"]["name"]

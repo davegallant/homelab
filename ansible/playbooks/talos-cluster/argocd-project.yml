@@ -56,6 +56,7 @@
         - project-velero-backup.yaml
         - project-tailnet-gateway.yaml
         - project-lan-gateway.yaml
+        - project-vaultwarden.yaml
       register: argocd_restricted_projects_apply
       changed_when: >-
         'created' in argocd_restricted_projects_apply.stdout or

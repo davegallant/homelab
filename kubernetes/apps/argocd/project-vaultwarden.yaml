@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: vaultwarden
+  namespace: argocd
+spec:
+  description: >-
+    Vaultwarden only. Kept out of the shared homelab project because its update
+    guardian needs a namespaced Role and an Argo CD PostSync Job, which the
+    shared project does not admit for every app.
+  sourceRepos:
+    - https://github.com/davegallant/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: vaultwarden
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: Service
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
+    - group: batch
+      kind: CronJob
+    - group: batch
+      kind: Job

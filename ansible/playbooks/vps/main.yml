@@ -19,6 +19,12 @@
         type: A
         content: "{{ pangolin_vps_public_ipv4 }}"
         proxied: false
+    # Records whose names stay out of Git; built from Vault and hidden in logs.
+    pangolin_private_dns_records:
+      - name: "{{ vaultwarden_domain | urlsplit('hostname') }}"
+        type: A
+        content: "{{ pangolin_vps_public_ipv4 }}"
+        proxied: false
     # Plain SSH via ~/.ssh/config (no Tailscale on this host). Explicit: the
     # other playbooks rely on Tailscale SSH and never set this.
     ansible_user: root
@@ -181,6 +187,16 @@
       loop_control:
         loop_var: pangolin_dns_record
         label: "{{ pangolin_dns_record.name }}"
+      vars:
+        pangolin_cloudflare_zone_id: "{{ pangolin_cloudflare_zone.json.result[0].id }}"
+
+    - name: Ensure Pangolin DNS records kept out of Git
+      ansible.builtin.include_tasks:
+        file: pangolin-dns-record.yml
+      loop: "{{ pangolin_private_dns_records }}"
+      loop_control:
+        loop_var: pangolin_dns_record
+        label: private record
       vars:
         pangolin_cloudflare_zone_id: "{{ pangolin_cloudflare_zone.json.result[0].id }}"
 

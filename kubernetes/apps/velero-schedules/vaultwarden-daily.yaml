@@ -1,0 +1,20 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: vaultwarden-daily
+  namespace: velero
+  labels:
+    app.kubernetes.io/managed-by: ArgoCD
+spec:
+  paused: false
+  # 03:05 UTC: free slot. The db-snapshot sidecar's hourly copy is at most an
+  # hour old, so the backup always contains a consistent database.
+  schedule: 5 3 * * *
+  skipImmediately: false
+  template:
+    defaultVolumesToFsBackup: true
+    excludedResources:
+      - secrets
+    includedNamespaces:
+      - vaultwarden
+    ttl: 336h

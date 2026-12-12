@@ -1,0 +1,12 @@
+vaultwarden:
+  # Bootstrap: enabled so Dave can invite both accounts over kubectl
+  # port-forward. /admin is never reachable through the proxy. Set both to
+  # false after Saori's account exists (README, "After bootstrap").
+  admin:
+    enabled: true
+  invitationsAllowed: true
+
+newt:
+  # Enable after the Pangolin site exists and vaultwarden_newt_id/secret are
+  # in Vault (README, "Go live").
+  enabled: false

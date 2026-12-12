@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vaultwarden
+  namespace: argocd
+  annotations:
+    homelab.davegallant.ca/backup-policy: scheduled
+spec:
+  project: vaultwarden
+  source:
+    repoURL: https://github.com/davegallant/homelab.git
+    targetRevision: main
+    path: kubernetes/apps/vaultwarden/chart
+    helm:
+      releaseName: vaultwarden
+      valueFiles:
+        - ../values.production.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vaultwarden
+  # The guardian owns its state ConfigMap's data.
+  ignoreDifferences:
+    - kind: ConfigMap
+      name: vaultwarden-guardian-state
+      namespace: vaultwarden
+      jsonPointers:
+        - /data
+  syncPolicy:
+    syncOptions:
+      - FailOnSharedResource=true
+      - RespectIgnoreDifferences=true

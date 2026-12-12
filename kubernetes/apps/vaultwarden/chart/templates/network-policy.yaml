@@ -1,0 +1,101 @@
+{{- define "vaultwarden.privateDeny" }}
+egressDeny:
+  # SSRF containment: no LAN, tailnet, link-local/metadata, or service CIDR.
+  - toCIDR:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 100.64.0.0/10
+      - 169.254.0.0/16
+      - 127.0.0.0/8
+      - fc00::/7
+      - fe80::/10
+{{- end }}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vaultwarden
+  namespace: {{ .Release.Namespace }}
+spec:
+  description: >-
+    Vaultwarden pod. Ingress only from the guardian (Newt reaches the proxy
+    over loopback). Egress only DNS and the Pangolin VPS for Newt.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vaultwarden
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vaultwarden-guardian
+      toPorts:
+        - ports:
+            - port: {{ .Values.proxy.port | quote }}
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toCIDR:
+        - {{ .Values.newt.pangolinCidr }}
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "51820"
+              protocol: UDP
+            - port: "21820"
+              protocol: UDP
+  {{- include "vaultwarden.privateDeny" . | nindent 2 }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vaultwarden-guardian
+  namespace: {{ .Release.Namespace }}
+spec:
+  description: >-
+    Guardian and verify jobs. No ingress. Egress to DNS, the API server, the
+    Vaultwarden proxy, and public HTTPS (GitHub releases, Gotify).
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vaultwarden-guardian
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vaultwarden
+      toPorts:
+        - ports:
+            - port: {{ .Values.proxy.port | quote }}
+              protocol: TCP
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  {{- include "vaultwarden.privateDeny" . | nindent 2 }}

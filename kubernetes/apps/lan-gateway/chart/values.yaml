@@ -84,3 +84,8 @@ excluded:
   - name: igotify
     reason: >-
       LXC with no published port, like gotify; low-volume notification relay.
+  - name: vaultwarden
+    reason: >-
+      Highest-value target: its only ingress is Newt over loopback, so it keeps
+      a single proxy path (in-pod /admin block and client-IP trust). The
+      hostname is also kept out of Git, which this file would expose.
