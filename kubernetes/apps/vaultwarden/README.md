@@ -48,7 +48,9 @@ flowchart LR
   (Newt), and RFC 1918, CGNAT/tailnet, link-local/metadata, loopback and IPv6
   ULA/link-local are explicitly denied. Icon downloads are disabled
   (`DISABLE_ICON_DOWNLOAD`, `ICON_CACHE_TTL=0`), and
-  `HTTP_REQUEST_BLOCK_NON_GLOBAL_IPS` stays on. `ICON_BLACKLIST_NON_GLOBAL_IPS`
+  `HTTP_REQUEST_BLOCK_NON_GLOBAL_IPS` stays on. The guardian (not the
+  Vaultwarden pod) may also reach Gotify's LAN address on 443, because cluster
+  DNS answers `gotify.davegallant.ca` with it. `ICON_BLACKLIST_NON_GLOBAL_IPS`
   no longer exists in 1.37.x. No SMTP or push relay is configured. If the VPS
   address changes, update `newt.pangolinCidr`.
 - **Pod hardening.** Every container is non-root (uid 1000), with a read-only

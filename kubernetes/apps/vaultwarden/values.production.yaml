@@ -7,6 +7,5 @@ vaultwarden:
   invitationsAllowed: true
 
 newt:
-  # Enable after the Pangolin site exists and vaultwarden_newt_id/secret are
-  # in Vault (README, "Go live").
-  enabled: false
+  # Pangolin site credentials: vaultwarden_newt_id/secret in Vault.
+  enabled: true
