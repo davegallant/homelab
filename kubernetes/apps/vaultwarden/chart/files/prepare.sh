@@ -43,18 +43,21 @@ elif [ -n "${MARKER:-}" ]; then
     break
   done
   if [ -z "$TARGET" ]; then
-    echo "ERROR: no pre-start snapshot for $RESTORE_FROM_IMAGE after $RESTORE_AFTER" >&2
-    exit 1
+    # No snapshot means this initContainer never succeeded with the failing
+    # image, so that version never ran against the database: nothing to undo.
+    echo "no pre-start snapshot for $RESTORE_FROM_IMAGE after $RESTORE_AFTER; the failing version never started, database left as is"
+    printf '%s never started; no restore at %s\n' "$RESTORE_FROM_IMAGE" "$TS" > "$MARKER"
+  else
+    mkdir "$DATA/backups/rolled-back/$TS"
+    for f in db.sqlite3 db.sqlite3-wal db.sqlite3-shm; do
+      [ -f "$DATA/$f" ] && mv "$DATA/$f" "$DATA/backups/rolled-back/$TS/$f"
+    done
+    for f in db.sqlite3 db.sqlite3-wal db.sqlite3-shm; do
+      [ -f "$PRE/$TARGET/$f" ] && cp -p "$PRE/$TARGET/$f" "$DATA/$f"
+    done
+    printf '%s from %s at %s\n' "$RESTORE_FROM_IMAGE" "$TARGET" "$TS" > "$MARKER"
+    echo "restored database from pre-start snapshot $TARGET; failed-version database kept in backups/rolled-back/$TS"
   fi
-  mkdir "$DATA/backups/rolled-back/$TS"
-  for f in db.sqlite3 db.sqlite3-wal db.sqlite3-shm; do
-    [ -f "$DATA/$f" ] && mv "$DATA/$f" "$DATA/backups/rolled-back/$TS/$f"
-  done
-  for f in db.sqlite3 db.sqlite3-wal db.sqlite3-shm; do
-    [ -f "$PRE/$TARGET/$f" ] && cp -p "$PRE/$TARGET/$f" "$DATA/$f"
-  done
-  printf '%s from %s at %s\n' "$RESTORE_FROM_IMAGE" "$TARGET" "$TS" > "$MARKER"
-  echo "restored database from pre-start snapshot $TARGET; failed-version database kept in backups/rolled-back/$TS"
 fi
 
 KEEP="${PRE_START_KEEP:-10}"
