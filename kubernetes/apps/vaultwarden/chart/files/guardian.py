@@ -138,9 +138,10 @@ def decide(state, image, healthy, rollback_after, down_after):
 
 def http(url, *, method="GET", body=None, headers=None, context=None, timeout=15):
     data = json.dumps(body).encode() if body is not None else None
-    request = urllib.request.Request(url, data=data, method=method, headers=headers or {})
-    if data is not None and "Content-Type" not in request.headers:
-        request.add_header("Content-Type", "application/json")
+    headers = dict(headers or {})
+    if data is not None and not any(k.lower() == "content-type" for k in headers):
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(request, context=context, timeout=timeout) as response:
             return response.status, response.read()

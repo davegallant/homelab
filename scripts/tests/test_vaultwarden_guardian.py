@@ -89,5 +89,35 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(state['failCount'], '0')
 
 
+class HttpTest(unittest.TestCase):
+    def capture(self, **kwargs):
+        seen = {}
+
+        class Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b'{}'
+
+        def urlopen(request, **_):
+            seen['type'] = request.get_header('Content-type')
+            return Response()
+
+        original = guardian.urllib.request.urlopen
+        guardian.urllib.request.urlopen = urlopen
+        try:
+            guardian.http('https://example.invalid', method='PATCH', body={}, **kwargs)
+        finally:
+            guardian.urllib.request.urlopen = original
+        return seen['type']
+
+    def test_explicit_patch_content_type_is_kept(self):
+        self.assertEqual(self.capture(headers={'Content-Type': 'application/merge-patch+json'}),
+                         'application/merge-patch+json')
+
+    def test_json_is_the_default_body_type(self):
+        self.assertEqual(self.capture(), 'application/json')
+
+
 if __name__ == '__main__':
     unittest.main()
