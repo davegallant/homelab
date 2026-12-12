@@ -97,6 +97,12 @@ but a reinstall would not.
    answer **n** to automatic authentication and run the printed
    `rclone authorize` command on a machine with a browser.
 
+   Then add `use_trash = false` to the `[gdrive]` section. Without it, every
+   prune moves deleted pack files to Drive's Trash, which holds them against
+   the quota for 30 days. The `pve` job churns about 110 GiB a day because
+   Proxmox's zstd dumps don't deduplicate, so Trash grew to 266 GiB and
+   nearly filled the 2 TiB plan.
+
 2. Create `/root/.config/restic-backup/` (mode `0700`) with these files, all
    mode `0600`:
 
