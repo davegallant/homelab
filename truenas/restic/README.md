@@ -31,6 +31,13 @@ weekly and monthly 0 in their env files). Their sources keep their own
 history: Proxmox keeps two dumps per guest, and Borg keeps 7 daily, 4 weekly
 and 6 monthly archives. Restic history on top would only repeat it.
 
+The Proxmox "General backup" job (`backup-60dffa30-abad` in
+`/etc/pve/jobs.cfg`) writes uncompressed dumps (`compress 0`, set
+2026-12-12). Its zstd dumps never deduplicated, so restic uploaded about
+110 GiB every night. Uncompressed dumps let restic deduplicate and compress
+them itself, so it uploads only what changed. The job's `bwlimit` caps disk
+reads, so dropping compression does not lengthen the backup window.
+
 ## How a run works
 
 `restic-backup.sh <job>` loads `common.env` and `<job>.env`, then:
