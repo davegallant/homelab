@@ -9,7 +9,7 @@ beszel_version: "0.21.2"
 
 # Claude Code CLI for the foreman host's claude adapter.
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-claude_code_version: "2.1.341"
+claude_code_version: "2.1.346"
 
 # Helm and kubectl for the foreman host's pre-merge checks (`just check`).
 # renovate: datasource=github-releases depName=helm/helm
