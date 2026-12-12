@@ -165,6 +165,16 @@
       "pinDigests": true
     },
     {
+      "description": "Ignore linuxserver/lidarr's stale 2021 tags (e.g. 8.1.2135 is Lidarr 0.8.1): they sort above real releases and would downgrade the database",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "docker.io/linuxserver/lidarr"
+      ],
+      "allowedVersions": "<8"
+    },
+    {
       "description": "Skip digest pinning for OCI charts managed by Argo CD",
       "matchManagers": [
         "argocd"
