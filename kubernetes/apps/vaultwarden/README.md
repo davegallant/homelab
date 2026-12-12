@@ -188,6 +188,17 @@ stale `-wal`/`-shm`. Keep the replaced file.
   through Alloy. Failed logins appear as `Username or password is incorrect`
   with the real client IP.
 
+## Not yet in place
+
+- **Edge bans.** Vaultwarden rate-limits logins per real client IP (5 burst,
+  then 1/min) and logs every failure with that IP, but nothing bans repeat
+  offenders yet. The intended design is fail2ban on the VPS. It would read a
+  Traefik JSON access log (not enabled today), match
+  `POST /identity/connect/token` returning 400 and `/admin` returning 403
+  for `$DOMAIN`, ban in the `DOCKER-USER` chain, and alert through Gotify on
+  ban only. It changes the shared edge for every public app and can only be
+  tested once the Pangolin route is live, so it belongs with Go live.
+
 ## Dave's steps
 
 ### Go live (needs the Pangolin UI)
