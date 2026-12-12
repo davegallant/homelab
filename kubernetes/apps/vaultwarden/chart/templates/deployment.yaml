@@ -34,6 +34,7 @@ spec:
         checksum/env: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         # Scratch volumes hold nothing worth restoring.
         backup.velero.io/backup-volumes-excludes: tmp,proxy-config,proxy-data,newt-tmp,scripts
+        homelab.davegallant.ca/rolled-back-from: ""
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -57,6 +58,11 @@ spec:
               value: {{ .Values.vaultwarden.image | quote }}
             - name: PRE_START_KEEP
               value: {{ .Values.snapshots.preStartKeep | quote }}
+            # Set only by a guardian rollback; declared empty so a sync clears them.
+            - name: RESTORE_FROM_IMAGE
+              value: ""
+            - name: RESTORE_AFTER
+              value: ""
           {{- include "vaultwarden.containerSecurity" . | nindent 10 }}
           volumeMounts:
             - name: data
