@@ -127,14 +127,11 @@ endpoints:
     url: "{{ upsnap_url }}"
     <<: *defaults
 
-  # {% if vaultwarden_newt_id | default('') | length > 0 %}
-  # Public Pangolin path; active once the Newt site exists (Vault). The
-  # hostname comes from Vault and stays out of Git.
+  # Public Pangolin path. The hostname comes from Vault and stays out of Git.
   - name: vaultwarden
     url: "{{ vaultwarden_domain }}/alive"
     <<: *defaults
 
-  # {% endif %}
   - name: umami
     url: "{{ umami_url }}"
     <<: *defaults
