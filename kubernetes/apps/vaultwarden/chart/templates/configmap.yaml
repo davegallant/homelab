@@ -7,7 +7,8 @@ metadata:
   namespace: {{ .Release.Namespace }}
 data:
   DATA_FOLDER: /data
-  DATABASE_URL: /data/db.sqlite3
+  # 1.37 requires an explicit scheme when the file does not exist yet.
+  DATABASE_URL: sqlite:///data/db.sqlite3
   ROCKET_ADDRESS: 127.0.0.1
   ROCKET_PORT: {{ .Values.vaultwarden.port | quote }}
   ENABLE_WEBSOCKET: "true"
