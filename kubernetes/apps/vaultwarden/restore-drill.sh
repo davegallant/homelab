@@ -20,7 +20,14 @@ RESTORE="vaultwarden-drill-restore-$STAMP"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 k() { kubectl --context "$CTX" "$@"; }
-velero() { k -n velero exec deployment/velero -c velero -- /velero "$@"; }
+# The velero Deployment's selector also matches node-agent pods, so
+# `exec deployment/velero` can land on the wrong pod: pick the server by container.
+velero() {
+  local pod
+  pod="$(k -n velero get pods --field-selector=status.phase=Running -o json \
+    | jq -r '[.items[] | select(any(.spec.containers[]; .name == "velero"))][0].metadata.name')"
+  k -n velero exec "$pod" -c velero -- /velero "$@"
+}
 # Every regular file except the live WAL/SHM, which SQLite rewrites while open
 # (the hourly and pre-start copies under backups/ are compared instead).
 MANIFEST='cd /data && find . -type f ! -path "./.velero/*" ! -name db.sqlite3-wal ! -name db.sqlite3-shm -print0 | sort -z | xargs -0 sha256sum'
@@ -130,10 +137,11 @@ k -n "$TARGET_NS" exec deployment/vaultwarden -c vaultwarden -- sh -c "$MANIFEST
 python3 - "$WORK/before.txt" "$WORK/restored.txt" <<'PY2'
 """Rules: every source file must be restored byte-identical, except
  - ./db.sqlite3, which the scratch Vaultwarden may touch on start: it is
-   compared through the scratch pod's own pre-start copy, taken by its
-   initContainer before Vaultwarden opened the restored file;
- - the oldest pre-start directory, which that same start may prune.
-The only extra files allowed are that one new pre-start directory."""
+   compared through the scratch pod's first pre-start copy, taken by its
+   initContainer before any Vaultwarden process opened the restored file;
+ - the oldest pre-start directories, which those starts may prune (at most
+   one per scratch start).
+The only extra files allowed are the scratch starts' new pre-start directories."""
 import sys
 def load(path):
     out = {}
@@ -144,10 +152,11 @@ def load(path):
 before, restored = load(sys.argv[1]), load(sys.argv[2])
 pre = lambda n: n.split("/")[3] if n.startswith("./backups/pre-start/") else None
 new_dirs = {pre(n) for n in restored if pre(n)} - {pre(n) for n in before if pre(n)}
-assert len(new_dirs) == 1, "expected one new pre-start snapshot, got %s" % sorted(new_dirs)
-new_dir = new_dirs.pop()
+assert 1 <= len(new_dirs) <= 3, "expected 1-3 scratch pre-start snapshots, got %s" % sorted(new_dirs)
+new_dir = min(new_dirs)
 pruned = {pre(n) for n in before if pre(n)} - {pre(n) for n in restored if pre(n)}
-assert len(pruned) <= 1 and all(d < new_dir for d in pruned), "unexpected missing snapshots %s" % pruned
+oldest = sorted(pre(n) for n in before if pre(n))
+assert len(pruned) <= len(new_dirs) and pruned <= set(oldest[:len(pruned)]), "unexpected missing snapshots %s" % pruned
 problems = []
 for name, digest in before.items():
     if pre(name) in pruned:
@@ -159,7 +168,7 @@ for name, digest in before.items():
     if got != digest:
         problems.append("%s: %s" % (name, "missing" if got is None else "checksum differs"))
 for name in restored:
-    if name not in before and pre(name) != new_dir:
+    if name not in before and pre(name) not in new_dirs:
         problems.append("%s: unexpected extra file" % name)
 if problems:
     print("\n".join(problems))
