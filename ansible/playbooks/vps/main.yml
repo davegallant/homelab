@@ -127,6 +127,12 @@
       ansible.builtin.include_role:
         name: ssh_hardening
 
+    - name: Ban repeat Vaultwarden login failures at the edge
+      ansible.builtin.include_tasks:
+        file: edge-bans.yml
+      vars:
+        edge_ban_access_log: "{{ ansible_facts['env']['HOME'] }}/config/traefik/logs/access.log"
+
     - name: Allow SSH before enabling the firewall
       community.general.ufw:
         rule: allow
