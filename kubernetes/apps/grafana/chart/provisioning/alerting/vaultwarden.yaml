@@ -1,0 +1,79 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: vaultwarden
+  folder: Homelab
+  interval: 1m
+  rules:
+  - uid: vaultwarden_failed_login_burst
+    title: Vaultwarden failed-login burst
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      # Loki's provisioned datasource has no explicit uid; Grafana derives this
+      # one from the name "Loki", so it is stable across reprovisioning.
+      datasourceUid: P8E80F9AEF21F6940
+      model:
+        datasource:
+          type: loki
+          uid: P8E80F9AEF21F6940
+        editorMode: code
+        expr: >-
+          sum(count_over_time({namespace="vaultwarden", container="vaultwarden"}
+          |= "Username or password is incorrect" [15m]))
+        queryType: instant
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 9
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    # No failed logins means no series: that is the healthy state.
+    noDataState: OK
+    execErrState: Error
+    for: 0s
+    annotations:
+      summary: 10 or more failed Vaultwarden logins in 15 minutes.
+      description: Each failure is logged with its source IP and attempted username. Query Loki in Grafana with
+        {namespace="vaultwarden", container="vaultwarden"} |= "Username or password is incorrect". The per-IP rate limit
+        (5 per minute) still applies; a burst from many IPs points to credential stuffing.
+    labels:
+      severity: warning
+      service: vaultwarden
+    isPaused: false
