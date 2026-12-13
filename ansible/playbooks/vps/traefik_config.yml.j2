@@ -24,6 +24,18 @@ log:
   maxBackups: 3
   maxAge: 3
   compress: true
+# Feeds the fail2ban edge-ban jail (edge-bans.yml). Only the statuses the
+# jail reads are written; request headers are dropped. ClientHost is the TCP
+# peer (Docker DNAT keeps the source), so forwarded headers cannot spoof it.
+# logrotate truncates the file; Traefik does not rotate access logs.
+accessLog:
+  filePath: "/var/log/traefik/access.log"
+  format: "json"
+  filters:
+    statusCodes: ["400", "403", "429"]
+  fields:
+    headers:
+      defaultMode: "drop"
 certificatesResolvers:
   letsencrypt:
     acme:

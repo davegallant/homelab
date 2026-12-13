@@ -1,0 +1,17 @@
+# Managed by Ansible (playbooks/vps/edge-bans.yml).
+# A first 2FA step also returns 400, so the threshold sits well above a real
+# login; Vaultwarden's own limiter (5 burst, then 1/min per IP) caps the rate.
+[vaultwarden-edge]
+enabled = true
+backend = auto
+logpath = {{ edge_ban_access_log }}
+filter = vaultwarden-edge
+maxretry = 10
+findtime = 10m
+bantime = 1h
+bantime.increment = true
+bantime.maxtime = 1w
+ignoreip = 127.0.0.1/8 ::1 172.16.0.0/12 {{ pangolin_vps_public_ipv4 }}
+ignorecommand = /usr/local/bin/f2b-ignore-pangolin-site <ip>
+action = iptables-multiport[name=vaultwarden-edge, chain=DOCKER-USER, port="80,443", protocol=tcp]
+         gotify-homelab[name=vaultwarden-edge]

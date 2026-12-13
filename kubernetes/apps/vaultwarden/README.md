@@ -190,16 +190,27 @@ stale `-wal`/`-shm`. Keep the replaced file.
   through Alloy. Failed logins appear as `Username or password is incorrect`
   with the real client IP.
 
-## Not yet in place
+## Edge bans
 
-- **Edge bans.** Vaultwarden rate-limits logins per real client IP (5 burst,
-  then 1/min) and logs every failure with that IP, but nothing bans repeat
-  offenders yet. The intended design is fail2ban on the VPS. It would read a
-  Traefik JSON access log (not enabled today), match
-  `POST /identity/connect/token` returning 400 and `/admin` returning 403
-  for `$DOMAIN`, ban in the `DOCKER-USER` chain, and alert through Gotify on
-  ban only. It changes the shared edge for every public app and can only be
-  tested once the Pangolin route is live, so it belongs with Go live.
+fail2ban on the VPS (`ansible/playbooks/vps/edge-bans.yml`) bans repeat
+offenders before they reach Traefik. Traefik writes a JSON access log of 400,
+403 and 429 responses (headers dropped). The `vaultwarden-edge` jail counts,
+for `$DOMAIN` only, `POST /identity/connect/token` answered 400 or 429 and any
+`/admin` request (always 403). Ten in 10 minutes bans the IP on 80/443 in
+`DOCKER-USER` for 1 hour, doubling on repeat offences up to a week, and posts
+the ban to Gotify.
+
+- **Never banned:** loopback, Docker networks, the VPS itself, and every
+  current Pangolin site endpoint (Gerbil's WireGuard peers, checked live by
+  `/usr/local/bin/f2b-ignore-pangolin-site`). The home WAN address is a site,
+  so a ban can never cut the tunnels. If Gerbil cannot be queried, the check
+  fails open and nothing is banned.
+- **Locked out yourself** (from a phone or another network): the Gotify
+  message carries the unban command,
+  `fail2ban-client set vaultwarden-edge unbanip <ip>` on the VPS.
+- **Status:** `fail2ban-client status vaultwarden-edge`.
+- A first two-factor step also returns 400, so a normal login with 2FA counts
+  once; the threshold leaves room for that.
 
 ## Dave's steps
 

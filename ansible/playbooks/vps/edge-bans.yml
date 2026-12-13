@@ -1,0 +1,87 @@
+# fail2ban jail for the public Vaultwarden route: bans repeat failed logins
+# and /admin probes at the edge, before Traefik, and posts each ban to Gotify.
+# Published container ports bypass INPUT (see AGENTS.md), so bans go in
+# DOCKER-USER. The hostname comes from Vault and stays out of Git.
+- name: Create the Traefik access log for fail2ban
+  ansible.builtin.file:
+    path: "{{ edge_ban_access_log }}"
+    state: touch
+    mode: "0640"
+    modification_time: preserve
+    access_time: preserve
+
+- name: Rotate the Traefik access log
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/traefik-access
+    content: |
+      # Managed by Ansible (playbooks/vps/edge-bans.yml).
+      {{ edge_ban_access_log }} {
+        weekly
+        maxsize 50M
+        rotate 4
+        compress
+        delaycompress
+        missingok
+        notifempty
+        copytruncate
+      }
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the Pangolin site ignore check
+  ansible.builtin.copy:
+    src: f2b-ignore-pangolin-site.sh
+    dest: /usr/local/bin/f2b-ignore-pangolin-site
+    owner: root
+    group: root
+    mode: "0755"
+  register: edge_ban_ignore_script
+
+- name: Store the Gotify header for ban alerts
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/gotify.header
+    content: "X-Gotify-Key: {{ vaultwarden_gotify_token }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  register: edge_ban_gotify_header
+
+- name: Configure the Gotify ban action
+  ansible.builtin.copy:
+    src: fail2ban/gotify-homelab.conf
+    dest: /etc/fail2ban/action.d/gotify-homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  register: edge_ban_action
+
+- name: Configure the Vaultwarden edge filter
+  ansible.builtin.template:
+    src: fail2ban/vaultwarden-edge.conf.j2
+    dest: /etc/fail2ban/filter.d/vaultwarden-edge.conf
+    owner: root
+    group: root
+    mode: "0644"
+  no_log: true
+  register: edge_ban_filter
+
+- name: Configure the Vaultwarden edge jail
+  ansible.builtin.template:
+    src: fail2ban/vaultwarden-edge.local.j2
+    dest: /etc/fail2ban/jail.d/vaultwarden-edge.local
+    owner: root
+    group: root
+    mode: "0644"
+  register: edge_ban_jail
+
+# A ufw reload rebuilds DOCKER-USER and drops fail2ban's jump into its chain.
+- name: Restart fail2ban after edge-ban or ufw Docker rule changes # noqa: no-handler
+  ansible.builtin.systemd_service:
+    name: fail2ban
+    state: restarted
+  when: >-
+    edge_ban_ignore_script is changed or edge_ban_gotify_header is changed or
+    edge_ban_action is changed or edge_ban_filter is changed or
+    edge_ban_jail is changed or (ufw_docker_rules | default({})) is changed

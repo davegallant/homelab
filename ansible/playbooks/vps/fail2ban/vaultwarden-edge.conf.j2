@@ -1,0 +1,9 @@
+# Managed by Ansible (playbooks/vps/edge-bans.yml).
+# Traefik JSON access log; keys are written in sorted order. Matches failed
+# token requests (400 bad credentials or 2FA, 429 rate-limited) and any
+# /admin request, which the in-pod proxy always answers 403.
+[Definition]
+_host = {{ vaultwarden_domain | urlsplit('hostname') | regex_escape }}
+failregex = ^.*"ClientHost":"<HOST>".*"DownstreamStatus":(?:400|429),.*"RequestHost":"%(_host)s".*"RequestMethod":"POST".*"RequestPath":"/identity/connect/token[?"]
+            ^.*"ClientHost":"<HOST>".*"DownstreamStatus":403,.*"RequestHost":"%(_host)s".*"RequestPath":"/admin
+datepattern = "time":"%%Y-%%m-%%dT%%H:%%M:%%S%%z"
