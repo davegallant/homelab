@@ -56,3 +56,24 @@
 - name: Clean APT package cache
   ansible.builtin.apt:
     clean: true
+
+# Each DHCP renewal rewrites /etc/resolv.conf to the LAN resolver. tailscaled
+# usually restores it, but when it misses one, *.tail names stop resolving
+# (Foreman lost Argo CD this way). Only on hosts where tailscaled manages DNS.
+- name: Check whether tailscaled manages DNS
+  ansible.builtin.command:
+    cmd: tailscale debug prefs
+  register: tailscale_prefs
+  changed_when: false
+  failed_when: false
+
+- name: Keep dhclient from rewriting resolv.conf
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible: tailscaled owns /etc/resolv.conf.
+      make_resolv_conf() { :; }
+    dest: /etc/dhcp/dhclient-enter-hooks.d/zz-keep-tailscale-dns
+    mode: "0644"
+  when:
+    - tailscale_prefs.rc == 0
+    - (tailscale_prefs.stdout | from_json).CorpDNS | default(false)
