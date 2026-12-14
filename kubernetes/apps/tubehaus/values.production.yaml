@@ -24,11 +24,12 @@
 # it (EPERM), so the web container adds NET_BIND_SERVICE back. That is the
 # one capability the restricted profile permits, and Caddy binds 8080.
 #
-# /data is the static pve-g3-1-local PV in data-local-pv.yaml, pointing at
-# the directory the original local-path claim provisioned on k8s-w-2.
-# Velero cannot filesystem-back up the hostPath claim, so it stays only as
-# a read-only rollback mount; the tubehaus-daily Schedule backs up
-# data-local.
+# /data is the data-local claim. Its volumeType: local annotation makes the
+# local-path provisioner create a `local` PV rather than a hostPath one, so
+# Velero can filesystem-back it up (tubehaus-daily Schedule), and Argo CD
+# owns it without a hand-applied static PV. The original hostPath claim
+# stays mounted read-only for rollback; the migrate-data init container
+# copies it into data-local once, while data-local has no config.json.
 #
 # First start: the server asks how it will be used and wants a 6-digit setup
 # code from its log (kubectl -n tubehaus logs deploy/tubehaus -c server).
@@ -49,6 +50,31 @@ controllers:
         fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+    initContainers:
+      migrate-data:
+        image:
+          repository: ghcr.io/biolend83/tubehaus
+          tag: 2.9.0
+          digest: sha256:3a78b11ccd3f73e9c750a157a50f2ff25d963b2475a841ec10e32c01ff7e5762
+        command:
+          - sh
+          - -c
+          - >-
+            if [ ! -e /data/config.json ] && [ -e /mnt/tubehaus-rollback-data/config.json ];
+            then cp -a /mnt/tubehaus-rollback-data/. /data/; fi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 500m
+            memory: 64Mi
     containers:
       web:
         image:
@@ -168,6 +194,8 @@ persistence:
   # cannot make a PodVolumeBackup from this claim.
   data:
     type: persistentVolumeClaim
+    # Keep the live claim's original name (it was the only claim).
+    forceRename: tubehaus
     annotations:
       argocd.argoproj.io/ignore-healthcheck: "true"
     storageClass: local-path
@@ -175,14 +203,23 @@ persistence:
     size: 5Gi
     advancedMounts:
       tubehaus:
+        migrate-data:
+          - path: /mnt/tubehaus-rollback-data
+            readOnly: true
         server:
           - path: /mnt/tubehaus-rollback-data
             readOnly: true
   data-local:
     type: persistentVolumeClaim
-    existingClaim: tubehaus-data-local
+    annotations:
+      volumeType: local
+    storageClass: local-path
+    accessMode: ReadWriteOnce
+    size: 5Gi
     advancedMounts:
       tubehaus:
+        migrate-data:
+          - path: /data
         server:
           - path: /data
   server-tmp:
