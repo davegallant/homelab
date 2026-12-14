@@ -1,7 +1,18 @@
 ---
 # TubeHaus — Argo CD production values (bjw-s app-template).
-# YouTube client, tailnet-only through the
-# shared tailnet Gateway (https://tubehaus.tail.davegallant.ca).
+# YouTube client, public via Pangolin through the Newt sidecar
+# (https://tubehaus.davegallant.ca), and on the LAN through the LAN gateway.
+# The tailnet route (https://tubehaus.tail.davegallant.ca) still works.
+#
+# Public means the account sign-in is the only gate: keep "Sign-ups by invite
+# only" on in Settings -> Server settings, so the home IP does not become an
+# open YouTube proxy. Pangolin authentication stays off; the apps and the TV's
+# sign-in-with-a-code flow cannot pass it, and the LAN gateway bypasses it.
+#
+# The Newt Secret stays outside Git and outside Argo's ownership, created by
+# playbooks/talos-cluster/tubehaus-secret.yml from Vault:
+#   tubehaus-newt-external (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
+# The Pangolin resource targets localhost:8080 (the web container).
 #
 # Shape follows upstream's deploy/docker-compose.home.yml (two images, no
 # Cloudflare WARP, no extra capabilities on the server):
@@ -86,8 +97,8 @@ controllers:
           TUBEHAUS_SERVER: 127.0.0.1:3010
           # The server's settings page decides who signs in.
           TUBEHAUS_AUTH: auto
-          # Only the Gateway's Envoy reaches this pod (see the network
-          # policy), so pass its X-Forwarded-For through.
+          # Only the Gateway's Envoy, the LAN gateway's Caddy and Newt over
+          # loopback reach this port, so pass their X-Forwarded-For through.
           TUBEHAUS_TRUSTED_PROXIES: private_ranges
         securityContext:
           allowPrivilegeEscalation: false
@@ -137,7 +148,7 @@ controllers:
           digest: sha256:3a78b11ccd3f73e9c750a157a50f2ff25d963b2475a841ec10e32c01ff7e5762
         env:
           HT_WARP: "0"
-          HT_PUBLIC_URL: https://tubehaus.tail.davegallant.ca
+          HT_PUBLIC_URL: https://tubehaus.davegallant.ca
           HOME: /tmp
           XDG_CACHE_HOME: /tmp/.cache
         securityContext:
@@ -182,6 +193,35 @@ controllers:
           limits:
             cpu: 2000m
             memory: 2Gi
+      newt:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          capabilities:
+            drop:
+              - ALL
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+        env:
+          HOME: /tmp
+          XDG_CONFIG_HOME: /tmp/.config
+        args:
+          - --disable-ssh
+        image:
+          repository: docker.io/fosrl/newt
+          tag: 1.22.2
+          digest: sha256:811c1b8c383f344b60e9a264bcc4b087496de9b4a56637e7fc78e3b43c587f34
+        envFrom:
+          - secretRef:
+              name: tubehaus-newt-external
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 192Mi
 service:
   tubehaus:
     controller: tubehaus
@@ -234,6 +274,12 @@ persistence:
       tubehaus:
         server:
           - path: /var/tmp
+  newt-tmp:
+    type: emptyDir
+    advancedMounts:
+      tubehaus:
+        newt:
+          - path: /tmp
   web-config:
     type: emptyDir
     advancedMounts:
@@ -337,3 +383,37 @@ rawResources:
               - ports:
                   - port: "443"
                     protocol: TCP
+
+  newtEgressPolicy:
+    enabled: true
+    suffix: newtegress
+    manifest:
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      metadata:
+        name: newt-egress
+        namespace: tubehaus
+      spec:
+        description: Newt tunnel egress to the Pangolin VPS.
+        endpointSelector:
+          matchLabels:
+            k8s:app.kubernetes.io/name: tubehaus
+        egress:
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "21820"
+                    protocol: UDP
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "51820"
+                    protocol: UDP

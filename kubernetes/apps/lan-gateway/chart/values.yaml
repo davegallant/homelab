@@ -71,6 +71,10 @@ apps:
     port: 8000
     selectorLabels:
       app.kubernetes.io/name: paperless-ngx
+  - name: tubehaus
+    port: 8080
+    selectorLabels:
+      app.kubernetes.io/name: tubehaus
   - name: umami
     port: 3000
     selectorLabels:
@@ -82,15 +86,7 @@ apps:
 # since the LAN authenticates nobody. Sensitive apps stay tailnet-only. Same
 # shape as `apps`, plus a reason. No public DNS record exists for these
 # hostnames, so they resolve only through AdGuard.
-privateApps:
-  - name: tubehaus
-    port: 8080
-    selectorLabels:
-      app.kubernetes.io/name: tubehaus
-    reason: >-
-      The living-room TV runs no Tailscale. TubeHaus requires its own account
-      sign-in, and staying off Pangolin keeps it from becoming a public
-      YouTube proxy on the home IP.
+privateApps: []
 
 # Newt workloads deliberately not on the LAN gateway. Each needs a reason.
 excluded:

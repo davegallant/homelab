@@ -105,8 +105,8 @@ workload, or when an app namespace is missing from the AppProject.
 ## Private apps
 
 `privateApps` in [`chart/values.yaml`](chart/values.yaml) lists apps that
-are not public at all, for a LAN device that cannot run Tailscale (the TV
-for TubeHaus). They get the same Caddy site, backend policy and AdGuard
+are not public at all, for a LAN device that cannot run Tailscale (none
+today). They get the same Caddy site, backend policy and AdGuard
 rules as `apps`, but no public DNS record exists, so the hostname resolves
 only through AdGuard: on the LAN and on untagged tailnet nodes.
 
