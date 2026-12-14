@@ -53,6 +53,10 @@
         icon: navidrome
         href: "{% raw %}{{HOMEPAGE_VAR_NAVIDROME_URL}}{% endraw %}"
         description: Music
+    - TubeHaus:
+        icon: mdi-youtube
+        href: "{% raw %}{{HOMEPAGE_VAR_TUBEHAUS_URL}}{% endraw %}"
+        description: YouTube
     - Romm:
         icon: romm
         href: "{% raw %}{{HOMEPAGE_VAR_ROMM_URL}}{% endraw %}"
