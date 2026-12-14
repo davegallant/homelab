@@ -113,15 +113,29 @@ privateApps:
 
     def test_pangolin_publishing_private_app_fails(self):
         self.add_private()
-        errors = coverage.check_pangolin(self.root, ["alpha.davegallant.ca", "delta.davegallant.ca"])
+        errors = coverage.check_pangolin(
+            self.root, [("alpha.davegallant.ca", "alpha"), ("delta.davegallant.ca", "delta")])
         self.assertEqual(len(errors), 1)
         self.assertIn("privateApps hostname", errors[0])
 
     def test_pangolin_domain_not_covered_fails(self):
         errors = coverage.check_pangolin(
-            self.root, ["alpha.davegallant.ca", "beta.davegallant.ca", "delta.davegallant.ca"])
+            self.root,
+            [("alpha.davegallant.ca", "alpha"), ("beta.davegallant.ca", "beta"), ("delta.davegallant.ca", "delta")])
         self.assertEqual(len(errors), 1)
         self.assertIn("delta.davegallant.ca", errors[0])
+
+    def test_pangolin_excluded_resource_matches_by_name(self):
+        # An excluded app whose hostname is kept out of Git is matched by
+        # its Pangolin resource name instead.
+        errors = coverage.check_pangolin(self.root, [("hidden.davegallant.ca", "beta")])
+        self.assertEqual(errors, [])
+
+    def test_pangolin_routed_app_does_not_match_by_name(self):
+        # A routed app must be published under the hostname the LAN gateway serves.
+        errors = coverage.check_pangolin(self.root, [("other.davegallant.ca", "alpha")])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("other.davegallant.ca", errors[0])
 
 
 if __name__ == "__main__":
