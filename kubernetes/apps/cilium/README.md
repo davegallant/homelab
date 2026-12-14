@@ -113,7 +113,7 @@ dashboard filters on this job and groups by `instance`, the Cilium agent
 endpoint IP.
 
 DNS and HTTP families require L7-parsed flows. DNS inspection is enabled by
-the Jellyfin and Invidious FQDN policies, so those workloads contribute DNS
+the Jellyfin and TubeHaus FQDN policies, so those workloads contribute DNS
 metrics while other workloads remain invisible to that metric. There are no
 HTTP L7 policies yet. DNS and HTTP panels remain deferred until their
 workload coverage is broad enough to be useful; their queries are:

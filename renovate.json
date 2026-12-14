@@ -105,7 +105,6 @@
         "/^kubernetes/apps/freshrss/values\\.production\\.yaml$/",
         "/^kubernetes/apps/forgejo/values\\.production\\.yaml$/",
         "/^kubernetes/apps/immich/values\\.production\\.yaml$/",
-        "/^kubernetes/apps/invidious/values\\.production\\.yaml$/",
         "/^kubernetes/apps/tubehaus/values\\.production\\.yaml$/",
         "/^kubernetes/apps/jellyfin/values\\.production\\.yaml$/",
         "/^kubernetes/apps/k8s-readonly/values\\.production\\.yaml$/",
@@ -214,13 +213,6 @@
       "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d+)\\.(?<patch>\\d+)-[a-f0-9]+$"
     },
     {
-      "matchDepNames": [
-        "quay.io/invidious/invidious",
-        "quay.io/invidious/invidious-companion"
-      ],
-      "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d+)\\.(?<patch>\\d+)-[a-f0-9]+$"
-    },
-    {
       "description": "Use the custom manager for Helm images with separate tag and digest fields",
       "matchManagers": [
         "helm-values"
@@ -232,7 +224,6 @@
         "kubernetes/apps/freshrss/chart/values.yaml",
         "kubernetes/apps/freshrss/values.production.yaml",
         "kubernetes/apps/immich/values.production.yaml",
-        "kubernetes/apps/invidious/values.production.yaml",
         "kubernetes/apps/tubehaus/values.production.yaml",
         "kubernetes/apps/jellyfin/values.production.yaml",
         "kubernetes/apps/k8s-readonly/values.production.yaml",

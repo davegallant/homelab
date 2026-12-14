@@ -50,7 +50,6 @@ spec:
                   - headplane
                   - headlamp
                   - freshrss
-                  - invidious
                   - tubehaus
                   - searxng
       tls:
