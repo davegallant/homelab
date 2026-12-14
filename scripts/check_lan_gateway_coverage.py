@@ -5,12 +5,14 @@ Offline (run by `just lint`): every directory under kubernetes/apps/ or
 ansible/playbooks/ that deploys a Newt image must appear exactly once in the
 lan-gateway values as an `apps` entry or an `excluded` entry with a reason;
 every entry must have a Newt workload behind it (the LAN must never see more
-than Pangolin publishes); and every app namespace must be a destination of the
+than Pangolin publishes), except `privateApps`, which need a reason and must
+have no Newt workload; every app namespace must be a destination of the
 homelab-lan-gateway AppProject; and `lanDnsClients` must equal `lanCidr` minus
 the Talos node addresses, so cluster DNS keeps the public answer.
 
 `--pangolin` additionally reads live Pangolin resources over `ssh vps` and
-fails on any hostname the values file does not cover.
+fails on any hostname the values file does not cover, including a
+`privateApps` hostname that Pangolin publishes.
 """
 
 from pathlib import Path
@@ -72,10 +74,11 @@ def check(root: Path) -> list[str]:
     values = yaml.safe_load((root / VALUES).read_text()) or {}
     apps = values.get("apps") or []
     excluded = values.get("excluded") or []
+    private = values.get("privateApps") or []
     newt = find_newt_apps(root)
 
     seen: dict[str, str] = {}
-    for kind, entries in (("apps", apps), ("excluded", excluded)):
+    for kind, entries in (("apps", apps), ("excluded", excluded), ("privateApps", private)):
         for entry in entries:
             name = entry.get("name")
             if not name:
@@ -84,9 +87,15 @@ def check(root: Path) -> list[str]:
             if name in seen:
                 errors.append(f"{VALUES}: {name} is listed in both {seen[name]} and {kind}")
             seen[name] = kind
-            if kind == "excluded" and not str(entry.get("reason") or "").strip():
-                errors.append(f"{VALUES}: excluded {name} needs a reason")
-            if name not in newt:
+            if kind in ("excluded", "privateApps") and not str(entry.get("reason") or "").strip():
+                errors.append(f"{VALUES}: {kind} entry {name} needs a reason")
+            if kind == "privateApps":
+                if name in newt:
+                    errors.append(
+                        f"{VALUES}: privateApps entry {name} runs Newt; a public app "
+                        "belongs in apps or excluded"
+                    )
+            elif name not in newt:
                 errors.append(
                     f"{VALUES}: {kind} entry {name} has no Newt workload; only apps "
                     "already public through Pangolin belong on the LAN gateway"
@@ -101,7 +110,7 @@ def check(root: Path) -> list[str]:
 
     project = yaml.safe_load((root / PROJECT).read_text()) or {}
     destinations = {d.get("namespace") for d in project.get("spec", {}).get("destinations", [])}
-    for entry in apps:
+    for entry in apps + private:
         namespace = entry.get("namespace") or entry.get("name")
         if namespace not in destinations:
             errors.append(f"{PROJECT}: add destination namespace {namespace} for {entry.get('name')}")
@@ -125,8 +134,11 @@ def check_pangolin(root: Path, domains: list[str]) -> list[str]:
     values = yaml.safe_load((root / VALUES).read_text()) or {}
     covered = {hostname(e) for e in values.get("apps") or []}
     covered |= {hostname(e) for e in values.get("excluded") or []}
+    private = {hostname(e) for e in values.get("privateApps") or []}
     return [
-        f"Pangolin publishes {d} but {VALUES} neither routes nor excludes it"
+        f"Pangolin publishes {d}, a privateApps hostname in {VALUES}"
+        if d in private
+        else f"Pangolin publishes {d} but {VALUES} neither routes nor excludes it"
         for d in domains
         if d and d not in covered
     ]
@@ -156,7 +168,8 @@ def main() -> None:
     values = yaml.safe_load((ROOT / VALUES).read_text())
     print(
         f"LAN gateway covers {len(values.get('apps') or [])} Newt apps; "
-        f"{len(values.get('excluded') or [])} excluded with reasons"
+        f"{len(values.get('excluded') or [])} excluded with reasons; "
+        f"{len(values.get('privateApps') or [])} private"
         + ("; live Pangolin matches" if args.pangolin else "")
     )
 

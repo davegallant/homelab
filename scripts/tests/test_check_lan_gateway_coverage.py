@@ -82,6 +82,41 @@ class LanGatewayCoverageTest(unittest.TestCase):
                    "talos_nodes:\n  - {name: n1, address: 192.168.1.210}\n  - {name: n2, address: 192.168.1.5}\n")
         self.assertTrue(any("lanDnsClients must be" in e for e in coverage.check(self.root)))
 
+    def add_private(self, reason="TV without Tailscale."):
+        self.write("kubernetes/apps/lan-gateway/chart/values.yaml", VALUES + f"""
+privateApps:
+  - name: delta
+    port: 8080
+    selectorLabels: {{app.kubernetes.io/name: delta}}
+    reason: '{reason}'
+""")
+        self.write("kubernetes/apps/argocd/project-lan-gateway.yaml",
+                   PROJECT + "    - namespace: delta\n")
+
+    def test_private_app_without_newt_passes(self):
+        self.add_private()
+        self.assertEqual(coverage.check(self.root), [])
+
+    def test_private_app_needs_reason(self):
+        self.add_private(reason="")
+        self.assertTrue(any("privateApps entry delta needs a reason" in e for e in coverage.check(self.root)))
+
+    def test_private_app_with_newt_fails(self):
+        self.add_private()
+        self.write("kubernetes/apps/delta/values.production.yaml", "image: docker.io/fosrl/newt:1.0\n")
+        self.assertTrue(any("privateApps entry delta runs Newt" in e for e in coverage.check(self.root)))
+
+    def test_private_app_needs_project_destination(self):
+        self.add_private()
+        self.write("kubernetes/apps/argocd/project-lan-gateway.yaml", PROJECT)
+        self.assertTrue(any("destination namespace delta" in e for e in coverage.check(self.root)))
+
+    def test_pangolin_publishing_private_app_fails(self):
+        self.add_private()
+        errors = coverage.check_pangolin(self.root, ["alpha.davegallant.ca", "delta.davegallant.ca"])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("privateApps hostname", errors[0])
+
     def test_pangolin_domain_not_covered_fails(self):
         errors = coverage.check_pangolin(
             self.root, ["alpha.davegallant.ca", "beta.davegallant.ca", "delta.davegallant.ca"])

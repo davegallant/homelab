@@ -54,7 +54,7 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
-{{- range .Values.apps }}
+{{- range concat .Values.apps (.Values.privateApps | default list) }}
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: {{ .namespace | default .name }}
@@ -66,7 +66,7 @@ spec:
             - port: "{{ .policyPort | default .port }}"
               protocol: TCP
 {{- end }}
-{{- range .Values.apps }}
+{{- range concat .Values.apps (.Values.privateApps | default list) }}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
