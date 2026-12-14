@@ -89,8 +89,7 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 | [Jellyfin](https://jellyfin.org) | Open-source media server for movies, TV, and music |
 | [Navidrome](https://navidrome.org) | Subsonic-compatible music streaming server |
 | [Audiobookshelf](https://www.audiobookshelf.org) | Self-hosted audiobook and podcast server |
-| [Invidious](https://invidious.io) | Privacy-respecting YouTube frontend |
-| [TubeHaus](https://github.com/biolend83/tubehaus) | YouTube client on trial beside Invidious (tailnet-only) |
+| [TubeHaus](https://github.com/biolend83/tubehaus) | YouTube client (tailnet-only) |
 | [RomM](https://github.com/rommapp/romm) | ROM manager and game library for retro games |
 | [Minecraft Bedrock](https://www.minecraft.net) | Bedrock edition game server |
 | [Sonarr](https://sonarr.tv) | TV series management and automation |

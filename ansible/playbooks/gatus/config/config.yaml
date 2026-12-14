@@ -235,10 +235,6 @@ endpoints:
       - type: gotify
         failure-threshold: 6
 
-  - name: invidious
-    url: "{{ invidious_url }}"
-    <<: *defaults
-
   - name: tubehaus
     url: "https://tubehaus.{{ headscale_magic_dns_domain }}/api/p/health"
     <<: *defaults

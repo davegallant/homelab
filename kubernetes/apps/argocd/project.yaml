@@ -60,8 +60,6 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: paperless-ngx
     - server: https://kubernetes.default.svc
-      namespace: invidious
-    - server: https://kubernetes.default.svc
       namespace: tubehaus
     - server: https://kubernetes.default.svc
       namespace: speedtest-tracker

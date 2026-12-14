@@ -53,10 +53,6 @@
         icon: navidrome
         href: "{% raw %}{{HOMEPAGE_VAR_NAVIDROME_URL}}{% endraw %}"
         description: Music
-    - Invidious:
-        icon: invidious
-        href: "{% raw %}{{HOMEPAGE_VAR_INVIDIOUS_URL}}{% endraw %}"
-        description: YouTube
     - Romm:
         icon: romm
         href: "{% raw %}{{HOMEPAGE_VAR_ROMM_URL}}{% endraw %}"

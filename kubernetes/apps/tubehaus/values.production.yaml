@@ -1,6 +1,6 @@
 ---
 # TubeHaus — Argo CD production values (bjw-s app-template).
-# Trial YouTube client running beside Invidious, tailnet-only through the
+# YouTube client, tailnet-only through the
 # shared tailnet Gateway (https://tubehaus.tail.davegallant.ca).
 #
 # Shape follows upstream's deploy/docker-compose.home.yml (two images, no

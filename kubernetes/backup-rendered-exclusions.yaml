@@ -11,9 +11,6 @@ changedetection/changedetection-datastore: Legacy hostPath PV; Velero filesystem
   is unsupported
 immich/immich-production-library: NFS storage; protection and recovery are external
   to Velero
-invidious/invidious: Legacy hostPath PV; Velero filesystem backup is unsupported
-invidious/invidious-db-rollback-w1: Legacy hostPath PV; Velero filesystem backup is
-  unsupported
 jellyfin/jellyfin-media: NFS storage; protection and recovery are external to Velero
 kiwix/kiwix-data: NFS storage; protection and recovery are external to Velero
 lidarr/lidarr-media: NFS storage; protection and recovery are external to Velero
