@@ -1,1 +1,18 @@
-
+{{- /*
+Rendered only by the Ansible bridge (gitops-secrets.yml), which applies it
+server-side. Argo CD sets existingConfigMap, so it never owns this map.
+*/ -}}
+{{- if not .Values.configFiles.existingConfigMap }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homepage-config
+  namespace: {{ .Release.Namespace }}
+data:
+  services.yaml: |
+{{- .Values.configFiles.servicesYaml | nindent 4 }}
+  settings.yaml: |
+{{- .Values.configFiles.settingsYaml | nindent 4 }}
+  widgets.yaml: |
+{{- .Values.configFiles.widgetsYaml | nindent 4 }}
+{{- end }}
