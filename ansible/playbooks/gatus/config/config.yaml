@@ -239,6 +239,10 @@ endpoints:
     url: "{{ invidious_url }}"
     <<: *defaults
 
+  - name: tubehaus
+    url: "https://tubehaus.{{ headscale_magic_dns_domain }}/api/p/health"
+    <<: *defaults
+
   - name: grafana
     url: "{{ grafana_url }}"
     <<: *defaults

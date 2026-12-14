@@ -51,6 +51,7 @@ spec:
                   - headlamp
                   - freshrss
                   - invidious
+                  - tubehaus
                   - searxng
       tls:
         mode: Terminate

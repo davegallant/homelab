@@ -1,0 +1,287 @@
+---
+# TubeHaus — Argo CD production values (bjw-s app-template).
+# Trial YouTube client running beside Invidious, tailnet-only through the
+# shared tailnet Gateway (https://tubehaus.tail.davegallant.ca).
+#
+# Shape follows upstream's deploy/docker-compose.home.yml (two images, no
+# Cloudflare WARP, no extra capabilities on the server):
+#   - web:    ghcr.io/biolend83/tubehaus-web (Caddy + the static web app),
+#             port 8080, the only port the Service exposes. It proxies the
+#             API, streams and auth checks to the server over loopback.
+#   - server: ghcr.io/biolend83/tubehaus, port 3010 (pod-local only).
+#             HT_WARP=0: a residential address needs no WARP, and WARP
+#             would need NET_ADMIN, which this restricted namespace refuses.
+#             The bgutil PO-token sidecar is omitted as in the home compose;
+#             only live streams via yt-dlp use it.
+#
+# Both images run as root upstream; here they run as uid 1000 with a
+# read-only root filesystem. The server writes only /data (library, Deno
+# cache), /tmp and /var/tmp. Caddy writes XDG_CONFIG_HOME=/config and
+# XDG_DATA_HOME=/data, both emptyDirs here.
+#
+# The official Caddy base sets a cap_net_bind_service file capability on
+# /usr/bin/caddy; with every capability dropped the kernel refuses to exec
+# it (EPERM), so the web container adds NET_BIND_SERVICE back. That is the
+# one capability the restricted profile permits, and Caddy binds 8080.
+#
+# /data is a local-path (hostPath) claim during the trial, so Velero cannot
+# filesystem-back it up and the Application declares backup-policy
+# not-required. The library exports to Invidious/NewPipe/FreeTube formats.
+# Before retiring Invidious, move /data to a pve-g3-1-local static PV and
+# add a Velero Schedule (see the seerr/invidious *-local-pv.yaml pattern).
+#
+# First start: the server asks how it will be used and wants a 6-digit setup
+# code from its log (kubectl -n tubehaus logs deploy/tubehaus -c server).
+controllers:
+  tubehaus:
+    type: deployment
+    strategy: Recreate
+    replicas: 1
+    pod:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      web:
+        image:
+          repository: ghcr.io/biolend83/tubehaus-web
+          tag: 2.9.0
+          digest: sha256:c6e40c7848a8fc06731f86f4ee1fc9c88484c186fb4a4d8c4dc5192acb1c36f6
+        env:
+          TUBEHAUS_SITE: ":8080"
+          TUBEHAUS_SERVER: 127.0.0.1:3010
+          # The server's settings page decides who signs in.
+          TUBEHAUS_AUTH: auto
+          # Only the Gateway's Envoy reaches this pod (see the network
+          # policy), so pass its X-Forwarded-For through.
+          TUBEHAUS_TRUSTED_PROXIES: private_ranges
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+            add:
+              - NET_BIND_SERVICE
+        probes:
+          startup:
+            enabled: true
+            type: TCP
+            port: 8080
+            spec:
+              periodSeconds: 5
+              timeoutSeconds: 3
+              failureThreshold: 24
+          readiness:
+            enabled: true
+            type: HTTP
+            path: /robots.txt
+            port: 8080
+            spec:
+              periodSeconds: 10
+              timeoutSeconds: 3
+              failureThreshold: 3
+          liveness:
+            enabled: true
+            type: TCP
+            port: 8080
+            spec:
+              periodSeconds: 30
+              timeoutSeconds: 3
+              failureThreshold: 3
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 1000m
+            memory: 256Mi
+      server:
+        image:
+          repository: ghcr.io/biolend83/tubehaus
+          tag: 2.9.0
+          digest: sha256:3a78b11ccd3f73e9c750a157a50f2ff25d963b2475a841ec10e32c01ff7e5762
+        env:
+          HT_WARP: "0"
+          HT_PUBLIC_URL: https://tubehaus.tail.davegallant.ca
+          HOME: /tmp
+          XDG_CACHE_HOME: /tmp/.cache
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          startup:
+            enabled: true
+            type: HTTP
+            path: /api/p/health
+            port: 3010
+            spec:
+              periodSeconds: 5
+              timeoutSeconds: 5
+              failureThreshold: 36
+          readiness:
+            enabled: true
+            type: HTTP
+            path: /api/p/health
+            port: 3010
+            spec:
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 3
+          liveness:
+            # TCP on purpose: an HTTP liveness would couple restarts to
+            # upstream YouTube state.
+            enabled: true
+            type: TCP
+            port: 3010
+            spec:
+              periodSeconds: 30
+              timeoutSeconds: 3
+              failureThreshold: 3
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: 2000m
+            memory: 2Gi
+service:
+  tubehaus:
+    controller: tubehaus
+    ports:
+      http:
+        port: 8080
+
+persistence:
+  data:
+    type: persistentVolumeClaim
+    storageClass: local-path
+    accessMode: ReadWriteOnce
+    size: 5Gi
+    advancedMounts:
+      tubehaus:
+        server:
+          - path: /data
+  server-tmp:
+    type: emptyDir
+    advancedMounts:
+      tubehaus:
+        server:
+          - path: /tmp
+  server-var-tmp:
+    type: emptyDir
+    advancedMounts:
+      tubehaus:
+        server:
+          - path: /var/tmp
+  web-config:
+    type: emptyDir
+    advancedMounts:
+      tubehaus:
+        web:
+          - path: /config
+  web-data:
+    type: emptyDir
+    advancedMounts:
+      tubehaus:
+        web:
+          - path: /data
+rawResources:
+  defaultDenyNetworkPolicy:
+    enabled: true
+    suffix: defaultdenynetworkpolicy
+    manifest:
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      metadata:
+        name: default-deny
+        namespace: tubehaus
+      spec:
+        description: Default deny with cluster DNS, same-namespace access, Gateway ingress, and explicit internal-range denies.
+        endpointSelector: {}
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: tubehaus
+          - fromEntities:
+              - ingress
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: kube-system
+                  k8s:k8s-app: kube-dns
+            toPorts:
+              - ports:
+                  - port: "53"
+                    protocol: UDP
+                  - port: "53"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: tubehaus
+        egressDeny:
+          - toCIDR:
+              - 192.168.1.0/24
+              - 10.96.0.0/12
+              - 10.245.0.0/16
+
+  youtubeEgressPolicy:
+    enabled: true
+    suffix: youtubeegress
+    manifest:
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      metadata:
+        name: youtube-egress
+        namespace: tubehaus
+      spec:
+        description: DNS-tracked HTTPS egress to the YouTube and Google hosts the server calls, plus lyrics and DeArrow.
+        endpointSelector:
+          matchLabels:
+            k8s:app.kubernetes.io/name: tubehaus
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: kube-system
+                  k8s:k8s-app: kube-dns
+            toPorts:
+              - ports:
+                  - port: "53"
+                    protocol: UDP
+                  - port: "53"
+                    protocol: TCP
+                rules:
+                  dns:
+                    - matchPattern: "*"
+          - toFQDNs:
+              # From the server's own host list (server/parts/base.py
+              # GOOGLE_HOSTS, v2.9.0): YouTube pages and InnerTube, video
+              # streams, thumbnails and avatars, BotGuard, and translation.
+              - matchName: youtube.com
+              - matchPattern: "*.youtube.com"
+              - matchPattern: "*.googlevideo.com"
+              - matchPattern: "*.ytimg.com"
+              - matchPattern: "*.ggpht.com"
+              - matchPattern: "*.googleusercontent.com"
+              - matchPattern: "*.google.com"
+              - matchPattern: "*.googleapis.com"
+              - matchPattern: "*.gstatic.com"
+              # Lyrics for music, and DeArrow thumbnails.
+              - matchName: lrclib.net
+              - matchName: dearrow-thumb.ajay.app
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
