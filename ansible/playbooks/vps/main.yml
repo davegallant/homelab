@@ -19,6 +19,10 @@
         type: A
         content: "{{ pangolin_vps_public_ipv4 }}"
         proxied: false
+      - name: "tubehaus.{{ pangolin_base_domain }}"
+        type: A
+        content: "{{ pangolin_vps_public_ipv4 }}"
+        proxied: false
     # Records whose names stay out of Git; built from Vault and hidden in logs.
     pangolin_private_dns_records:
       - name: "{{ vaultwarden_domain | urlsplit('hostname') }}"
