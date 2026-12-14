@@ -12,7 +12,9 @@ the Talos node addresses, so cluster DNS keeps the public answer.
 
 `--pangolin` additionally reads live Pangolin resources over `ssh vps` and
 fails on any hostname the values file does not cover, including a
-`privateApps` hostname that Pangolin publishes.
+`privateApps` hostname that Pangolin publishes. An `excluded` entry also
+matches a Pangolin resource with the same name, for apps whose hostname stays
+out of Git (Vaultwarden).
 """
 
 from pathlib import Path
@@ -32,7 +34,7 @@ SCAN_DIRS = (Path("kubernetes/apps"), Path("ansible/playbooks"))
 SCAN_SUFFIXES = {".yaml", ".yml", ".j2"}
 NEWT_IMAGE = "fosrl/newt"
 DOMAIN = "davegallant.ca"
-PANGOLIN_QUERY = "select fullDomain from resources where enabled = 1 order by fullDomain;"
+PANGOLIN_QUERY = "select fullDomain, name from resources where enabled = 1 order by fullDomain;"
 
 
 def find_newt_apps(root: Path) -> dict[str, list[str]]:
@@ -130,27 +132,32 @@ def check(root: Path) -> list[str]:
     return errors
 
 
-def check_pangolin(root: Path, domains: list[str]) -> list[str]:
+def check_pangolin(root: Path, resources: list[tuple[str, str]]) -> list[str]:
+    """Check live Pangolin (fullDomain, name) pairs against the values file."""
     values = yaml.safe_load((root / VALUES).read_text()) or {}
+    excluded = values.get("excluded") or []
     covered = {hostname(e) for e in values.get("apps") or []}
-    covered |= {hostname(e) for e in values.get("excluded") or []}
+    covered |= {hostname(e) for e in excluded}
+    excluded_names = {e["name"] for e in excluded}
     private = {hostname(e) for e in values.get("privateApps") or []}
     return [
         f"Pangolin publishes {d}, a privateApps hostname in {VALUES}"
         if d in private
         else f"Pangolin publishes {d} but {VALUES} neither routes nor excludes it"
-        for d in domains
-        if d and d not in covered
+        for d, name in resources
+        if d and d not in covered and name not in excluded_names
     ]
 
 
-def pangolin_domains() -> list[str]:
+def pangolin_resources() -> list[tuple[str, str]]:
     result = subprocess.run(
         ["ssh", "-o", "ConnectTimeout=10", "vps",
          f"sqlite3 -readonly ~/config/db/db.sqlite '{PANGOLIN_QUERY}'"],
         check=True, capture_output=True, text=True,
     )
-    return [line.strip() for line in result.stdout.splitlines()]
+    # sqlite3 separates columns with "|".
+    return [tuple((line.strip().split("|", 1) + [""])[:2])
+            for line in result.stdout.splitlines() if line.strip()]
 
 
 def main() -> None:
@@ -160,7 +167,7 @@ def main() -> None:
 
     errors = check(ROOT)
     if args.pangolin:
-        errors += check_pangolin(ROOT, pangolin_domains())
+        errors += check_pangolin(ROOT, pangolin_resources())
     if errors:
         for error in errors:
             print(f"LAN gateway coverage: {error}", file=sys.stderr)
