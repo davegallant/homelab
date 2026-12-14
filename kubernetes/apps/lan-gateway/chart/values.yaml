@@ -9,8 +9,9 @@
 # see more than the internet does. Check the Pangolin resource first; if it
 # uses Pangolin authentication, this path bypasses it
 # (`just check-lan-gateway-pangolin` compares against live Pangolin).
+# `privateApps` is the one exception, for apps that are not public at all.
 #
-# Each entry renders a Caddy site for <hostname> (default
+# Each entry (apps and privateApps) renders a Caddy site for <hostname> (default
 # <name>.davegallant.ca) proxying to <serviceName>.<namespace>:<port>
 # (defaults: name), plus a CiliumNetworkPolicy in the app namespace admitting
 # the Caddy pod on policyPort (default port).
@@ -74,6 +75,22 @@ apps:
     port: 3000
     selectorLabels:
       app.kubernetes.io/name: umami
+
+# Apps with no Pangolin resource, served only to LAN and tailnet clients: the
+# documented exception to "only apps already public through Pangolin". For
+# a device that cannot run Tailscale (a TV); the app must have its own login,
+# since the LAN authenticates nobody. Sensitive apps stay tailnet-only. Same
+# shape as `apps`, plus a reason. No public DNS record exists for these
+# hostnames, so they resolve only through AdGuard.
+privateApps:
+  - name: tubehaus
+    port: 8080
+    selectorLabels:
+      app.kubernetes.io/name: tubehaus
+    reason: >-
+      The living-room TV runs no Tailscale. TubeHaus requires its own account
+      sign-in, and staying off Pangolin keeps it from becoming a public
+      YouTube proxy on the home IP.
 
 # Newt workloads deliberately not on the LAN gateway. Each needs a reason.
 excluded:

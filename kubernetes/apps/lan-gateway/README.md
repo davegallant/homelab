@@ -1,7 +1,9 @@
 # LAN gateway
 
 A Caddy Deployment on `192.168.1.186:443` that lets home-LAN clients reach
-apps already public through Pangolin without the VPS round trip. AdGuard
+apps already public through Pangolin without the VPS round trip, plus a
+few private apps that have no Pangolin resource (see
+[Private apps](#private-apps)). AdGuard
 answers `<app>.davegallant.ca` with `192.168.1.186` only for clients in
 `192.168.1.0/24`; tailnet clients query AdGuard from `100.x` and keep the
 public answer, because no subnet route reaches the LAN from away.
@@ -99,6 +101,23 @@ workload, or when an app namespace is missing from the AppProject.
    (secondary resolver, rendered from the same values).
 5. Verify with ordinary DNS from a LAN client and a tailnet client, and that
    Pangolin still works.
+
+## Private apps
+
+`privateApps` in [`chart/values.yaml`](chart/values.yaml) lists apps that
+are not public at all, for a LAN device that cannot run Tailscale (the TV
+for TubeHaus). They get the same Caddy site, backend policy and AdGuard
+rules as `apps`, but no public DNS record exists, so the hostname resolves
+only through AdGuard: on the LAN and on untagged tailnet nodes.
+
+Use it only for an app with its own login. The LAN authenticates nobody:
+the TV, IoT devices and guests share it. Sensitive apps stay tailnet-only,
+where Headscale identifies every device. The coverage check requires a
+reason and fails if the app runs Newt (a public app belongs in `apps`);
+`just check-lan-gateway-pangolin` fails if Pangolin publishes the hostname.
+
+To add one, add the entry and its namespace in the AppProject, then follow
+steps 3 to 5 above.
 
 ## Applied by hand
 

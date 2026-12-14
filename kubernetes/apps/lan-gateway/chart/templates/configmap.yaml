@@ -12,7 +12,7 @@ data:
       auto_https disable_redirects
       persist_config off
     }
-{{- range .Values.apps }}
+{{- range concat .Values.apps (.Values.privateApps | default list) }}
 
     {{ .hostname | default (printf "%s.davegallant.ca" .name) }} {
       tls /certs/tls.crt /certs/tls.key
