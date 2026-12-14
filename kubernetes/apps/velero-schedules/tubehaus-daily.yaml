@@ -1,0 +1,23 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: tubehaus-daily
+  namespace: velero
+  labels:
+    app.kubernetes.io/instance: tubehaus
+    app.kubernetes.io/managed-by: ArgoCD
+    app.kubernetes.io/name: tubehaus
+    helm.sh/chart: app-template-5.4.0
+spec:
+  paused: false
+  schedule: 55 3 * * *
+  skipImmediately: false
+  template:
+    defaultVolumesToFsBackup: false
+    excludedResources:
+    - secrets
+    includedNamespaces:
+    - tubehaus
+    snapshotVolumes: false
+    storageLocation: default
+    ttl: 336h

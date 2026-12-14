@@ -5,7 +5,7 @@ metadata:
   name: tubehaus
   namespace: argocd
   annotations:
-    homelab.davegallant.ca/backup-policy: not-required
+    homelab.davegallant.ca/backup-policy: scheduled
 spec:
   project: homelab
   sources:

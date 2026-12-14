@@ -24,11 +24,11 @@
 # it (EPERM), so the web container adds NET_BIND_SERVICE back. That is the
 # one capability the restricted profile permits, and Caddy binds 8080.
 #
-# /data is a local-path (hostPath) claim during the trial, so Velero cannot
-# filesystem-back it up and the Application declares backup-policy
-# not-required. The library exports to Invidious/NewPipe/FreeTube formats.
-# Before retiring Invidious, move /data to a pve-g3-1-local static PV and
-# add a Velero Schedule (see the seerr/invidious *-local-pv.yaml pattern).
+# /data is the static pve-g3-1-local PV in data-local-pv.yaml, pointing at
+# the directory the original local-path claim provisioned on k8s-w-2.
+# Velero cannot filesystem-back up the hostPath claim, so it stays only as
+# a read-only rollback mount; the tubehaus-daily Schedule backs up
+# data-local.
 #
 # First start: the server asks how it will be used and wants a 6-digit setup
 # code from its log (kubectl -n tubehaus logs deploy/tubehaus -c server).
@@ -39,6 +39,9 @@ controllers:
     replicas: 1
     pod:
       automountServiceAccountToken: false
+      annotations:
+        # Opt-in filesystem backup of the library volume only.
+        backup.velero.io/backup-volumes: data-local
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -161,11 +164,23 @@ service:
         port: 8080
 
 persistence:
+  # Keep the original hostPath-backed claim present for rollback. Velero
+  # cannot make a PodVolumeBackup from this claim.
   data:
     type: persistentVolumeClaim
+    annotations:
+      argocd.argoproj.io/ignore-healthcheck: "true"
     storageClass: local-path
     accessMode: ReadWriteOnce
     size: 5Gi
+    advancedMounts:
+      tubehaus:
+        server:
+          - path: /mnt/tubehaus-rollback-data
+            readOnly: true
+  data-local:
+    type: persistentVolumeClaim
+    existingClaim: tubehaus-data-local
     advancedMounts:
       tubehaus:
         server:

@@ -42,4 +42,5 @@ speedtest-tracker/speedtest-tracker-config: Legacy hostPath PV; Velero filesyste
   backup is unsupported
 speedtest-tracker/speedtest-tracker-db-data: Legacy hostPath PV; Velero filesystem
   backup is unsupported
+tubehaus/tubehaus: Legacy hostPath PV; Velero filesystem backup is unsupported
 umami/umami: Legacy hostPath PV; Velero filesystem backup is unsupported
