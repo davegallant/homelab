@@ -68,6 +68,11 @@
   failed_when: false
   check_mode: false
 
+- name: Check for dhclient hooks
+  ansible.builtin.stat:
+    path: /etc/dhcp/dhclient-enter-hooks.d
+  register: dhclient_hooks
+
 - name: Keep dhclient from rewriting resolv.conf
   ansible.builtin.copy:
     content: |
@@ -76,6 +81,7 @@
     dest: /etc/dhcp/dhclient-enter-hooks.d/zz-keep-tailscale-dns
     mode: "0644"
   when:
+    - dhclient_hooks.stat.isdir | default(false)
     - tailscale_prefs.rc == 0
     - tailscale_prefs.stdout | length > 0
     - (tailscale_prefs.stdout | from_json).CorpDNS | default(false)
