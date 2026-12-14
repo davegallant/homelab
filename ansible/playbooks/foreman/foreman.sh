@@ -404,11 +404,14 @@ deploy_app() {
       # A second request covers the argocd app syncing itself: its first sync
       # renders the old Application spec (e.g. the previous chart version) and
       # only applies the new one, leaving it OutOfSync until synced again.
+      # Only accepted requests count: Argo CD refuses them while it restarts.
       if [[ "$SYNC" == OutOfSync && "$PHASE" != Running ]] && ((REQUESTED < 2)); then
-        argo "applications/$APP/sync" -X POST -H 'Content-Type: application/json' \
-          --data '{"prune": false, "strategy": {"hook": {}}}' >/dev/null ||
-          echo "Sync request for $APP was refused; waiting for Argo CD" >&2
-        REQUESTED=$((REQUESTED + 1))
+        if argo "applications/$APP/sync" -X POST -H 'Content-Type: application/json' \
+          --data '{"prune": false, "strategy": {"hook": {}}}' >/dev/null; then
+          REQUESTED=$((REQUESTED + 1))
+        else
+          echo "Sync request for $APP was refused; retrying" >&2
+        fi
       fi
     fi
     sleep 15
