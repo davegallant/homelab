@@ -44,6 +44,9 @@ Foreman merges a PR without Dave only when every one of these holds:
   `foreman_automerge_update_types` (never `major`), and there is at least one.
   `renovate.json` adds the labels. The review reads untrusted release notes,
   so this fixed limit sits under its rating.
+- Every status check on the head has passed. `renovate.json` opens minor and
+  patch PRs only once the release is 3 days old (a supply-chain cooldown);
+  if `renovate/stability-days` is still pending, Foreman waits for Dave.
 - Every changed file is under `ansible/` or `kubernetes/apps/`.
 - Each changed file maps to an Argo CD app:
   - a file in `kubernetes/apps/<dir>/` maps to the Applications whose
@@ -116,7 +119,13 @@ and none of those tokens. The agent's own credential still reaches its
 process, so the `claude` adapter denies reads of `$HOME`, `/proc`, `/etc`,
 `/run`, and other homes, plus `git diff`, which reads arbitrary paths. The
 worker also refuses to post or send any output that contains a value from
-`agent.env`.
+`agent.env`. The adapter saves no session transcripts.
+
+The `agent` and `checker` users may reach only the internet and the
+tailnet's DNS resolver: a ufw `after.rules` block rejects their traffic to the
+LAN, the tailnet, and link-local addresses. Root's traffic (GitHub, Argo CD,
+Gotify, Gatus) is unaffected. Each job is stopped after 3 hours, so a hung
+call cannot hold the lock indefinitely.
 
 ## Adapter contract
 

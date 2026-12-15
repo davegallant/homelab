@@ -177,6 +177,17 @@
       ]
     },
     {
+      "description": "Supply-chain cooldown: Foreman may merge minor and patch updates without Dave, so open their PRs only once the release is 3 days old",
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "minimumReleaseAge": "3 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "internalChecksFilter": "strict",
+      "prCreation": "not-pending"
+    },
+    {
       "matchDatasources": [
         "docker"
       ],

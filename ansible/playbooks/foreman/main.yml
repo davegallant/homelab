@@ -141,9 +141,54 @@
         - "{{ foreman_agent_user }}"
         - "{{ foreman_check_user }}"
 
+    # The agent reads untrusted text and the check user runs PR code, so
+    # neither may reach the LAN or the tailnet (Argo CD, Gotify, Proxmox):
+    # only the internet and the tailnet's DNS resolver. Root is unaffected.
+    - name: Keep the agent and check users off private networks
+      ansible.builtin.blockinfile:
+        path: "/etc/ufw/{{ item.file }}"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK: foreman egress"
+        mode: "0640"
+        block: |
+          *filter
+          :foreman-egress - [0:0]
+          {% for user in [foreman_agent_user, foreman_check_user] %}
+          -A ufw-after-output -m owner --uid-owner {{ user }} -j foreman-egress
+          {% endfor %}
+          {% for resolver in item.resolvers %}
+          -A foreman-egress -d {{ resolver }} -p udp --dport 53 -j RETURN
+          -A foreman-egress -d {{ resolver }} -p tcp --dport 53 -j RETURN
+          {% endfor %}
+          {% for network in item.private %}
+          -A foreman-egress -d {{ network }} -j REJECT
+          {% endfor %}
+          COMMIT
+      loop:
+        - file: after.rules
+          resolvers: [100.100.100.100]
+          private: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+        - file: after6.rules
+          resolvers: ["fd7a:115c:a1e0::53"]
+          private: ["fc00::/7", "fe80::/10"]
+      loop_control:
+        label: "{{ item.file }}"
+      register: foreman_egress_rules
+
+    - name: Reload ufw to apply the egress rules # noqa: no-handler
+      ansible.builtin.command:
+        cmd: ufw reload
+      when: foreman_egress_rules is changed
+      changed_when: true
+
     - name: Install the agent
       ansible.builtin.include_tasks:
         file: "adapters/{{ foreman_adapter }}/install.yml"
+
+    - name: Remove kept agent transcripts
+      # The adapter no longer saves sessions; older ones hold untrusted input.
+      ansible.builtin.file:
+        path: "/home/{{ foreman_agent_user }}/.claude/projects"
+        state: absent
 
     - name: Create agent config directory
       ansible.builtin.file:
