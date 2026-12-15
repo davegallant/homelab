@@ -65,8 +65,8 @@ controllers:
       migrate-data:
         image:
           repository: ghcr.io/biolend83/tubehaus
-          tag: 2.9.0
-          digest: sha256:3a78b11ccd3f73e9c750a157a50f2ff25d963b2475a841ec10e32c01ff7e5762
+          tag: 2.10.0
+          digest: sha256:49668bd2e873251b250235ff301bd543591e205a4e6b87da457872211d8bdea6
         command:
           - sh
           - -c
@@ -144,8 +144,8 @@ controllers:
       server:
         image:
           repository: ghcr.io/biolend83/tubehaus
-          tag: 2.9.0
-          digest: sha256:3a78b11ccd3f73e9c750a157a50f2ff25d963b2475a841ec10e32c01ff7e5762
+          tag: 2.10.0
+          digest: sha256:49668bd2e873251b250235ff301bd543591e205a4e6b87da457872211d8bdea6
         env:
           HT_WARP: "0"
           HT_PUBLIC_URL: https://tubehaus.davegallant.ca
