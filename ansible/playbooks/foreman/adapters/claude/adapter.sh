@@ -14,7 +14,9 @@ set +a
 # environments hold the token), /etc, /run, or other users' homes. git diff is
 # denied because it reads any file given a path outside the repository; the
 # PR's diff is in .agent-context/pr.diff.
+# No session persistence: transcripts of untrusted input are not kept on disk.
 exec claude -p \
+  --no-session-persistence \
   --model "${CLAUDE_MODEL:-claude-opus-5-5}" \
   --output-format text \
   --max-turns 40 \

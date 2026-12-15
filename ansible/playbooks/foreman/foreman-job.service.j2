@@ -13,3 +13,15 @@ LoadCredential=argocd-token:/etc/foreman/argocd-token
 LoadCredential=gatus-token:/etc/foreman/gatus-token
 StateDirectory=foreman
 StateDirectoryMode=0711
+# A hung GitHub or Argo CD call must not hold the job lock forever: reviews
+# take at most foreman_max_prs x (foreman_timeout + sync time).
+TimeoutStartSec=3h
+# Hardening that leaves the worker's own needs (setpriv, /home, /var/lib) alone.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes

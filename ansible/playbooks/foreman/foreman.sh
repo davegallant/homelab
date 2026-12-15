@@ -297,6 +297,20 @@ plan_automerge() {
       return 1
     fi
   done
+  # Every status on the head must have passed, including Renovate's
+  # renovate/stability-days release-age check.
+  local PENDING
+  PENDING="$(jq -r '[.statusCheckRollup[]?
+      | {name: (.context // .name),
+         state: (if .__typename == "CheckRun"
+                 then (if .status == "COMPLETED" then .conclusion else .status end)
+                 else .state end)}
+      | select(.state | IN("SUCCESS", "NEUTRAL", "SKIPPED") | not)
+      | "\(.name) (\(.state | ascii_downcase))"] | join(", ")' "$PR_JSON")"
+  if [[ -n "$PENDING" ]]; then
+    PLAN_REASON="its status checks have not passed: $PENDING"
+    return 1
+  fi
   plan_deploy "$REPO_DIR" "$PR_JSON" "$SHA"
 }
 
@@ -513,7 +527,7 @@ review_one() {
   refresh_mirror "+refs/pull/$PR/head:refs/pr/$PR"
   prepare_checkout "$DIR" "$SHA"
   gh pr view "$PR" --repo "$FOREMAN_REPO" \
-    --json number,title,body,author,url,baseRefName,headRefName,files,labels \
+    --json number,title,body,author,url,baseRefName,headRefName,files,labels,statusCheckRollup \
     >"$CONTEXT_DIR/pr.json"
   gh pr diff "$PR" --repo "$FOREMAN_REPO" >"$CONTEXT_DIR/pr.diff"
 
@@ -547,7 +561,9 @@ review_one() {
   echo "Posted review on PR #$PR"
 
   local RISK TITLE URL AUTHOR
-  RISK="$(head -n 1 <<<"$OUTPUT" | tr '[:upper:]' '[:lower:]' | grep -oE 'low|medium|high' | head -n 1 || true)"
+  # Only the exact first line the prompt asks for counts; anything else is
+  # "unknown" and waits for Dave.
+  RISK="$(head -n 1 <<<"$OUTPUT" | tr -d '\r' | sed -nE 's/^Risk: (low|medium|high)[[:space:]]*$/\1/p')"
   RISK="${RISK:-unknown}"
   TITLE="$(jq -r .title "$CONTEXT_DIR/pr.json")"
   URL="$(jq -r .url "$CONTEXT_DIR/pr.json")"
@@ -689,8 +705,9 @@ commands() {
         review) command_review "$PR" "$COMMENT_ID" ;;
         *) reply_command "$PR" "$COMMENT_ID" "unknown command \`/foreman $COMMAND\`. Try \`/foreman merge\` or \`/foreman review\`." ;;
       esac
-    done < <(jq -r '.[] | select(.body | test("^\\s*/foreman\\b"))
-                    | [.id, .user.login, (.body | capture("^\\s*/foreman[\\s-]*(?<c>[a-z]*)").c)]
+    done < <(jq -r '.[] | select(.body | test("^\\s*/foreman\\b"; "i"))
+                    | [.id, .user.login,
+                       (.body | capture("^\\s*/foreman[\\s-]*(?<c>[a-z]*)"; "i").c | ascii_downcase)]
                     | @tsv' <<<"$COMMENTS")
   done < <(gh pr list --repo "$FOREMAN_REPO" --state open --limit 100 --json number --jq '.[].number')
 }
@@ -790,6 +807,9 @@ case "${1:-review}" in
     finish() {
       local STATUS="$1" ERROR=""
       rm -rf "${WORK_ROOT:?}"/pr-* "$WORK_ROOT/digest"
+      # Failure marks only stop repeat alerts for one PR commit; that commit
+      # is long gone after a month.
+      find "$STATE_DIR" -maxdepth 1 -name 'failed-*' -mtime +30 -delete || true
       [[ -s "$ERRORS" ]] && ERROR="$(tail -n 1 "$ERRORS")"
       ((STATUS == 0)) || ERROR="${ERROR:-foreman $JOB exited $STATUS}"
       report_heartbeat "$JOB" "$ERROR"
