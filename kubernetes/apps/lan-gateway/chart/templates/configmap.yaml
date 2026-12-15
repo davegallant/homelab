@@ -17,5 +17,11 @@ data:
     {{ .hostname | default (printf "%s.davegallant.ca" .name) }} {
       tls /certs/tls.crt /certs/tls.key
       reverse_proxy {{ .serviceName | default .name }}.{{ .namespace | default .name }}.svc.cluster.local:{{ .port }}
+{{- if .readBuffer }} {
+        transport http {
+          read_buffer {{ .readBuffer }}
+        }
+      }
+{{- end }}
     }
 {{- end }}
