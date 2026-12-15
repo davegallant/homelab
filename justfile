@@ -13,6 +13,7 @@ lint:
 
 # Lint checks that need no Vault; Foreman runs these on a PR before merging it
 check:
+    scripts/check-vault-encrypted.sh
     yamllint -c .yamllint.yaml ansible/ kubernetes/
     python3 scripts/check-rendered-pod-security.py
     python3 scripts/check-velero-backup-coverage.py
