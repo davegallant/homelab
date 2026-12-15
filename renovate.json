@@ -98,6 +98,7 @@
       "customType": "regex",
       "description": "Keep Kubernetes Helm image tags and digests in sync",
       "managerFilePatterns": [
+        "/^kubernetes/apps/anki/values\\.production\\.yaml$/",
         "/^kubernetes/apps/audiobookshelf/values\\.production\\.yaml$/",
         "/^kubernetes/apps/beszel/values\\.production\\.yaml$/",
         "/^kubernetes/apps/changedetection/values\\.production\\.yaml$/",
@@ -228,6 +229,13 @@
       "pinDigests": false
     },
     {
+      "description": "The Anki sync server image is self-built from source and bumped by hand",
+      "matchDepNames": [
+        "ghcr.io/davegallant/homelab-anki-sync-server"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Keep the beszel agent .deb and the beszel hub image in lockstep",
       "matchPackageNames": [
         "henrygd/beszel",
@@ -247,6 +255,7 @@
         "helm-values"
       ],
       "matchFileNames": [
+        "kubernetes/apps/anki/values.production.yaml",
         "kubernetes/apps/audiobookshelf/values.production.yaml",
         "kubernetes/apps/beszel/values.production.yaml",
         "kubernetes/apps/changedetection/values.production.yaml",
