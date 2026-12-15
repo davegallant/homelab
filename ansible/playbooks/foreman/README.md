@@ -37,7 +37,8 @@ Foreman merges a PR without Dave only when every one of these holds:
 
 - The author is in `foreman_automerge_authors` (Renovate).
 - The review's first line is `Risk: low`. The prompt forbids a low rating
-  unless the agent read the upstream changes.
+  unless the agent read the upstream changes. The one exception is a
+  same-tag digest refresh, which has no upstream changes to read.
 - Every changed file is under `ansible/` or `kubernetes/apps/`.
 - Each changed file maps to an Argo CD app:
   - a file in `kubernetes/apps/<dir>/` maps to the Applications whose
