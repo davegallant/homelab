@@ -76,6 +76,15 @@ publish-tailnet-caddy:
         --label org.opencontainers.image.source=https://github.com/davegallant/homelab \
         docker/tailnet-caddy
 
+# Build and publish the Anki sync server image to GitHub Container Registry
+publish-anki-sync-server:
+    docker buildx build \
+        --platform linux/amd64 \
+        --push \
+        --tag ghcr.io/davegallant/homelab-anki-sync-server:26.11 \
+        --label org.opencontainers.image.source=https://github.com/davegallant/homelab \
+        docker/anki-sync-server
+
 
 # Remove unused images older than 30 days on one explicitly selected Docker host
 prune-images host:
