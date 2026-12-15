@@ -153,7 +153,7 @@
           *filter
           :foreman-egress - [0:0]
           {% for user in [foreman_agent_user, foreman_check_user] %}
-          -A ufw-after-output -m owner --uid-owner {{ user }} -j foreman-egress
+          -A {{ item.chain }} -m owner --uid-owner {{ user }} -j foreman-egress
           {% endfor %}
           {% for resolver in item.resolvers %}
           -A foreman-egress -d {{ resolver }} -p udp --dport 53 -j RETURN
@@ -165,9 +165,11 @@
           COMMIT
       loop:
         - file: after.rules
+          chain: ufw-after-output
           resolvers: [100.100.100.100]
           private: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
         - file: after6.rules
+          chain: ufw6-after-output
           resolvers: ["fd7a:115c:a1e0::53"]
           private: ["fc00::/7", "fe80::/10"]
       loop_control:
