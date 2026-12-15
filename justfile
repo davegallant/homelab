@@ -7,7 +7,8 @@ lint:
     just test
     python3 scripts/check-pod-security.py --self-test
     just check
-    cd ansible && ANSIBLE_VAULT_PASSWORD_FILE="${ANSIBLE_VAULT_PASSWORD_FILE:-$PWD/.vault_pass}" ansible-lint
+    # ansible-lint reads the Vault password once per playbook: unlock Bitwarden once.
+    cd ansible && if [ -n "${ANSIBLE_VAULT_PASSWORD_FILE:-}" ]; then ansible-lint; else ANSIBLE_VAULT_PASSWORD_FILE="$PWD/vault-password.sh" ./vault-password.sh --run ansible-lint; fi
     just lint-renovate
 
 # Lint checks that need no Vault; Foreman runs these on a PR before merging it
@@ -51,11 +52,11 @@ run playbook="main" *args:
         printf 'Playbook not found: %s\n' "$PLAYBOOK" >&2
         exit 1
     fi
-    ansible-playbook "$PLAYBOOK_PATH" -i inventory --vault-password-file "${ANSIBLE_VAULT_PASSWORD_FILE:-.vault_pass}" "$@"
+    ansible-playbook "$PLAYBOOK_PATH" -i inventory --vault-password-file "${ANSIBLE_VAULT_PASSWORD_FILE:-$PWD/vault-password.sh}" "$@"
 
 # Edit Ansible Vault secrets
 edit-secrets:
-    cd ansible && ansible-vault edit group_vars/all/secrets.yaml --vault-password-file "${ANSIBLE_VAULT_PASSWORD_FILE:-.vault_pass}"
+    cd ansible && ansible-vault edit group_vars/all/secrets.yaml --vault-password-file "${ANSIBLE_VAULT_PASSWORD_FILE:-$PWD/vault-password.sh}"
 
 # Show the latest result of each TrueNAS restic backup job (from Gatus)
 backup-status:
@@ -77,7 +78,7 @@ publish-tailnet-caddy:
 
 # Remove unused images older than 30 days on one explicitly selected Docker host
 prune-images host:
-    cd ansible && ansible "{{ host }}" -i inventory --vault-password-file "${ANSIBLE_VAULT_PASSWORD_FILE:-.vault_pass}" -m community.docker.docker_prune -a '{"images":true,"images_filters":{"dangling":false,"until":"720h"}}'
+    cd ansible && ansible "{{ host }}" -i inventory --vault-password-file "${ANSIBLE_VAULT_PASSWORD_FILE:-$PWD/vault-password.sh}" -m community.docker.docker_prune -a '{"images":true,"images_filters":{"dangling":false,"until":"720h"}}'
 
 # Derive service ownership from tracked deployment definitions
 service-inventory:
