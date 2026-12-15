@@ -213,7 +213,7 @@ app_jwt() {
 REPO="davegallant/homelab"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 VAULT_FILE="$REPO_ROOT/ansible/group_vars/all/secrets.yaml"
-VAULT_PASS="${ANSIBLE_VAULT_PASSWORD_FILE:-$REPO_ROOT/ansible/.vault_pass}"
+VAULT_PASS="${ANSIBLE_VAULT_PASSWORD_FILE:-$REPO_ROOT/ansible/vault-password.sh}"
 
 run_wizard() {
 

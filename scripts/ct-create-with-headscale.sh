@@ -32,7 +32,7 @@ resolve_headscale_server_domain() {
     return 0
   fi
   local secrets_file="${REPO_ROOT}/ansible/group_vars/all/secrets.yaml"
-  local vault_pass_file="${REPO_ROOT}/ansible/.vault_pass"
+  local vault_pass_file="${ANSIBLE_VAULT_PASSWORD_FILE:-${REPO_ROOT}/ansible/vault-password.sh}"
   if [[ ! -f "${vault_pass_file}" ]]; then
     echo "error: vault password file not found at ${vault_pass_file}" >&2
     return 1

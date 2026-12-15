@@ -249,11 +249,13 @@ freezes that step: retain evidence, report the result, and leave completed steps
 in place unless Dave explicitly authorizes a state reversal in the moment, or
 the frozen state is actively harming workloads or data.
 
-The Talos playbooks load Vault variables during syntax checking; set
-`ANSIBLE_VAULT_PASSWORD_FILE` to the protected local password helper when
-running `just lint` locally. Pass `--vault-password-file` to manual playbooks
-too: encrypted group variables load even when the play does not reference a
-secret.
+The Talos playbooks load Vault variables during syntax checking, so `just lint`
+and `just run` need the Vault password. `ansible/vault-password.sh` (the
+default `ANSIBLE_VAULT_PASSWORD_FILE`) reads it from Bitwarden and needs Dave
+to unlock it on a terminal or start the session with `BW_SESSION` set. If it
+fails, ask Dave; never read the password, `bw`, or the vault contents some other
+way. Pass `--vault-password-file` to manual playbooks too: encrypted group
+variables load even when the play does not reference a secret.
 
 - For Kubernetes behavior, use source charts, values, and policy YAML; check
   live resources for deployed state. Keep this file to non-obvious constraints

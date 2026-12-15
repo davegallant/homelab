@@ -185,7 +185,9 @@ it does not collect Talos node service logs. See the [logging runbook](kubernete
 
 - A Proxmox cluster with LXC containers provisioned and named to match `ansible/inventory`
 - Tailscale client registered with Headscale on tailnet containers; SSH access configured separately for the VPS
-- Ansible Vault password written to `ansible/.vault_pass`
+- The Ansible Vault password in the Bitwarden item `homelab ansible vault`,
+  with the `bw` CLI logged in. `ansible/vault-password.sh` fetches it and asks
+  for the master password when Bitwarden is locked; it is never stored on disk
 
 ### Developer Environment
 
