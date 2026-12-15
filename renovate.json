@@ -159,6 +159,24 @@
       "automerge": false
     },
     {
+      "description": "Label each PR with its update type: Foreman auto-merges only the types in foreman_automerge_update_types",
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest",
+        "lockFileMaintenance",
+        "rollback",
+        "bump",
+        "replacement"
+      ],
+      "addLabels": [
+        "update:{{updateType}}"
+      ]
+    },
+    {
       "matchDatasources": [
         "docker"
       ],

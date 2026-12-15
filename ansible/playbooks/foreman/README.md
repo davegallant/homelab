@@ -40,6 +40,10 @@ Foreman merges a PR without Dave only when every one of these holds:
 - The review's first line is `Risk: low`. The prompt forbids a low rating
   unless the agent read the upstream changes. The one exception is a
   same-tag digest refresh, which has no upstream changes to read.
+- Every `update:<type>` label on the PR names a type in
+  `foreman_automerge_update_types` (never `major`), and there is at least one.
+  `renovate.json` adds the labels. The review reads untrusted release notes,
+  so this fixed limit sits under its rating.
 - Every changed file is under `ansible/` or `kubernetes/apps/`.
 - Each changed file maps to an Argo CD app:
   - a file in `kubernetes/apps/<dir>/` maps to the Applications whose
@@ -108,7 +112,11 @@ GitHub, Gotify, and Argo CD I/O. Its tokens reach it as systemd credentials. A
 lock lets only one job run at a time.
 
 The adapter runs as the unprivileged `agent` user, with an empty environment
-and none of those tokens.
+and none of those tokens. The agent's own credential still reaches its
+process, so the `claude` adapter denies reads of `$HOME`, `/proc`, `/etc`,
+`/run`, and other homes, plus `git diff`, which reads arbitrary paths. The
+worker also refuses to post or send any output that contains a value from
+`agent.env`.
 
 ## Adapter contract
 

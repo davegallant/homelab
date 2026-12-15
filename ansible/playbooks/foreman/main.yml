@@ -39,6 +39,14 @@
     # can get and sync any app.
     foreman_automerge_authors:
       - app/renovate
+    # ...and only these Renovate update types, read from the PR's update:<type>
+    # labels (renovate.json adds them). A PR without one never auto-merges.
+    foreman_automerge_update_types:
+      - patch
+      - minor
+      - digest
+      - pin
+      - pinDigest
     # Only these GitHub users' "/foreman merge" comments are obeyed.
     foreman_approvers:
       - davegallant
