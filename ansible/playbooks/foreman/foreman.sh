@@ -516,7 +516,8 @@ review_one() {
   AUTHOR="$(jq -r .author.login "$CONTEXT_DIR/pr.json")"
 
   if [[ "$MODE" == requested ]]; then
-    notify "PR #$PR re-reviewed ($RISK risk)" "$(pr_link "$TITLE" "$URL")"$'\n\n'"Comment \`/foreman merge\` to merge it." 4 "$URL"
+    # Dave asked on the PR; command_review's reply there is his answer.
+    :
   elif plan_automerge "$AUTHOR" "$RISK" "$DIR/repo" "$CONTEXT_DIR/pr.json" "$SHA"; then
     merge_and_deploy "$PR" "$SHA" "$URL" "$TITLE" || true
   else
