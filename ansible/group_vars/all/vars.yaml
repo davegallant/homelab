@@ -41,6 +41,9 @@ headlamp_url: "https://headlamp.tail.davegallant.ca"
 argo_workflows_url: "https://argo-workflows.tail.davegallant.ca"
 tubehaus_url: "https://tubehaus.tail.davegallant.ca"
 
+# Anki sync server; public through Pangolin.
+anki_url: "https://anki.davegallant.ca"
+
 # Headscale tailnet IPv4 allocation range.
 headscale_v4_prefix: "100.100.0.0/16"
 headscale_primary_dns_ip: "100.100.0.9" # AdGuard Home
