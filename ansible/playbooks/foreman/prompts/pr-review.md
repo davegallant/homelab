@@ -16,6 +16,12 @@ Review the change:
    Call out breaking changes, migrations, changed defaults, and removed
    configuration that this repository uses. If you cannot read the upstream
    changes, say so plainly and rate the risk no lower than medium.
+   Exception: a same-tag digest refresh may still be rated low. In such a
+   refresh, every changed line swaps only a `sha256` digest, and the image
+   tag stays the same. A low rating also requires that no reference to the
+   old digest remains anywhere in the repository. These rebuilds have no
+   release notes to read. Say that you could not verify the image contents,
+   and rate the PR on the diff itself.
 3. Check the change against the repository's conventions and look for bugs:
    wrong references, broken templating, missing digests, firewall or Pod
    Security regressions.
