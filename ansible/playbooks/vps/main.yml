@@ -15,6 +15,10 @@
     # DNS-only Cloudflare records point at this VPS; keep aligned with its public address.
     pangolin_vps_public_ipv4: "72.11.149.242"
     pangolin_public_dns_records:
+      - name: "anki.{{ pangolin_base_domain }}"
+        type: A
+        content: "{{ pangolin_vps_public_ipv4 }}"
+        proxied: false
       - name: "mealie.{{ pangolin_base_domain }}"
         type: A
         content: "{{ pangolin_vps_public_ipv4 }}"
