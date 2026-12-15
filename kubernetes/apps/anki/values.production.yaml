@@ -1,0 +1,223 @@
+---
+# Anki sync server — Argo CD production values (bjw-s app-template).
+# Anki's official sync server (https://docs.ankiweb.net/sync-server.html),
+# built from upstream source by `just publish-anki-sync-server`. Renovate does
+# not track the image: rebuild and bump tag + digest by hand, keeping the
+# server at or above the clients' Anki version.
+#
+# Public via Pangolin through the Newt sidecar (https://anki.davegallant.ca/),
+# and on the LAN through the LAN gateway. Pangolin authentication stays off:
+# Anki clients cannot pass it. Anki's own login is the only gate.
+#
+# Secrets stay outside Git and outside Argo's ownership, created by
+# playbooks/talos-cluster/anki-secret.yml from Vault:
+#   anki-sync-users     (SYNC_USER1=<user>:<pbkdf2-sha256 PHC hash>)
+#   anki-newt-external  (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
+#
+# /data is a local-path claim annotated volumeType: local, so Velero can
+# filesystem-back it up (anki-daily Schedule).
+controllers:
+  anki:
+    type: deployment
+    strategy: Recreate
+    replicas: 1
+    pod:
+      automountServiceAccountToken: false
+      annotations:
+        backup.velero.io/backup-volumes: data
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      app:
+        image:
+          repository: ghcr.io/davegallant/homelab-anki-sync-server
+          tag: "26.11"
+          digest: sha256:4659a3ffc067436375d290a2bcbaf80fc7be126377c80ed679f3f6c7d71d17cc
+        env:
+          SYNC_BASE: /data
+          SYNC_HOST: 0.0.0.0
+          SYNC_PORT: "8080"
+          PASSWORDS_HASHED: "1"
+          MAX_SYNC_PAYLOAD_MEGS: "500"
+          HOME: /tmp
+        envFrom:
+          - secretRef:
+              name: anki-sync-users
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          startup:
+            enabled: true
+            type: HTTP
+            path: /health
+            port: 8080
+            spec:
+              periodSeconds: 5
+              timeoutSeconds: 3
+              failureThreshold: 24
+          readiness:
+            enabled: true
+            type: HTTP
+            path: /health
+            port: 8080
+            spec:
+              periodSeconds: 10
+              timeoutSeconds: 3
+              failureThreshold: 3
+          liveness:
+            enabled: true
+            type: HTTP
+            path: /health
+            port: 8080
+            spec:
+              periodSeconds: 30
+              timeoutSeconds: 3
+              failureThreshold: 3
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 1000m
+            memory: 512Mi
+      newt:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          capabilities:
+            drop:
+              - ALL
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+        env:
+          HOME: /tmp
+          XDG_CONFIG_HOME: /tmp/.config
+        args:
+          - --disable-ssh
+        image:
+          repository: docker.io/fosrl/newt
+          tag: 1.22.2
+          digest: sha256:811c1b8c383f344b60e9a264bcc4b087496de9b4a56637e7fc78e3b43c587f34
+        envFrom:
+          - secretRef:
+              name: anki-newt-external
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 192Mi
+service:
+  anki:
+    controller: anki
+    ports:
+      http:
+        port: 8080
+
+persistence:
+  data:
+    type: persistentVolumeClaim
+    annotations:
+      volumeType: local
+    storageClass: local-path
+    accessMode: ReadWriteOnce
+    size: 5Gi
+    advancedMounts:
+      anki:
+        app:
+          - path: /data
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      anki:
+        app:
+          - path: /tmp
+  newt-tmp:
+    type: emptyDir
+    advancedMounts:
+      anki:
+        newt:
+          - path: /tmp
+rawResources:
+  defaultDenyNetworkPolicy:
+    enabled: true
+    suffix: defaultdenynetworkpolicy
+    manifest:
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      metadata:
+        name: default-deny
+        namespace: anki
+      spec:
+        description: >-
+          Default deny with cluster DNS, same-namespace access, and explicit
+          internal-range denies. The LAN gateway chart adds its own ingress policy.
+        endpointSelector: {}
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: anki
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: kube-system
+                  k8s:k8s-app: kube-dns
+            toPorts:
+              - ports:
+                  - port: "53"
+                    protocol: UDP
+                  - port: "53"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: anki
+        egressDeny:
+          - toCIDR:
+              - 192.168.1.0/24
+              - 10.96.0.0/12
+              - 10.245.0.0/16
+  newtEgressPolicy:
+    enabled: true
+    suffix: newtegress
+    manifest:
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      metadata:
+        name: newt-egress
+        namespace: anki
+      spec:
+        description: Newt tunnel egress to the Pangolin VPS.
+        endpointSelector:
+          matchLabels:
+            k8s:app.kubernetes.io/name: anki
+        egress:
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "21820"
+                    protocol: UDP
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "51820"
+                    protocol: UDP

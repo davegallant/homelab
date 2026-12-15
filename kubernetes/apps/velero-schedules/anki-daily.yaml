@@ -1,0 +1,21 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: anki-daily
+  namespace: velero
+  labels:
+    app.kubernetes.io/instance: anki
+    app.kubernetes.io/name: anki
+spec:
+  paused: false
+  schedule: 15 5 * * *
+  skipImmediately: false
+  template:
+    defaultVolumesToFsBackup: false
+    excludedResources:
+    - secrets
+    includedNamespaces:
+    - anki
+    snapshotVolumes: false
+    storageLocation: default
+    ttl: 336h

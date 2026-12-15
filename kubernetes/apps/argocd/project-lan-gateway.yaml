@@ -13,6 +13,8 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: lan-gateway
     - server: https://kubernetes.default.svc
+      namespace: anki
+    - server: https://kubernetes.default.svc
       namespace: audiobookshelf
     - server: https://kubernetes.default.svc
       namespace: bentopdf

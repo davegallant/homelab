@@ -41,6 +41,10 @@ tailscaleHostname: lan-gateway
 # Headscale address of the lan-gateway node; AdGuard answers it to 100.x clients.
 tailnetIP: 100.100.0.3
 apps:
+  - name: anki
+    port: 8080
+    selectorLabels:
+      app.kubernetes.io/name: anki
   - name: audiobookshelf
     port: 80
     selectorLabels:
