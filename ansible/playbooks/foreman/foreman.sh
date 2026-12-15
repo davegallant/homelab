@@ -35,6 +35,8 @@ MIRROR="$STATE_DIR/repo.git"
 WORK_ROOT="$STATE_DIR/work"
 AGENT_HOME="$(getent passwd "$AGENT_USER" | cut -d: -f6)"
 AUTOMERGE_AUTHORS="${FOREMAN_AUTOMERGE_AUTHORS:-}"
+# Renovate update types (comma-separated) that may auto-merge.
+AUTOMERGE_UPDATE_TYPES="${FOREMAN_AUTOMERGE_UPDATE_TYPES:-}"
 SYNC_TIMEOUT="${FOREMAN_SYNC_TIMEOUT:-600}"
 # Updates Foreman reviews but never merges, even on Dave's /foreman merge:
 # path prefixes (comma-separated), and an extended regex matched against the
@@ -227,6 +229,21 @@ run_agent() {
       "$FOREMAN_ADAPTER" <"$PROMPT"
 }
 
+# Whether text $1 contains a credential value from the agent's env file.
+# Reviews are posted publicly, so one that echoes a credential (say, steered
+# by text in upstream release notes) is never sent anywhere.
+leaks_agent_secret() {
+  local TEXT="$1" LINE VALUE ENV_FILE="$AGENT_HOME/.config/foreman/agent.env"
+  [[ -r "$ENV_FILE" ]] || return 1
+  while IFS= read -r LINE; do
+    VALUE="${LINE#*=}"
+    # Short values are settings (the model name), not secrets.
+    ((${#VALUE} >= 20)) || continue
+    [[ "$TEXT" == *"$VALUE"* ]] && return 0
+  done <"$ENV_FILE"
+  return 1
+}
+
 # Call the Argo CD API: argo <path> [curl args...]. The token is read from a
 # file descriptor, so it stays out of argv.
 argo() {
@@ -265,6 +282,21 @@ plan_automerge() {
     PLAN_REASON="the review rated it $RISK risk"
     return 1
   fi
+  # The rating comes from an agent that reads untrusted release notes, so a
+  # fixed limit sits under it: the PR's update-type labels (added by
+  # renovate.json) must all be allowed types.
+  local TYPE TYPES
+  TYPES="$(jq -r '[.labels[].name | select(startswith("update:")) | ltrimstr("update:")] | join(" ")' "$PR_JSON")"
+  if [[ -z "$TYPES" ]]; then
+    PLAN_REASON="it has no update-type label"
+    return 1
+  fi
+  for TYPE in $TYPES; do
+    if [[ ",$AUTOMERGE_UPDATE_TYPES," != *",$TYPE,"* ]]; then
+      PLAN_REASON="$TYPE updates are not auto-merged"
+      return 1
+    fi
+  done
   plan_deploy "$REPO_DIR" "$PR_JSON" "$SHA"
 }
 
@@ -498,6 +530,12 @@ review_one() {
       "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter returned no review. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     return 0
   fi
+  if leaks_agent_secret "$OUTPUT"; then
+    record_error "The review of PR #$PR contains an agent credential; not posted"
+    notify_failure_once "$PR-$SHA-leak" "Foreman: review of PR #$PR leaked a credential" \
+      "[PR #$PR]($(pr_url "$PR")): The review contained a value from the agent's credentials, so Foreman did not post it. The PR may carry a prompt injection; rotate the agent token and inspect the PR." "$(pr_url "$PR")"
+    return 0
+  fi
 
   BODY="$DIR/comment.md"
   {
@@ -723,6 +761,12 @@ digest() {
     record_error "The $AGENT_NAME adapter failed to write the morning report"
     notify "Foreman: morning report failed" \
       "The $AGENT_NAME adapter failed, timed out, or wrote nothing. Check \`journalctl -u foreman-digest\`." 5
+    return 1
+  fi
+  if leaks_agent_secret "$OUTPUT"; then
+    record_error "The morning report contains an agent credential; not sent"
+    notify "Foreman: morning report withheld" \
+      "The report contained a value from the agent's credentials, so Foreman did not send it. Rotate the agent token and check \`journalctl -u foreman-digest\`." 8
     return 1
   fi
   notify "Foreman morning report · $TODAY" "$OUTPUT" 4
