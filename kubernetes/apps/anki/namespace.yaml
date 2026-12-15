@@ -1,0 +1,16 @@
+---
+# Namespace for anki, applied once by hand and deliberately NOT managed by
+# Argo CD: the homelab AppProject allows namespace-scoped resources only, so
+# namespaces stay an Ansible / kubectl concern. The data PVC is chart-managed
+# (local-path, dynamically provisioned) in values.production.yaml.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: anki
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.37
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.37
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.37
