@@ -239,6 +239,10 @@ endpoints:
     url: "https://tubehaus.{{ headscale_magic_dns_domain }}/api/p/health"
     <<: *defaults
 
+  - name: anki
+    url: "{{ anki_url }}/health"
+    <<: *defaults
+
   - name: grafana
     url: "{{ grafana_url }}"
     <<: *defaults

@@ -104,6 +104,7 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 
 | Service | Description |
 |---|---|
+| [Anki sync server](https://docs.ankiweb.net/sync-server.html) | Flashcard sync |
 | [Kiwix](https://kiwix.org) | Offline access to Wikipedia, Stack Overflow, and more |
 | [Maloja](https://github.com/krateng/maloja) | Self-hosted scrobbling server (Last.fm alternative) |
 | [LubeLogger](https://lubelogger.com) | Vehicle maintenance tracker |

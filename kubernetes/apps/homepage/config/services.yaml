@@ -57,6 +57,10 @@
         icon: mdi-youtube
         href: "{% raw %}{{HOMEPAGE_VAR_TUBEHAUS_URL}}{% endraw %}"
         description: YouTube
+    - Anki:
+        icon: anki.png
+        href: "{% raw %}{{HOMEPAGE_VAR_ANKI_URL}}{% endraw %}"
+        description: Flashcard sync
     - Romm:
         icon: romm
         href: "{% raw %}{{HOMEPAGE_VAR_ROMM_URL}}{% endraw %}"
