@@ -20,7 +20,8 @@ It has three jobs:
   the head commit it last reviewed. If the PR changed after that review,
   Foreman says so on the PR and you comment the command again once it has
   re-reviewed. `/foreman review` reviews the current head again. A
-  requested review only posts the review and notifies Dave: auto-merge
+  requested review only posts the review and replies on the PR, with no
+  Gotify notification: auto-merge
   happens only on the first review of each commit, so asking for another
   review never merges. `/foreman-merge` and `/foreman-review` work too.
   Foreman replies to every command on the PR.
