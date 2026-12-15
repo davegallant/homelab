@@ -1,9 +1,9 @@
 ---
 # Anki sync server — Argo CD production values (bjw-s app-template).
 # Anki's official sync server (https://docs.ankiweb.net/sync-server.html),
-# built from upstream source by `just publish-anki-sync-server`. Renovate does
-# not track the image: rebuild and bump tag + digest by hand, keeping the
-# server at or above the clients' Anki version.
+# built from upstream source by `just publish-anki-sync-server`. Renovate
+# ignores this self-built image (rebuild and bump tag + digest by hand, keeping
+# the server at or above the clients' Anki version) and tracks the Newt sidecar.
 #
 # Public via Pangolin through the Newt sidecar (https://anki.davegallant.ca/),
 # and on the LAN through the LAN gateway. Pangolin authentication stays off:
@@ -44,7 +44,8 @@ controllers:
           SYNC_HOST: 0.0.0.0
           SYNC_PORT: "8080"
           PASSWORDS_HASHED: "1"
-          MAX_SYNC_PAYLOAD_MEGS: "500"
+          # The server decompresses a whole upload in memory, so the memory limit must stay well above this cap.
+          MAX_SYNC_PAYLOAD_MEGS: "200"
           HOME: /tmp
         envFrom:
           - secretRef:
@@ -89,7 +90,7 @@ controllers:
             memory: 32Mi
           limits:
             cpu: 1000m
-            memory: 512Mi
+            memory: 768Mi
       newt:
         securityContext:
           runAsNonRoot: true
