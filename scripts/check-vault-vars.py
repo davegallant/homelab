@@ -2,7 +2,8 @@
 """Check Ansible Vault variable names against the Vault's own inventory.
 
 secrets.yaml holds a `secret_inventory` list describing every other Vault
-variable: what it grants, how to rotate it, when it was rotated. Fails when a
+variable: what it grants and how to rotate it (`just secret-ages` reports when
+each was last rotated, from Git history). Fails when a
 variable is missing from the inventory, when the inventory lists one the Vault
 no longer has, or when no tracked file outside Markdown references a variable,
 unless its entry sets used_outside_repo (the repo cannot see values used by
@@ -10,7 +11,6 @@ systems configured by hand). Decrypts with ANSIBLE_VAULT_PASSWORD_FILE; prints
 only variable names, never values.
 """
 
-import datetime
 import os
 import pathlib
 import re
@@ -33,7 +33,11 @@ def decrypt(path):
     )
     if result.returncode != 0:
         sys.exit(f"check-vault-vars: cannot decrypt {path}:\n{result.stderr}")
-    data = yaml.safe_load(result.stdout)
+    try:
+        data = yaml.safe_load(result.stdout)
+    except yaml.YAMLError as error:
+        # Never print the error itself: its context quotes plaintext lines.
+        sys.exit(f"check-vault-vars: {path} is not plain YAML ({type(error).__name__})")
     if not isinstance(data, dict):
         sys.exit(f"check-vault-vars: {path} is not a YAML mapping")
     return data
@@ -74,9 +78,6 @@ def check(vault, inventory, tokens):
         for field in ("grants", "rotate"):
             if not isinstance(item.get(field), str) or not item[field].strip():
                 problems.append(f"inventory entry {index}: {field} must be a non-empty string")
-        rotated = item.get("rotated")
-        if not (isinstance(rotated, datetime.date) or rotated == "unknown"):
-            problems.append(f"inventory entry {index}: rotated must be a date (YYYY-MM-DD) or unknown")
         external = "used_outside_repo" in item
         if external and not (isinstance(item["used_outside_repo"], str) and item["used_outside_repo"].strip()):
             problems.append(f"inventory entry {index}: used_outside_repo must say where the value is used")

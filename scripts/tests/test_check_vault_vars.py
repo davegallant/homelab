@@ -1,4 +1,3 @@
-import datetime
 import importlib.util
 import pathlib
 import unittest
@@ -15,8 +14,8 @@ def load_checker():
     return module
 
 
-def entry(*names, rotated="unknown"):
-    return {"vars": list(names), "grants": "g", "rotate": "r", "rotated": rotated}
+def entry(*names):
+    return {"vars": list(names), "grants": "g", "rotate": "r"}
 
 
 class CheckTests(unittest.TestCase):
@@ -28,7 +27,7 @@ class CheckTests(unittest.TestCase):
 
     def test_listed_and_referenced_vars_pass(self):
         self.assertEqual(
-            self.check(["a_token", "b_key"], [entry("a_token"), entry("b_key", rotated=datetime.date(2026, 1, 2))], ["a_token", "b_key"]),
+            self.check(["a_token", "b_key"], [entry("a_token"), entry("b_key")], ["a_token", "b_key"]),
             [],
         )
 
@@ -71,16 +70,10 @@ class CheckTests(unittest.TestCase):
     def test_entry_fields_are_validated(self):
         problems = self.check(
             ["a_token"],
-            [{"vars": ["a_token"], "grants": "", "rotate": "r", "rotated": "last year"}],
+            [{"vars": ["a_token"], "grants": "", "rotate": "r"}],
             ["a_token"],
         )
-        self.assertEqual(
-            problems,
-            [
-                "inventory entry 1: grants must be a non-empty string",
-                "inventory entry 1: rotated must be a date (YYYY-MM-DD) or unknown",
-            ],
-        )
+        self.assertEqual(problems, ["inventory entry 1: grants must be a non-empty string"])
 
     def test_missing_inventory_fails(self):
         self.assertEqual(

@@ -195,7 +195,8 @@ image IDs after each deployment before calling the update live.
 
 - `group_vars/all/secrets.yaml` -- ansible-vault encrypted; edit with `just edit-secrets`
 - `secret_inventory` (inside `secrets.yaml`) -- what each Vault variable
-  grants, how to rotate it, when it was rotated. `just lint` fails on unlisted,
+  grants and how to rotate it; `just secret-ages` reports when each value last
+  changed, from Git history. `just lint` fails on unlisted,
   stale, or unreferenced Vault variables, and runs gitleaks over all history
 - `group_vars/all/vars.yaml` -- plaintext, non-secret values shared by every host
 - `alloy_docker_discovery` -- set `false` in a play's `vars:` for hosts without
