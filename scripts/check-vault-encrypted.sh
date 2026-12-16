@@ -11,5 +11,5 @@ while IFS= read -r FILE; do
     echo "$FILE is not Vault-encrypted; run ansible-vault encrypt before committing" >&2
     FAILED=1
   fi
-done < <(git ls-files 'ansible/**/secrets*.yaml' 'ansible/**/secrets*.yml')
+done < <(git ls-files 'ansible/secrets*.yaml' 'ansible/secrets*.yml' 'ansible/**/secrets*.yaml' 'ansible/**/secrets*.yml')
 exit "$FAILED"
