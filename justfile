@@ -7,9 +7,16 @@ lint:
     just test
     python3 scripts/check-pod-security.py --self-test
     just check
+    scripts/check-secret-leaks.sh
     # ansible-lint reads the Vault password once per playbook: unlock Bitwarden once.
-    cd ansible && if [ -n "${ANSIBLE_VAULT_PASSWORD_FILE:-}" ]; then ansible-lint; else ANSIBLE_VAULT_PASSWORD_FILE="$PWD/vault-password.sh" ./vault-password.sh --run ansible-lint; fi
+    cd ansible && if [ -n "${ANSIBLE_VAULT_PASSWORD_FILE:-}" ]; then just _lint-vault; else ANSIBLE_VAULT_PASSWORD_FILE="$PWD/vault-password.sh" ./vault-password.sh --run just _lint-vault; fi
     just lint-renovate
+
+# Lint checks that decrypt the Vault (run by lint inside one Bitwarden unlock)
+[private]
+_lint-vault:
+    cd ansible && ansible-lint
+    python3 scripts/check-vault-vars.py
 
 # Lint checks that need no Vault; Foreman runs these on a PR before merging it
 check:

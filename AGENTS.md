@@ -179,7 +179,8 @@ image IDs after each deployment before calling the update live.
 2. Create `ansible/playbooks/<service>/main.yml` following the canonical structure above
 3. Create `ansible/playbooks/<service>/docker-compose.yml` following compose conventions
 4. Add an import line in `ansible/playbooks/main.yml`
-5. If using secrets, reference via `{{ variable }}` and define in `group_vars/all/secrets.yaml`.
+5. If using secrets, reference via `{{ variable }}`, define in `group_vars/all/secrets.yaml`,
+   and describe them in its `secret_inventory` list.
    Non-secret shared values go in `group_vars/all/vars.yaml` (unencrypted)
 6. Run `just lint` from the repo root before opening a PR
 7. If the service runs a Newt sidecar (public through Pangolin), add it to
@@ -193,6 +194,9 @@ image IDs after each deployment before calling the update live.
 ## Shared Variables
 
 - `group_vars/all/secrets.yaml` -- ansible-vault encrypted; edit with `just edit-secrets`
+- `secret_inventory` (inside `secrets.yaml`) -- what each Vault variable
+  grants, how to rotate it, when it was rotated. `just lint` fails on unlisted,
+  stale, or unreferenced Vault variables, and runs gitleaks over all history
 - `group_vars/all/vars.yaml` -- plaintext, non-secret values shared by every host
 - `alloy_docker_discovery` -- set `false` in a play's `vars:` for hosts without
   Docker, so `tasks/config.alloy.j2` renders a journal-only Alloy config

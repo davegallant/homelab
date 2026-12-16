@@ -1,0 +1,11 @@
+# gitleaks configuration for `just lint`. Keeps the default rules and allows
+# only known false positives; .gitleaksignore lists single findings.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Bitwarden Secrets Manager lookups name item IDs, not secrets"
+regexTarget = "line"
+regexes = [
+  '''bitwarden\.secrets\.lookup''',
+]

@@ -27,6 +27,7 @@
             packages = with pkgs; [
               ansible
               ansible-lint
+              gitleaks
               kubernetes-helm
               kubectl
               kor
