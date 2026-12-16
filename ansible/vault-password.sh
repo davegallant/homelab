@@ -3,13 +3,19 @@
 # item "homelab ansible vault" (override with HOMELAB_VAULT_BW_ITEM).
 #
 #   vault-password.sh              print the password (Ansible runs this)
-#   vault-password.sh --run CMD    unlock once, run CMD, lock again; for
-#                                  commands that read the password many times
+#   vault-password.sh --run CMD    fetch the password once, lock Bitwarden,
+#                                  then run CMD with it in the environment;
+#                                  for commands that read it many times
 #
-# With $BW_SESSION set, an existing unlocked session is used. Otherwise the
-# master password is asked for on the terminal and Bitwarden is locked again
-# afterwards, so no unlocked session outlives the command. Without a terminal
-# (an agent, cron) it fails instead of reading anything.
+# --run matters for ansible-lint, which syntax-checks every playbook in its own
+# process: one Bitwarden request per playbook trips Vaultwarden's login rate
+# limit, and the 429s count toward the edge fail2ban jail. CMD gets only
+# HOMELAB_VAULT_PASSWORD, never a BW_SESSION that unlocks the whole vault.
+#
+# With $BW_SESSION set, that existing session is used and left unlocked.
+# Otherwise the master password is asked for on the terminal and Bitwarden is
+# locked again at once. Without a terminal (an agent, cron) it fails instead
+# of reading anything.
 set -euo pipefail
 
 ITEM="${HOMELAB_VAULT_BW_ITEM:-homelab ansible vault}"
@@ -25,20 +31,31 @@ unlock() {
   BW_PASSWORD="$BW_PASSWORD" bw unlock --raw --passwordenv BW_PASSWORD
 }
 
-if [[ "${1:-}" == --run ]]; then
-  shift
-  if [[ -z "${BW_SESSION:-}" ]]; then
-    BW_SESSION="$(unlock)"
-    export BW_SESSION
-    trap 'bw lock >/dev/null 2>&1 || true' EXIT
+fetch() {
+  if [[ -n "${BW_SESSION:-}" ]]; then
+    bw get password "$ITEM"
+    return
   fi
-  "$@"
+  local SESSION
+  SESSION="$(unlock)"
+  trap 'bw lock >/dev/null 2>&1 || true' EXIT
+  bw get password "$ITEM" --session "$SESSION"
+  bw lock >/dev/null 2>&1 || true
+  trap - EXIT
+}
+
+if [[ -n "${HOMELAB_VAULT_PASSWORD:-}" && "${1:-}" != --run ]]; then
+  printf '%s\n' "$HOMELAB_VAULT_PASSWORD"
   exit
 fi
 
-if [[ -n "${BW_SESSION:-}" ]]; then
-  exec bw get password "$ITEM"
+if [[ "${1:-}" == --run ]]; then
+  shift
+  if [[ -z "${HOMELAB_VAULT_PASSWORD:-}" ]]; then
+    HOMELAB_VAULT_PASSWORD="$(fetch)"
+    export HOMELAB_VAULT_PASSWORD
+  fi
+  exec env -u BW_SESSION "$@"
 fi
-SESSION="$(unlock)"
-trap 'bw lock >/dev/null 2>&1 || true' EXIT
-bw get password "$ITEM" --session "$SESSION"
+
+fetch
