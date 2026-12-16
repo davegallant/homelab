@@ -1,11 +1,15 @@
 # LAN gateway
 
-A Caddy Deployment on `192.168.1.186:443` that lets home-LAN clients reach
-apps already public through Pangolin without the VPS round trip, plus a
+A Caddy Deployment on `192.168.1.186:443` that lets home-LAN and Wi-Fi clients
+reach apps already public through Pangolin without the VPS round trip, plus a
 few private apps that have no Pangolin resource (see
 [Private apps](#private-apps)). AdGuard
 answers `<app>.davegallant.ca` with `192.168.1.186` only for clients in
-`192.168.1.0/24`; tailnet clients query AdGuard from `100.x` and keep the
+`clientCidrs` (the LAN `192.168.1.0/24` and the Wi-Fi VLAN `192.168.20.0/24`,
+routed by OPNsense without NAT; opnsense-iac rule `wifi_pass_lan_gateway`
+allows it to 443). The Nokia Beacon may proxy Wi-Fi DNS, so AdGuard can see
+`192.168.20.17` instead of each client; it is inside the Wi-Fi range either
+way. Tailnet clients query AdGuard from `100.x` and keep the
 public answer, because no subnet route reaches the LAN from away.
 
 Tailnet clients query AdGuard from `100.x` wherever they are, so they get the
@@ -19,7 +23,7 @@ Two client groups deliberately keep the public Pangolin answer:
 
 - Talos nodes. Cluster DNS reaches AdGuard from the node IPs, and in-cluster
   clients (Forgejo runner, arca image pulls) cannot use this gateway, so
-  `lanDnsClients` is `lanCidr` minus the node addresses; `just lint` checks it
+  `lanDnsClients` is `clientCidrs` minus the node addresses; `just lint` checks it
   against `kubernetes/cluster/vars.yaml`.
 - Tagged tailnet nodes (Gatus, LXC hosts, `tag:external`). Gatus monitors the
   Pangolin path on purpose, and tagged ACLs do not allow the lan-gateway node.
@@ -31,7 +35,7 @@ Two client groups deliberately keep the public Pangolin answer:
 It is separate from the tailnet gateway on purpose. Both Cilium Gateways would
 share the `reserved:ingress` identity, so admitting the LAN to one would admit
 it to the tailnet-only apps on `192.168.1.185`. This pod has its own identity
-and accepts only `192.168.1.0/24` on TCP 8443.
+and accepts only `clientCidrs` on TCP 8443.
 
 ## How it works
 
@@ -41,7 +45,7 @@ hostnames over the LAN and the tailnet without going through the VPS.
 ```mermaid
 flowchart LR
     subgraph home["Home LAN 192.168.1.0/24"]
-        lanc["LAN client"]
+        lanc["LAN or Wi-Fi client<br/>192.168.20.0/24 routed"]
         adg["AdGuard primary<br/>192.168.1.77"]
     end
     subgraph ts["Tailnet 100.64.0.0/10"]
@@ -70,7 +74,7 @@ flowchart LR
   clients in `lanDnsClients`, and with `tailnetIP` (`100.100.0.3`) for
   tailnet clients. Both come from `chart/values.yaml` through the managed
   AdGuard rule block.
-- **Caddy.** The gateway admits only the LAN CIDR, the tailnet pod, and
+- **Caddy.** The gateway admits only `clientCidrs`, the tailnet pod, and
   `host`/`remote-node` identities on 8443 (`chart/templates/ciliumpolicy.yaml`).
   Each app gets its own CiliumNetworkPolicy allowing Caddy to reach it.
 - **Talos nodes.** Nodes are excluded from `lanDnsClients`, so cluster DNS

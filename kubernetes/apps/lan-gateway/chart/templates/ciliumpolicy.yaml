@@ -1,5 +1,5 @@
 ---
-# The Caddy pod accepts HTTPS only from the LAN and the tailnet pod, and may
+# The Caddy pod accepts HTTPS only from the LAN, the Wi-Fi VLAN and the tailnet pod, and may
 # reach only cluster DNS and the listed backends.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -12,7 +12,9 @@ spec:
       app.kubernetes.io/name: lan-gateway
   ingress:
     - fromCIDR:
-        - {{ .Values.lanCidr }}
+{{- range .Values.clientCidrs }}
+        - {{ . }}
+{{- end }}
       toPorts:
         - ports:
             - port: "8443"

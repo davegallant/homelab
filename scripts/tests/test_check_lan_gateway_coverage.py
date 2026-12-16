@@ -9,7 +9,9 @@ import check_lan_gateway_coverage as coverage  # noqa: E402
 
 
 VALUES = """
-lanCidr: 192.168.1.0/24
+clientCidrs:
+  - 192.168.1.0/24
+  - 192.168.20.0/24
 lanDnsClients:
   - 192.168.1.0/25
   - 192.168.1.128/26
@@ -19,6 +21,7 @@ lanDnsClients:
   - 192.168.1.212/30
   - 192.168.1.216/29
   - 192.168.1.224/27
+  - 192.168.20.0/24
 apps:
   - name: alpha
     port: 80
@@ -81,6 +84,16 @@ class LanGatewayCoverageTest(unittest.TestCase):
         self.write("kubernetes/cluster/vars.yaml",
                    "talos_nodes:\n  - {name: n1, address: 192.168.1.210}\n  - {name: n2, address: 192.168.1.5}\n")
         self.assertTrue(any("lanDnsClients must be" in e for e in coverage.check(self.root)))
+
+    def test_client_cidr_missing_from_dns_clients_fails(self):
+        self.write("kubernetes/apps/lan-gateway/chart/values.yaml",
+                   VALUES.replace("  - 192.168.20.0/24\napps:", "apps:"))
+        self.assertTrue(any("lanDnsClients must be" in e for e in coverage.check(self.root)))
+
+    def test_missing_client_cidrs_fails(self):
+        self.write("kubernetes/apps/lan-gateway/chart/values.yaml",
+                   VALUES.replace("clientCidrs:\n  - 192.168.1.0/24\n  - 192.168.20.0/24\n", ""))
+        self.assertTrue(any("clientCidrs must list" in e for e in coverage.check(self.root)))
 
     def add_private(self, reason="TV without Tailscale."):
         self.write("kubernetes/apps/lan-gateway/chart/values.yaml", VALUES + f"""

@@ -7,8 +7,8 @@ lan-gateway values as an `apps` entry or an `excluded` entry with a reason;
 every entry must have a Newt workload behind it (the LAN must never see more
 than Pangolin publishes), except `privateApps`, which need a reason and must
 have no Newt workload; every app namespace must be a destination of the
-homelab-lan-gateway AppProject; and `lanDnsClients` must equal `lanCidr` minus
-the Talos node addresses, so cluster DNS keeps the public answer.
+homelab-lan-gateway AppProject; and `lanDnsClients` must equal `clientCidrs`
+minus the Talos node addresses, so cluster DNS keeps the public answer.
 
 `--pangolin` additionally reads live Pangolin resources over `ssh vps` and
 fails on any hostname the values file does not cover, including a
@@ -55,8 +55,8 @@ def find_newt_apps(root: Path) -> dict[str, list[str]]:
     return found
 
 
-def expected_dns_clients(lan_cidr: str, node_addresses: list[str]) -> list[str]:
-    networks = [ipaddress.ip_network(lan_cidr)]
+def expected_dns_clients(client_cidrs: list[str], node_addresses: list[str]) -> list[str]:
+    networks = [ipaddress.ip_network(c) for c in client_cidrs]
     for address in node_addresses:
         excluded = ipaddress.ip_network(f"{address}/32")
         networks = [
@@ -120,11 +120,14 @@ def check(root: Path) -> list[str]:
     cluster_vars = root / CLUSTER_VARS
     if cluster_vars.is_file():
         nodes = (yaml.safe_load(cluster_vars.read_text()) or {}).get("talos_nodes") or []
-        expected = expected_dns_clients(values.get("lanCidr", ""), [n["address"] for n in nodes])
+        client_cidrs = values.get("clientCidrs") or []
+        if not client_cidrs:
+            errors.append(f"{VALUES}: clientCidrs must list the client networks")
+        expected = expected_dns_clients(client_cidrs, [n["address"] for n in nodes])
         actual = [str(ipaddress.ip_network(c)) for c in values.get("lanDnsClients") or []]
         if sorted(actual) != expected:
             errors.append(
-                f"{VALUES}: lanDnsClients must be lanCidr minus the Talos node addresses: "
+                f"{VALUES}: lanDnsClients must be clientCidrs minus the Talos node addresses: "
                 + ", ".join(expected)
             )
     else:
