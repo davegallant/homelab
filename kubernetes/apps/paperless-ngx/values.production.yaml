@@ -15,7 +15,7 @@
 #
 # Secrets stay outside Git and outside Argo's ownership:
 #   paperless-newt-external  (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
-#                            — playbooks/talos-cluster/paperless-secret.yml
+#                            — playbooks/talos-cluster/app-secrets.yml
 #   paperless-external       (PAPERLESS_SECRET_KEY,
 #                             PAPERLESS_ADMIN_USER,
 #                             PAPERLESS_ADMIN_PASSWORD, PAPERLESS_URL)

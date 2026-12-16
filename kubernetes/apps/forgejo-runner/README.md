@@ -15,7 +15,7 @@
   `push`/schedule/manual triggers and do not use pull-request triggers.
 - The `.runner` registration file is stored in Ansible Vault as
   `forgejo_runner_config` and provisioned by
-  `ansible/playbooks/talos-cluster/forgejo-runner-secret.yml`. Keep a completed
+  `ansible/playbooks/talos-cluster/app-secrets.yml`. Keep a completed
   Forgejo Velero backup with Secrets included before changing registration.
 - The runner and privileged DinD are intentionally in this Kubernetes cluster
   and share a worker with production workloads. Treat privileged DinD as a

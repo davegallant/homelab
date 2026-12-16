@@ -36,7 +36,7 @@ reverse the cutover without Dave's explicit authorization.
 - `forgejo-external` and `forgejo-newt-external` are provisioned outside
   Argo CD from Vault. Keep secret values out of Git and command output.
 - The Forgejo admin credential is stored in Ansible Vault and provisioned by
-  `ansible/playbooks/talos-cluster/forgejo-admin-secret.yml` as
+  `ansible/playbooks/talos-cluster/app-secrets.yml` as
   `forgejo-admin-external`. The chart applies that value to the admin account
   on pod recreation; retrieve it through the Vault workflow when needed.
 - Host and Docker runners remain on the LXC; migrating the Forgejo server

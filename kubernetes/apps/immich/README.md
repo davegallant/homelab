@@ -19,8 +19,8 @@ library and an annotated local-path PostgreSQL PVC. The NAS export allows the
 original client and `k8s-w-2`; its mapall identity owns the library files.
 The original library path inside the server container is retained. Postgres
 is local to `k8s-w-2`, not NFS; losing that node requires database recovery.
-`immich-production-secret.yml` provisions the production database credentials
-from Ansible Vault as the `immich-production-external` Secret.
+`ansible/playbooks/talos-cluster/app-secrets.yml` provisions the production
+database credentials from Ansible Vault as the `immich-production-external` Secret.
 
 For backup scope and timing, inspect the production chart and central
 [Schedule inventory](../velero-schedules/). Verify a successful PostgreSQL dump

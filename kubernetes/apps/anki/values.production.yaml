@@ -10,7 +10,7 @@
 # Anki clients cannot pass it. Anki's own login is the only gate.
 #
 # Secrets stay outside Git and outside Argo's ownership, created by
-# playbooks/talos-cluster/anki-secret.yml from Vault:
+# playbooks/talos-cluster/app-secrets.yml from Vault:
 #   anki-sync-users     (SYNC_USER1=<user>:<pbkdf2-sha256 PHC hash>)
 #   anki-newt-external  (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
 #

@@ -13,7 +13,7 @@
 #   speedtest-tracker-external        (DB_USERNAME, DB_PASSWORD,
 #                                      APP_KEY, POSTGRES_USER,
 #                                      POSTGRES_PASSWORD)
-#                        — playbooks/talos-cluster/speedtest-secret.yml
+#                        — playbooks/talos-cluster/app-secrets.yml
 # The app and db containers both envFrom-import the one app Secret
 # (each ignores the other's keys): one Secret, no renames.
 controllers:

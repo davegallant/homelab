@@ -292,6 +292,8 @@ variables load even when the play does not reference a secret.
   (`kubernetes/apps/cert-manager/README.md`); do not reissue them by hand.
 - Render Kubernetes Secrets from Ansible Vault into protected temporary files
   through the apply playbook. Keep secret values out of Git and command output.
+- A new application Secret from Vault is one entry in `app_secrets` in
+  `ansible/playbooks/talos-cluster/app-secrets.yml`, not a new playbook.
 - Alloy's Talos DaemonSet reads pod logs through the Kubernetes API with a
   node-local pod selector. It cannot read Talos node service logs.
 - Loki's tailnet listener accepts only pushes and `/ready`; query Loki through

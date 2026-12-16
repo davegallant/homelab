@@ -7,7 +7,7 @@
 # identity when changing the sidecar configuration.
 #
 # Secrets stay outside Git and outside Argo's ownership, both created
-# by playbooks/talos-cluster/navidrome-secret.yml from Vault:
+# by playbooks/talos-cluster/app-secrets.yml from Vault:
 #   navidrome-newt-external (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
 #   navidrome-external      (ND_LASTFM_APIKEY, ND_LASTFM_SECRET)
 controllers:

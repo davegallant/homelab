@@ -14,7 +14,7 @@
 #
 # Secrets stay outside Git and outside Argo's ownership:
 #   umami-newt-external  (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
-#                        — playbooks/talos-cluster/umami-secret.yml
+#                        — playbooks/talos-cluster/app-secrets.yml
 #   umami-external       (DATABASE_URL, APP_SECRET, POSTGRES_USER,
 #                         POSTGRES_PASSWORD) — same playbook
 # DATABASE_URL is assembled by the secret playbook with host

@@ -42,17 +42,16 @@ From the repository root:
 
 ```sh
 export KUBECONFIG="$HOME/.local/share/homelab-talos/kubeconfig"
-ansible-playbook ansible/playbooks/talos-cluster/argocd.yml \
-  -i ansible/inventory --vault-password-file ansible/.vault_pass
-ansible-playbook ansible/playbooks/talos-cluster/bentopdf-secret.yml \
-  -i ansible/inventory --vault-password-file ansible/.vault_pass
+just run talos-cluster/argocd
+just run talos-cluster/app-secrets -e app_secrets_only=bentopdf
 ```
 
-Both playbooks explicitly target `admin@homelab`; override with
-`-e talos_kube_context=...` if the kubeconfig context has been renamed.
-The Secret playbook streams base64-encoded Vault data to Kubernetes through
-stdin with Ansible logging disabled. It creates `bentopdf-newt-external`
-for the workload.
+The Argo CD playbook targets `admin@homelab`; the Secret playbook uses the
+current context. Override either with `-e talos_kube_context=...`. The Secret
+playbook streams base64-encoded Vault data to Kubernetes through stdin with
+Ansible logging disabled. It creates `bentopdf-newt-external` for the
+workload; once the other applications' namespaces exist, run it without
+`app_secrets_only` to create every application Secret.
 
 Use the Gateway URL printed by the bootstrap playbook. For local diagnostic
 access, port-forward the HTTP server:

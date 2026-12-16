@@ -11,7 +11,7 @@
 #   romm-app-external      (DB_PASSWD, ROMM_AUTH_SECRET_KEY,
 #                           IGDB_CLIENT_ID, IGDB_CLIENT_SECRET)
 #   romm-db-external       (MARIADB_PASSWORD, MARIADB_ROOT_PASSWORD)
-#                          — playbooks/talos-cluster/romm-secret.yml
+#                          — playbooks/talos-cluster/app-secrets.yml
 # Keep app and database credentials in separate Secrets so the web
 # application never receives MARIADB_ROOT_PASSWORD.
 # The optional MOBYGAMES / STEAMGRIDDB keys are commented out in the

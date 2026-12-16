@@ -10,7 +10,7 @@
 # sign-in-with-a-code flow cannot pass it, and the LAN gateway bypasses it.
 #
 # The Newt Secret stays outside Git and outside Argo's ownership, created by
-# playbooks/talos-cluster/tubehaus-secret.yml from Vault:
+# playbooks/talos-cluster/app-secrets.yml from Vault:
 #   tubehaus-newt-external (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
 # The Pangolin resource targets localhost:8080 (the web container).
 #

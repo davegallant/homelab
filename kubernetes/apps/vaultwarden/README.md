@@ -156,7 +156,7 @@ kubectl -n vaultwarden create job --from=cronjob/vaultwarden-guardian guardian-m
 The pod holds no backup credentials: Velero's node agent reads the volume, and
 the Garage keys live only in the `velero` namespace. A compromised Vaultwarden
 can neither read nor delete backups. Velero excludes Secrets: recreate them
-with `just run talos-cluster/vaultwarden-secret`. backup-watchdog alerts if the
+with `just run talos-cluster/app-secrets -e app_secrets_only=vaultwarden`. backup-watchdog alerts if the
 daily backup is missing, stale, or has no non-zero PodVolumeBackup.
 
 **Restore drill** (non-destructive, into `vaultwarden-drill`):
@@ -224,7 +224,7 @@ the ban to Gotify.
 3. Create an HTTPS resource for `$DOMAIN` on that site: target HTTP
    `127.0.0.1:8080`, SSL on, **no Pangolin authentication** (Bitwarden clients
    cannot follow an SSO redirect).
-4. Run `just run talos-cluster/vaultwarden-secret`, set `newt.enabled: true` in
+4. Run `just run talos-cluster/app-secrets -e app_secrets_only=vaultwarden`, set `newt.enabled: true` in
    `values.production.yaml`, push, and sync `vaultwarden`.
 5. Run the VPS playbook (`just run vps`). It creates the Cloudflare DNS-only A
    record from `vaultwarden_domain` (`pangolin_private_dns_records`, hidden in
@@ -254,9 +254,10 @@ the ban to Gotify.
 
 1. Set `vaultwarden.admin.enabled: false` and `vaultwarden.invitationsAllowed:
    false` in `values.production.yaml`, push, and sync.
-2. Run `just run talos-cluster/vaultwarden-secret -e vaultwarden_admin_panel=false`
-   to delete the admin token Secret. Clear `vaultwarden_admin_token` and
-   `vaultwarden_admin_password` in Vault.
+2. Delete `vaultwarden_admin_token` and `vaultwarden_admin_password` from Vault
+   (`just edit-secrets`), then run
+   `just run talos-cluster/app-secrets -e app_secrets_only=vaultwarden`: with no
+   token in Vault it deletes the admin token Secret.
 3. To invite someone later, temporarily reverse both steps, then close them
    again.
 

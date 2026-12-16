@@ -7,7 +7,7 @@
 # identity when changing the sidecar configuration.
 #
 # Secrets stay outside Git and outside Argo's ownership, created by
-# playbooks/talos-cluster/audiobookshelf-secret.yml from Vault:
+# playbooks/talos-cluster/app-secrets.yml from Vault:
 #   audiobookshelf-newt-external (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
 #
 # The state PVCs use UID 1000/GID 950. The NFS library exports keep
