@@ -207,6 +207,7 @@ image IDs after each deployment before calling the update live.
   ports are intentionally public; narrower than widening
   `ufw_docker_allowed_sources`, which would open every published port on the host
 - `homelab_lan_subnet` -- the LAN range, for UFW rules
+- `homelab_wifi_subnet` -- the Wi-Fi VLAN range (routed, not NATed), for UFW rules
 
 ## Firewalling Published Container Ports
 

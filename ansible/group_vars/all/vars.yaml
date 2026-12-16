@@ -18,6 +18,9 @@ helm_version: "4.3.3"
 kubectl_version: "1.37.4"
 
 homelab_lan_subnet: 192.168.1.0/24
+# Wi-Fi VLAN 20 (opnsense-iac). Routed to the LAN without NAT; the Nokia Beacon
+# (192.168.20.17) proxies Wi-Fi clients' DNS to AdGuard from this range.
+homelab_wifi_subnet: 192.168.20.0/24
 # Headscale/Tailscale CGNAT range: every tailnet address.
 homelab_tailnet_subnet: 100.64.0.0/10
 

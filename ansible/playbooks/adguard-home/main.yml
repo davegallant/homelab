@@ -34,13 +34,13 @@
 
     # Only DNS is open. The web UI and API are served over HTTPS through tailnet
     # Caddy, which reaches AdGuard on 127.0.0.1:80.
-    - name: Allow AdGuard DNS from the LAN and tailnet
+    - name: Allow AdGuard DNS from the LAN, Wi-Fi and tailnet
       community.general.ufw:
         rule: allow
         port: "{{ item.0.port }}"
         proto: "{{ item.0.proto }}"
         from_ip: "{{ item.1 }}"
-      loop: "{{ query('nested', adguard_ports, [homelab_lan_subnet, homelab_tailnet_subnet]) }}"
+      loop: "{{ query('nested', adguard_ports, [homelab_lan_subnet, homelab_wifi_subnet, homelab_tailnet_subnet]) }}"
       vars:
         adguard_ports:
           - { port: "53", proto: tcp }
