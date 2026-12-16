@@ -43,6 +43,7 @@ spec:
               - matchName: raw.githubusercontent.com
               - matchName: releases.astral.sh
               - matchName: www.gasbuddy.com
+              - matchName: api.mullvad.net
               - matchName: opnsense.davegallant.ca
               - matchPattern: "*.*.forgejo-runner.svc.cluster.local"
               - matchPattern: "*.*.*.forgejo-runner.svc.cluster.local"
@@ -90,6 +91,7 @@ spec:
         - matchName: raw.githubusercontent.com
         - matchName: releases.astral.sh
         - matchName: www.gasbuddy.com
+        - matchName: api.mullvad.net
       toPorts:
         - ports:
             - port: "443"
