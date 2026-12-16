@@ -24,10 +24,15 @@ then check Grafana's datasource, post-cutover samples and retained history.
 - Chart pins in `vars.yaml` still exist (helm repo index / search). If
   one is gone, take the nearest current release of the same chart and
   update the pin in the same change.
-- node-exporter's chart names its container port `metrics` — Alloy's
-  discovery keep-rule depends on that name. If the rendered DaemonSet
-  names it differently, fix the rule in the Alloy config, not the
-  chart.
+- node-exporter's kube-rbac-proxy port is named `metrics` (set by
+  `kubeRBACProxy.portName`) — Alloy's discovery keep-rule depends on
+  that name. If the rendered DaemonSet names it differently, fix the
+  rule in the Alloy config, not the chart.
+- node-exporter runs on the host network, so port 9100 is open on every
+  node address. kube-rbac-proxy answers unauthenticated LAN requests
+  with 401; only Alloy's service account may read metrics
+  (`services/node-exporter` in `alloy-argo/rbac.yaml`). Syncing
+  node-exporter and Alloy apart drops node metrics until both land.
 - Kubelet scrape TLS: Alloy verifies the kubelet serving cert against
   the cluster CA. If scrapes fail x509, the pragmatic fallback is
   `insecure_skip_verify = true` on the two kubelet tls_config blocks —

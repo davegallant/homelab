@@ -14,6 +14,24 @@ image:
 service:
   annotations:
     prometheus.io/scrape: "false"
+# node-exporter is on the host network, so its port is on every node
+# address (including the LAN). kube-rbac-proxy serves :9100 over TLS and
+# admits only callers allowed to get services/node-exporter (Alloy); the
+# exporter itself listens on 127.0.0.1:8100. The port keeps the name
+# `metrics` that Alloy's discovery keep-rule selects.
+kubeRBACProxy:
+  enabled: true
+  image:
+    tag: v0.23.1
+    sha: c280684dd23793fb2f287d1f4efc84b7800b3e01205d770b98694827bfe514cb
+  portName: metrics
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
+    limits:
+      cpu: 50m
+      memory: 64Mi
 # Metrics come from /host/proc; the host PID namespace is not needed.
 hostPID: false
 tolerations:

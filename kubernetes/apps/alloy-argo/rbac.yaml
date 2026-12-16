@@ -41,6 +41,12 @@ rules:
   - apiGroups: [""]
     resources: [services, endpoints]
     verbs: [get, list, watch]
+  # node-exporter's kube-rbac-proxy authorizes scrapes with this
+  # SubjectAccessReview (kubernetes/apps/monitoring/values-node-exporter.yaml).
+  - apiGroups: [""]
+    resources: [services/node-exporter]
+    resourceNames: [node-exporter]
+    verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

@@ -185,9 +185,18 @@ data:
       }
     }
 
+    // node-exporter sits behind kube-rbac-proxy, which serves a
+    // self-signed certificate and checks this service account's token.
     prometheus.scrape "node_exporter" {
-      targets    = discovery.relabel.node_exporter.output
-      job_name   = "node-exporter"
+      targets           = discovery.relabel.node_exporter.output
+      job_name          = "node-exporter"
+      scheme            = "https"
+      bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+
+      tls_config {
+        insecure_skip_verify = true
+      }
+
       forward_to = [prometheus.remote_write.victoriametrics.receiver]
     }
 
