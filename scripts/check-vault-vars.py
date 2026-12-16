@@ -44,8 +44,9 @@ def decrypt(path):
 
 
 def tracked_files():
+    """Tracked files plus new, not-ignored ones, so lint sees work before `git add`."""
     paths = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=REPO, capture_output=True, text=True, check=True
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=REPO, capture_output=True, text=True, check=True
     ).stdout.split("\0")
     for path in filter(None, paths):
         try:
