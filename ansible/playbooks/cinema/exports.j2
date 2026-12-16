@@ -1,1 +1,2 @@
-/mnt/pool 192.168.1.0/24(rw,sync,no_subtree_check,root_squash,fsid=1)
+/mnt/pool {% for client in cinema_nfs_clients %}{{ client }}(rw,sync,no_subtree_check,root_squash,fsid=1){{ " " if not loop.last }}{% endfor %}
+

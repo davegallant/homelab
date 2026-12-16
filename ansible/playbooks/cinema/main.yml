@@ -1,9 +1,15 @@
 ---
 - name: Install cinema
   hosts: cinema
+  vars_files:
+    - ../../../kubernetes/cluster/vars.yaml
   vars:
     # No Docker on this host: ship journal logs only.
     alloy_docker_discovery: false
+    # NFS uses AUTH_SYS, so any host that can reach the export can mount it
+    # read-write as any non-root uid. Only the Talos nodes mount the pool
+    # (the media PVs in kubernetes/apps/*/storage.yaml).
+    cinema_nfs_clients: "{{ talos_nodes | map(attribute='address') | list }}"
   tasks:
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-common-packages.yml
@@ -51,12 +57,24 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-beszel-agent.yml
 
-    - name: Allow NFS port from LAN
+    - name: Allow NFS port from NFS clients
       community.general.ufw:
         rule: allow
         port: "2049"
         proto: tcp
-        from_ip: "{{ homelab_lan_subnet }}"
+        from_ip: "{{ item }}"
+      loop: "{{ cinema_nfs_clients }}"
+
+    - name: Remove broad NFS port rules
+      community.general.ufw:
+        rule: allow
+        port: "2049"
+        proto: tcp
+        from_ip: "{{ item }}"
+        delete: true
+      loop:
+        - any
+        - "{{ homelab_lan_subnet }}"
 
     - name: Allow SMB port from LAN
       community.general.ufw:
