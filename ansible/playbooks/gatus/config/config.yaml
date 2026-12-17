@@ -243,6 +243,14 @@ endpoints:
     url: "{{ anki_url }}/health"
     <<: *defaults
 
+  - name: ed
+    url: "{{ ed_url }}/healthz"
+    <<: *defaults
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY] == ok"
+      - "[RESPONSE_TIME] < 5000"
+
   - name: grafana
     url: "{{ grafana_url }}"
     <<: *defaults

@@ -71,6 +71,7 @@
       - pangolin_verified_dns_record.json.result[0].content == pangolin_dns_record.content
       - pangolin_verified_dns_record.json.result[0].proxied == pangolin_dns_record.proxied
 
+# Runs on the VPS: the operator's network may block DNS to public resolvers.
 - name: Wait for the Pangolin DNS record to resolve publicly
   ansible.builtin.command:
     argv:
@@ -79,7 +80,6 @@
       - "@1.1.1.1"
       - "{{ pangolin_dns_record.name }}"
       - "{{ pangolin_dns_record.type }}"
-  delegate_to: localhost
   register: pangolin_public_dns_lookup
   changed_when: false
   until: pangolin_dns_record.content in pangolin_public_dns_lookup.stdout_lines

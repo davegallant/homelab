@@ -59,6 +59,9 @@ server; see [its runbook](apps/headplane/README.md).
 Arca runs as a tailnet-only web archiver with local SQLite/archive storage;
 see [its runbook](apps/arca/README.md).
 
+ed, the family learning web app, runs public through Pangolin and
+signs in against the Anki sync server; see [its runbook](apps/ed/README.md).
+
 
 RFD enrichment runs as an Argo CronWorkflow; see
 [its runbook](apps/rfd-enrich/README.md).

@@ -99,6 +99,7 @@
       "description": "Keep Kubernetes Helm image tags and digests in sync",
       "managerFilePatterns": [
         "/^kubernetes/apps/anki/values\\.production\\.yaml$/",
+        "/^kubernetes/apps/ed/values\\.production\\.yaml$/",
         "/^kubernetes/apps/audiobookshelf/values\\.production\\.yaml$/",
         "/^kubernetes/apps/beszel/values\\.production\\.yaml$/",
         "/^kubernetes/apps/changedetection/values\\.production\\.yaml$/",
@@ -222,6 +223,13 @@
       "pinDigests": false
     },
     {
+      "description": "The ed image is self-built from the anki-dashboard repo and bumped by hand",
+      "matchDepNames": [
+        "forgejo.davegallant.ca/dave/ed"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Temporarily skip digest pinning for the RFD Enricher image",
       "matchPackageNames": [
         "ghcr.io/davegallant/rfd-enricher"
@@ -256,6 +264,7 @@
       ],
       "matchFileNames": [
         "kubernetes/apps/anki/values.production.yaml",
+        "kubernetes/apps/ed/values.production.yaml",
         "kubernetes/apps/audiobookshelf/values.production.yaml",
         "kubernetes/apps/beszel/values.production.yaml",
         "kubernetes/apps/changedetection/values.production.yaml",

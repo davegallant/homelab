@@ -11,7 +11,7 @@
 #
 # Secrets stay outside Git and outside Argo's ownership, created by
 # playbooks/talos-cluster/app-secrets.yml from Vault:
-#   anki-sync-users     (SYNC_USER1=<user>:<pbkdf2-sha256 PHC hash>)
+#   anki-sync-users     (SYNC_USER<n>=<user>:<pbkdf2-sha256 PHC hash>: dave, hannah, emily)
 #   anki-newt-external  (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
 #
 # /data is a local-path claim annotated volumeType: local, so Velero can
@@ -163,13 +163,24 @@ rawResources:
         namespace: anki
       spec:
         description: >-
-          Default deny with cluster DNS, same-namespace access, and explicit
-          internal-range denies. The LAN gateway chart adds its own ingress policy.
+          Default deny with cluster DNS, same-namespace access, ed ingress on
+          8080, and explicit internal-range denies. The LAN gateway chart adds its own ingress policy.
         endpointSelector: {}
         ingress:
           - fromEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: anki
+          # ed (family learning app) signs in and syncs over the Service.
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: ed
+                  k8s:app.kubernetes.io/name: ed
+                  k8s:app.kubernetes.io/instance: ed
+                  k8s:app.kubernetes.io/controller: ed
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
         egress:
           - toEndpoints:
               - matchLabels:

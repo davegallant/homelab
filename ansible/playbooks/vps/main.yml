@@ -19,6 +19,10 @@
         type: A
         content: "{{ pangolin_vps_public_ipv4 }}"
         proxied: false
+      - name: "ed.{{ pangolin_base_domain }}"
+        type: A
+        content: "{{ pangolin_vps_public_ipv4 }}"
+        proxied: false
       - name: "mealie.{{ pangolin_base_domain }}"
         type: A
         content: "{{ pangolin_vps_public_ipv4 }}"
@@ -172,6 +176,11 @@
         that:
           - cloudflare_dns_api_token is defined
           - cloudflare_dns_api_token | length > 0
+
+    - name: Install dig for the public DNS record checks
+      ansible.builtin.apt:
+        name: bind9-dnsutils
+        state: present
 
     - name: Find the Cloudflare zone for Pangolin DNS records
       ansible.builtin.uri:
