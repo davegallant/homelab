@@ -5,10 +5,11 @@ its own Gotify app (icon: `assets/foreman-icon.png`). On GitHub it acts as its
 own GitHub App, shown as `<app>[bot]`; `setup/github-app.sh` creates the app.
 It has three jobs:
 
-- **`foreman review`** runs hourly. For each open, non-draft PR from
-  `foreman_authors`, it reviews every head commit it has not reviewed yet and
-  posts the review as a PR comment. If the PR is safe, Foreman merges it and
-  syncs its Argo CD apps (see Auto-merge). Otherwise the PR waits for Dave.
+- **`foreman review`** runs twice daily, at 09:00 and 17:00 Toronto time.
+  For each open, non-draft PR from `foreman_authors`, it reviews every head
+  commit it has not reviewed yet and posts the review as a PR comment. If the
+  PR is safe, Foreman merges it and syncs its Argo CD apps (see Auto-merge).
+  Otherwise the PR waits for Dave.
   Outside `foreman_merge_hours` (08:00–21:00 Toronto), Renovate PRs wait
   unreviewed for the first run inside them, so a bad sync never lands
   overnight.

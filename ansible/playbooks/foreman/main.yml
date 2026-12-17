@@ -18,7 +18,7 @@
       - unit: foreman
         job: review
         description: review, merge, and sync pull requests
-        schedule: hourly
+        schedule: "*-*-* 09,17:00:00 America/Toronto"
         random_delay: 5m
       - unit: foreman-digest
         job: digest
