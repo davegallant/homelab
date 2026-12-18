@@ -28,10 +28,9 @@ It has three jobs:
   Foreman replies to every command on the PR.
 - **`foreman digest`** runs daily at 07:00 Toronto time. It sends a Markdown
   report covering the last 24 hours:
-  - what changed, and which of those PRs Foreman merged and synced;
-  - what may still need deploying;
-  - drifted Argo CD apps;
-  - PRs waiting on Dave.
+  - action required: open PRs to review, drifted Argo CD apps, and
+    playbooks to run for bot-merged Ansible changes;
+  - what changed, and which of those PRs Foreman merged and synced.
 
 ## Auto-merge
 
