@@ -40,7 +40,7 @@ controllers:
       app:
         image:
           repository: forgejo.davegallant.ca/dave/ed
-          tag: 0153839
+          tag: "0153839"
           digest: sha256:edaf4fe6d5254fba2afbaaf237dc3f35a658c65cc7428356632e6add04e9709c
         env:
           # Trailing slash required.
