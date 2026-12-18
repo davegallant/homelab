@@ -3,7 +3,7 @@
 # built by a third party. Bump ANKI_VERSION and the justfile tag together.
 ARG ANKI_VERSION=26.11
 
-FROM docker.io/library/rust:1.97.1-alpine3.23@sha256:c4a364ddbf684fe038e6fa6a4f25b30c8dc85247423e0e660676ece0d17be4a2 AS builder
+FROM docker.io/library/rust:1.100.0-alpine3.23@sha256:9577a4edf61be25721f5fa4006ad463b83ea52c0a17c6e6b673c72c794aee738 AS builder
 ARG ANKI_VERSION
 RUN apk add --no-cache build-base protobuf
 RUN cargo install --locked --root /out \
