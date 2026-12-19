@@ -57,7 +57,8 @@ redis:
 resources:
   requests:
     cpu: 100m
-    memory: 512Mi
+    # Steady-state use is ~720Mi; a lower request overpacks the node.
+    memory: 768Mi
   limits:
     cpu: 1
     memory: 1Gi

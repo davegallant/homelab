@@ -189,7 +189,8 @@ controllers:
         resources:
           requests:
             cpu: 50m
-            memory: 256Mi
+            # Steady-state use is ~690Mi; a lower request overpacks k8s-w-2.
+            memory: 768Mi
           limits:
             cpu: 2000m
             memory: 2Gi

@@ -38,6 +38,14 @@ operator:
 envoy:
   xdsMode: split
   rollOutPods: true
+  # Without requests the pod is BestEffort, so Talos's OOM controller
+  # kills it first under node pressure and takes node networking with it.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
   updateStrategy:
     rollingUpdate:
       maxUnavailable: 1

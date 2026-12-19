@@ -22,6 +22,14 @@ configs:
       g, foreman, role:foreman
 dex:
   enabled: false
+applicationSet:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 256Mi
 notifications:
   enabled: true
   resources:

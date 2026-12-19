@@ -52,4 +52,10 @@ namespace:
     pod-security.kubernetes.io/warn-version: v1.37
 nodeAgent:
   disableHostPath: false
+  # A request keeps the agent out of BestEffort; no limit, because Kopia
+  # filesystem backups of large volumes need to burst.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
 snapshotsEnabled: false
