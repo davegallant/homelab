@@ -15,7 +15,7 @@ claude_code_version: "2.1.347"
 # renovate: datasource=github-releases depName=helm/helm
 helm_version: "4.3.3"
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
-kubectl_version: "1.37.4"
+kubectl_version: "1.38.0"
 
 homelab_lan_subnet: 192.168.1.0/24
 # Wi-Fi VLAN 20 (opnsense-iac). Routed to the LAN without NAT; the Nokia Beacon
