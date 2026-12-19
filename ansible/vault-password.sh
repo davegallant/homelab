@@ -14,20 +14,38 @@
 #
 # With $BW_SESSION set, that existing session is used and left unlocked.
 # Otherwise the master password is asked for on the terminal and Bitwarden is
-# locked again at once. Without a terminal (an agent, cron) it fails instead
-# of reading anything.
+# locked again at once. Without a terminal (a background agent session) it asks
+# in a desktop dialog (osascript on macOS, zenity on Linux); with neither (cron)
+# it fails instead of reading anything.
 set -euo pipefail
 
 ITEM="${HOMELAB_VAULT_BW_ITEM:-homelab ansible vault}"
 
 unlock() {
   local BW_PASSWORD
-  if ! { : >/dev/tty; } 2>/dev/null; then
-    echo "vault-password: Bitwarden is locked and there is no terminal to unlock it" >&2
+  if { : >/dev/tty; } 2>/dev/null; then
+    read -rsp "Bitwarden master password: " BW_PASSWORD </dev/tty
+    printf '\n' >/dev/tty
+  elif [[ "$(uname -s)" == Darwin ]] && command -v osascript >/dev/null; then
+    # No terminal on macOS: the built-in dialog, same contract as zenity below.
+    if ! BW_PASSWORD="$(osascript \
+      -e 'text returned of (display dialog "Bitwarden master password" with title "homelab Ansible Vault" default answer "" with hidden answer)' \
+      2>/dev/null)" || [[ -z "$BW_PASSWORD" ]]; then
+      echo "vault-password: Bitwarden unlock cancelled" >&2
+      exit 1
+    fi
+  elif [[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]] && command -v zenity >/dev/null; then
+    # No terminal (a background agent session): ask on the desktop instead.
+    # The password goes straight to bw, never to the calling process.
+    if ! BW_PASSWORD="$(zenity --password --title="Bitwarden: homelab Ansible Vault" 2>/dev/null)" \
+      || [[ -z "$BW_PASSWORD" ]]; then
+      echo "vault-password: Bitwarden unlock cancelled" >&2
+      exit 1
+    fi
+  else
+    echo "vault-password: Bitwarden is locked and there is no terminal or desktop to unlock it" >&2
     exit 1
   fi
-  read -rsp "Bitwarden master password: " BW_PASSWORD </dev/tty
-  printf '\n' >/dev/tty
   BW_PASSWORD="$BW_PASSWORD" bw unlock --raw --passwordenv BW_PASSWORD
 }
 

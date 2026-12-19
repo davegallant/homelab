@@ -37,7 +37,9 @@
               shellcheck
               uv
               yamllint
-            ];
+            ]
+            # Desktop Bitwarden prompt for ansible/vault-password.sh without a terminal.
+            ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.zenity ];
           };
         }
       );
