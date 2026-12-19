@@ -23,6 +23,9 @@ controllers:
       annotations:
         backup.velero.io/backup-volumes: postgres-production
         pre.hook.backup.velero.io/container: postgres
+        # The dump takes ~2s normally but ran ~38s under memory pressure on
+        # 2026-12-19, past Velero's 30s default, failing the backup.
+        pre.hook.backup.velero.io/timeout: 5m
         pre.hook.backup.velero.io/command: >-
           ["/bin/sh","-c","pg_dump --clean --if-exists -U $POSTGRES_USER -d
           $POSTGRES_DB > /var/lib/postgresql/data/immich-backup.sql"]
