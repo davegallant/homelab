@@ -144,7 +144,7 @@ controllers:
         image:
           repository: docker.io/library/postgres
           tag: "18.7"
-          digest: sha256:ee424c089b6914364967a22e5a14775073126c4ac9e6b4b2e377d48dfea46f4f
+          digest: sha256:d1c808ec33bc29f4c3cc461e6fb551b6c3573efa740e807b65834d349df1959d
         envFrom:
           - secretRef:
               name: speedtest-tracker-external
