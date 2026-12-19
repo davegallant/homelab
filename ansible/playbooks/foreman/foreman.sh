@@ -55,6 +55,8 @@ MERGE_HOURS="${FOREMAN_MERGE_HOURS:-}"
 ERRORS="$WORK_ROOT/errors"
 GITHUB_APP_KEY="$CREDENTIALS_DIRECTORY/github-app-key"
 GH_TOKEN_AT=-1
+# review_one exit status when the PR head moved before the review started.
+HEAD_MOVED=3
 
 # Mint a GitHub App installation token (valid one hour) from the app's key.
 mint_app_token() {
@@ -526,10 +528,20 @@ review_one() {
 
   refresh_mirror "+refs/pull/$PR/head:refs/pr/$PR"
   prepare_checkout "$DIR" "$SHA"
-  gh pr view "$PR" --repo "$FOREMAN_REPO" \
-    --json number,title,body,author,url,baseRefName,headRefName,files,labels,statusCheckRollup \
-    >"$CONTEXT_DIR/pr.json"
+  # Fetch the diff first, then confirm the head is still $SHA: GitHub serves
+  # both for the live head, so a push after listing would otherwise pair this
+  # checkout with a newer commit's diff and metadata.
   gh pr diff "$PR" --repo "$FOREMAN_REPO" >"$CONTEXT_DIR/pr.diff"
+  gh pr view "$PR" --repo "$FOREMAN_REPO" \
+    --json number,title,body,author,url,baseRefName,headRefName,headRefOid,files,labels,statusCheckRollup \
+    >"$CONTEXT_DIR/pr.json"
+  local LIVE_HEAD
+  LIVE_HEAD="$(jq -r .headRefOid "$CONTEXT_DIR/pr.json")"
+  if [[ "$LIVE_HEAD" != "$SHA" ]]; then
+    echo "PR #$PR moved from $SHA to $LIVE_HEAD; skipping this review"
+    rm -rf "$DIR"
+    return "$HEAD_MOVED"
+  fi
 
   echo "Reviewing PR #$PR at $SHA with $AGENT_NAME"
   if ! OUTPUT="$(run_agent "$DIR" "$FOREMAN_PROMPT_DIR/pr-review.md")"; then
@@ -613,7 +625,12 @@ review_all() {
     refresh_github_token
     # Each review runs in its own process so one failing PR (for example, a
     # push between listing and fetching) does not stop the others.
-    if ! "$0" --review-one "$PR" "$SHA"; then
+    local STATUS=0
+    "$0" --review-one "$PR" "$SHA" || STATUS=$?
+    if ((STATUS == HEAD_MOVED)); then
+      # A newer commit landed; the next run reviews it.
+      continue
+    elif ((STATUS != 0)); then
       record_error "Review of PR #$PR failed"
       notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
         "[PR #$PR]($(pr_url "$PR")): Foreman could not prepare or post the review. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
@@ -673,8 +690,12 @@ command_review() {
   local PR="$1" COMMENT_ID="$2" HEAD
   HEAD="$(gh pr view "$PR" --repo "$FOREMAN_REPO" --json headRefOid --jq .headRefOid)"
   echo "Re-reviewing PR #$PR at $HEAD on Dave's command"
-  if "$0" --review-one "$PR" "$HEAD" requested; then
+  local STATUS=0
+  "$0" --review-one "$PR" "$HEAD" requested || STATUS=$?
+  if ((STATUS == 0)); then
     reply_command "$PR" "$COMMENT_ID" "re-reviewed $HEAD (review above). Comment \`/foreman merge\` to merge it."
+  elif ((STATUS == HEAD_MOVED)); then
+    reply_command "$PR" "$COMMENT_ID" "a new commit was pushed while I prepared the review of $HEAD, so I skipped it. Comment \`/foreman review\` again to review the new head."
   else
     record_error "Requested review of PR #$PR failed"
     reply_command "$PR" "$COMMENT_ID" "the review of $HEAD failed. Check \`journalctl -u foreman-commands\`."
