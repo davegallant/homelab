@@ -24,6 +24,9 @@ a rule `Path /healthz → Bypass Auth`.
 - `KK_SYNC_ENDPOINT` is the `anki` Service (`anki.anki.svc.cluster.local:8080`,
   trailing slash required). The ed default-deny policy allows egress to the
   anki pods on 8080; anki's default-deny accepts ingress from ed pods on 8080.
+- Reminders POST to `https://gotify.davegallant.ca/message`. The policy allows
+  `gotify.davegallant.ca` on 443 by FQDN (cluster DNS answers with Gotify's
+  LAN address, `192.168.1.100`, excepted from the LAN deny).
 - No other egress besides DNS and the Newt tunnel to the Pangolin VPS.
 
 ## Secrets
@@ -32,7 +35,7 @@ Created from Vault by `just run talos-cluster/app-secrets -e app_secrets_only=ed
 
 | Secret | Vault variables |
 |---|---|
-| `ed-app` | `ed_secret_key` (`KK_SECRET_KEY`, a Fernet key) |
+| `ed-app` | `ed_secret_key` (`KK_SECRET_KEY`, a Fernet key), `ed_gotify_token` (`KK_GOTIFY_TOKEN`) |
 | `ed-newt-external` | `pangolin_endpoint`, `ed_newt_id`, `ed_newt_secret` |
 | `ed-registry-external` | `arca_registry_read_token` (account-wide Forgejo `read:package`) |
 
@@ -44,6 +47,17 @@ sync accounts `hannah` and `emily` are `anki_sync_user2`/`anki_sync_user3` in
 the `anki-sync-users` Secret (`SYNC_USER<n>=<user>:<pbkdf2-sha256 PHC hash>`).
 After changing that Secret, restart the sync server:
 `kubectl -n anki rollout restart deploy/anki`.
+
+## Reminders
+
+A daily Gotify notification listing waiting reviews and lessons for each
+account in `KK_REMIND_USERS` (only `dave`; it must have signed in to ed), at `KK_REMIND_AT` (`18:00`, comma-separated
+allowed) in `KK_TZ` (`America/Toronto`). Nothing is sent when nothing is waiting. Tapping it opens `KK_PUBLIC_URL`.
+Reminders stay off unless `KK_GOTIFY_URL`, `KK_GOTIFY_TOKEN` and
+`KK_REMIND_USERS` are all set; on start the pod logs
+`reminders for dave at 18:00 America/Toronto`. `ed_gotify_token` is ed's own
+Gotify application (Gotify UI → Apps → `ed`). After rotating it, rerun the
+app-secrets playbook for `ed` and restart the Deployment.
 
 ## Image
 
