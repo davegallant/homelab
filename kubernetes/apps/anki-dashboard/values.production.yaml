@@ -42,8 +42,8 @@ controllers:
       app:
         image:
           repository: ghcr.io/davegallant/anki-dashboard
-          tag: be6e2fc
-          digest: sha256:dc2db99e5e11864c61952fe670fb75b9bcf452c098c88b4ff5846bbde186745c
+          tag: f2e64ba
+          digest: sha256:dfe302785d1f90e9266618391fc25feef7a9f3ec8135e497233dca835bef560e
         env:
           # Trailing slash required.
           ANKI_DASHBOARD_SYNC_ENDPOINT: http://anki.anki.svc.cluster.local:8080/
@@ -52,7 +52,7 @@ controllers:
           ANKI_DASHBOARD_GOTIFY_URL: https://gotify.davegallant.ca
           ANKI_DASHBOARD_REMIND_USERS: dave
           ANKI_DASHBOARD_REMIND_AT: "18:00"
-          # The app defaults to UTC.
+          # Reminder times and Anki's 4 AM day rollover. The app defaults to UTC.
           ANKI_DASHBOARD_TZ: America/Toronto
           ANKI_DASHBOARD_PUBLIC_URL: https://anki.davegallant.ca/
           HOME: /tmp
