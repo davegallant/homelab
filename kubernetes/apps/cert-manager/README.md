@@ -19,6 +19,10 @@ and AdGuard answers split-horizon names.
 
 deSEC TTLs are at least 3600s, so a resolver that cached an earlier challenge
 value can hold a new challenge for up to an hour; cert-manager keeps retrying.
+`ns2.desec.org` also lags `ns1.desec.io` by about 75s (measured 2026-12-20).
+The 1.1.1.1 check can pass before ns2 has the record, and Let's Encrypt then
+fails the challenge with NXDOMAIN. The order is retried with backoff well inside
+the 30-day renewal window. Tailnet Caddy waits a fixed 3m for the same reason.
 
 The `desec-cert-manager-token` Secret comes from Vault
 `desec_cert_manager_token`: `just run talos-cluster/gitops-secrets --tags
