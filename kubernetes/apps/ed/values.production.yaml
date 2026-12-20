@@ -41,8 +41,8 @@ controllers:
       app:
         image:
           repository: forgejo.davegallant.ca/dave/ed
-          tag: "ea93fbc"
-          digest: sha256:85b7601ae133993a95b5912fa813fb10e7b1c95933e2182edf28c6780d5fa524
+          tag: "55a5906"
+          digest: sha256:fc925748645bff07d4025b99b646680732f68fba2f1a1e4ee638bb86ec5d4d8a
         env:
           # Trailing slash required.
           KK_SYNC_ENDPOINT: http://anki.anki.svc.cluster.local:8080/
