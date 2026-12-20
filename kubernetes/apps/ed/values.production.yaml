@@ -41,7 +41,7 @@ controllers:
       app:
         image:
           repository: forgejo.davegallant.ca/dave/ed
-          tag: "83ba7d5"
+          tag: "83ba7d5@sha256:f0b5023b3d007dcc685ee286962b11c8bcce88fad6caaf32dbfbe3ab3c138105"
           digest: sha256:f0b5023b3d007dcc685ee286962b11c8bcce88fad6caaf32dbfbe3ab3c138105
         env:
           # Trailing slash required.
@@ -116,7 +116,7 @@ controllers:
           - --disable-ssh
         image:
           repository: docker.io/fosrl/newt
-          tag: 1.22.2
+          tag: 1.22.2@sha256:811c1b8c383f344b60e9a264bcc4b087496de9b4a56637e7fc78e3b43c587f34
           digest: sha256:811c1b8c383f344b60e9a264bcc4b087496de9b4a56637e7fc78e3b43c587f34
         envFrom:
           - secretRef:
