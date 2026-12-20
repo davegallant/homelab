@@ -21,9 +21,8 @@
         that:
           - tailnet_caddy_domain is defined
           - tailnet_caddy_upstream is defined
-          - cloudflare_dns_api_token is defined
-          - cloudflare_dns_api_token | length > 0
-        fail_msg: "Set the tailnet_caddy_domain, tailnet_caddy_upstream, and Cloudflare token before deploying tailnet Caddy."
+          - (desec_tailnet_caddy_tokens | default({}))[inventory_hostname] | default('') | length > 0
+        fail_msg: "Set tailnet_caddy_domain, tailnet_caddy_upstream, and this host's desec_tailnet_caddy_tokens entry before deploying tailnet Caddy."
       no_log: true
 
     - name: Create tailnet Caddy directories
@@ -68,17 +67,22 @@
         mode: "0640"
       register: tailnet_caddy_compose
 
-    - name: Install Cloudflare DNS API token
+    - name: Install deSEC DNS API token
       ansible.builtin.copy:
-        content: "{{ cloudflare_dns_api_token }}"
-        dest: /etc/tailnet-caddy/cloudflare_api_token
+        content: "{{ desec_tailnet_caddy_tokens[inventory_hostname] }}"
+        dest: /etc/tailnet-caddy/desec_token
         owner: root
         group: root
         mode: "0600"
       register: tailnet_caddy_token
       no_log: true
 
-    - name: Pull Caddy with Cloudflare DNS support
+    - name: Remove the retired Cloudflare DNS API token
+      ansible.builtin.file:
+        path: /etc/tailnet-caddy/cloudflare_api_token
+        state: absent
+
+    - name: Pull Caddy with deSEC DNS support
       community.docker.docker_image:
         name: "{{ tailnet_caddy_image }}"
         source: pull

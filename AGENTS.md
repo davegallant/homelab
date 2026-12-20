@@ -166,12 +166,12 @@ port only from the hub's configured egress IP.
 For `just publish-tailnet-caddy`, read the Caddy base version from
 `docker/tailnet-caddy/Dockerfile` and keep the recipe tag's version aligned with
 it. After publishing, inspect the exact registry tag and digest; verify the
-image's `caddy version`; then update every `homelab-caddy-cloudflare` reference
-in the Ansible role and Kubernetes charts to the same `tag@sha256:digest`.
-Publishing changes the registry only. Deploy the Ansible role explicitly;
-Homepage and Kiwix require separate approved Argo CD syncs after the push.
-Confirm the running container
-image IDs after each deployment before calling the update live.
+image's `caddy version` and its `dns.providers.desec` module; then update every
+`homelab-caddy-desec` reference (the `tailnet_caddy` role and the `gotify`
+compose file) to the same `tag@sha256:digest`. Publishing changes the registry
+only; deploy the `tailnet_caddy` hosts and `gotify` explicitly. Confirm the
+running container image IDs after each deployment before calling the update
+live.
 
 ## Adding a New Service
 
@@ -189,7 +189,8 @@ image IDs after each deployment before calling the update live.
    `lan-gateway`, prove the route, then run the `adguard-home` playbook with
    `--tags adguard_lan_gateway` and the `gatus` playbook for the secondary
    resolver. Rerun both after registering a new personal tailnet device. See
-   `kubernetes/apps/lan-gateway/README.md`.
+   `kubernetes/apps/lan-gateway/README.md`. Its public A record (to the VPS)
+   goes in dave/dns `dnsconfig.js`, which owns the deSEC zone.
 
 ## Shared Variables
 

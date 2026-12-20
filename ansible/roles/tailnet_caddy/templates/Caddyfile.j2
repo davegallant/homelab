@@ -9,7 +9,9 @@
 {{ tailnet_caddy_domain }} {
   bind {{ tailnet_caddy_tailscale_ip.stdout | trim }}
   tls {
-    dns cloudflare {file./run/secrets/cloudflare_api_token}
+    dns desec {
+      token {file./run/secrets/desec_token}
+    }
     propagation_delay 30s
     propagation_timeout -1
   }
