@@ -42,8 +42,8 @@ controllers:
       app:
         image:
           repository: ghcr.io/davegallant/anki-dashboard
-          tag: 6c44889
-          digest: sha256:ae7d7e6bcecce689fbd3f5c0dc41b475b2140f0837401c1d6040b484d2dee7c1
+          tag: 2c3b27e
+          digest: sha256:51fc08c71ee224b64159c3c573e4a1ff1ac361f5ef21a8472fe63bf8cfab5879
         env:
           # Trailing slash required.
           ANKI_DASHBOARD_SYNC_ENDPOINT: http://anki.anki.svc.cluster.local:8080/
