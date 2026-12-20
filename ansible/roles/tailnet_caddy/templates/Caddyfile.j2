@@ -12,9 +12,10 @@
     dns desec {
       token {file./run/secrets/desec_token}
     }
-    # deSEC can take minutes to publish a change: wait until its authoritative
-    # servers answer before Let's Encrypt validates.
-    propagation_delay 30s
+    # ns2.desec.org served a new TXT record ~75s after ns1.desec.io (measured
+    # 2026-12-20), and Let's Encrypt queries both. Caddy's check passes on the
+    # first server, so wait past the lag before validation.
+    propagation_delay 3m
     propagation_timeout 15m
   }
 
