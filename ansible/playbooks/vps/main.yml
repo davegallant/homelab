@@ -19,6 +19,7 @@
         type: A
         content: "{{ pangolin_vps_public_ipv4 }}"
         proxied: false
+      # Old Anki Dashboard name; a Traefik redirect in dynamic_config.yml.j2.
       - name: "ed.{{ pangolin_base_domain }}"
         type: A
         content: "{{ pangolin_vps_public_ipv4 }}"

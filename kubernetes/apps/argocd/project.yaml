@@ -64,8 +64,6 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: anki
     - server: https://kubernetes.default.svc
-      namespace: ed
-    - server: https://kubernetes.default.svc
       namespace: anki-dashboard
     - server: https://kubernetes.default.svc
       namespace: speedtest-tracker

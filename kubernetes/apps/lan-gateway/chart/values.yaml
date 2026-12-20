@@ -115,9 +115,6 @@ privateApps: []
 
 # Newt workloads deliberately not on the LAN gateway. Each needs a reason.
 excluded:
-  - name: ed
-    reason: >-
-      Children's accounts; keep a single path through Pangolin.
   - name: gotify
     reason: >-
       LXC with no published port (Newt reaches it on a private Docker

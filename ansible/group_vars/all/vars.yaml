@@ -48,9 +48,6 @@ tubehaus_url: "https://tubehaus.tail.davegallant.ca"
 # else) on one hostname; public through Pangolin.
 anki_url: "https://anki.davegallant.ca"
 
-# ed family learning app; public through Pangolin. Retired: now a redirect to
-# Anki Dashboard on anki_url.
-ed_url: "https://ed.davegallant.ca"
 
 # Headscale tailnet IPv4 allocation range.
 headscale_v4_prefix: "100.100.0.0/16"

@@ -24,6 +24,12 @@ http:
     redirect-to-https:
       redirectScheme:
         scheme: https
+    # ed.davegallant.ca was Anki Dashboard's old name; keep old links working.
+    ed-to-anki:
+      redirectRegex:
+        regex: "^https?://ed\\.{{ pangolin_base_domain | replace('.', '\\\\.') }}(.*)"
+        replacement: "https://anki.{{ pangolin_base_domain }}${1}"
+        permanent: true
   routers:
     main-app-router-redirect:
       rule: "Host(`{{ pangolin_dashboard_domain }}`)"
@@ -74,6 +80,22 @@ http:
         - websecure
       middlewares:
         - headscale-cors
+      tls:
+        certResolver: letsencrypt
+    ed-redirect-http:
+      rule: "Host(`ed.{{ pangolin_base_domain }}`)"
+      service: noop@internal
+      entryPoints:
+        - web
+      middlewares:
+        - ed-to-anki
+    ed-redirect:
+      rule: "Host(`ed.{{ pangolin_base_domain }}`)"
+      service: noop@internal
+      entryPoints:
+        - websecure
+      middlewares:
+        - ed-to-anki
       tls:
         certResolver: letsencrypt
   services:

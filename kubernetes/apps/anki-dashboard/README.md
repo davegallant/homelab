@@ -27,7 +27,7 @@ collides.
 
 - **Pangolin** (by hand in the UI): the `anki.davegallant.ca` resource has
   targets on two Newt sites. On site `anki`, `127.0.0.1:8080` with paths
-  `/sync/` (prefix), `/msync/` (prefix) and `/health` (exact). On site
+  `/sync/` (prefix), `/msync/` (prefix) and `/health` (exact; a prefix would also catch the dashboard's `/healthz`). On site
   `anki-dashboard`, `127.0.0.1:8000` with no path, as the catch-all. Each Newt
   sidecar reaches only its own pod over localhost, so no cross-namespace
   policy is involved. Pangolin authentication stays off because Anki clients

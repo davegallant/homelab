@@ -167,8 +167,7 @@ rawResources:
       spec:
         description: >-
           Default deny with cluster DNS, same-namespace access, Anki Dashboard
-          (and ed until it is removed) ingress on 8080, and explicit
-          internal-range denies. The LAN gateway chart adds its own ingress policy.
+          ingress on 8080, and explicit internal-range denies. The LAN gateway chart adds its own ingress policy.
         endpointSelector: {}
         ingress:
           - fromEndpoints:
@@ -181,17 +180,6 @@ rawResources:
                   k8s:app.kubernetes.io/name: anki-dashboard
                   k8s:app.kubernetes.io/instance: anki-dashboard
                   k8s:app.kubernetes.io/controller: anki-dashboard
-            toPorts:
-              - ports:
-                  - port: "8080"
-                    protocol: TCP
-          # ed, the app's old deployment; removed after the cutover.
-          - fromEndpoints:
-              - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: ed
-                  k8s:app.kubernetes.io/name: ed
-                  k8s:app.kubernetes.io/instance: ed
-                  k8s:app.kubernetes.io/controller: ed
             toPorts:
               - ports:
                   - port: "8080"
