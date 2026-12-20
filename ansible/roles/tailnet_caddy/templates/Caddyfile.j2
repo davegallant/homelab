@@ -12,8 +12,10 @@
     dns desec {
       token {file./run/secrets/desec_token}
     }
+    # deSEC can take minutes to publish a change: wait until its authoritative
+    # servers answer before Let's Encrypt validates.
     propagation_delay 30s
-    propagation_timeout -1
+    propagation_timeout 15m
   }
 
   reverse_proxy {{ tailnet_caddy_upstream }}

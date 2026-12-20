@@ -5,6 +5,9 @@ gotify.davegallant.ca {
         dns desec {
             token {env.DESEC_TOKEN}
         }
+        # deSEC can take minutes to publish a change: wait for its
+        # authoritative servers before Let's Encrypt validates.
+        propagation_timeout 15m
     }
     reverse_proxy gotify:80
 }
