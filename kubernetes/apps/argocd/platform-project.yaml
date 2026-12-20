@@ -15,6 +15,7 @@ spec:
     - https://argoproj.github.io/argo-helm
     - https://helm.cilium.io/
     - https://charts.jetstack.io
+    - ghcr.io/su541/helm
     - code.forgejo.org/forgejo-helm
     - https://code.forgejo.org/forgejo-helm/forgejo-runner.git
   destinations:
@@ -93,6 +94,8 @@ spec:
   namespaceResourceWhitelist:
     - group: cert-manager.io
       kind: Certificate
+    - group: cert-manager.io
+      kind: Issuer
     - group: argoproj.io
       kind: CronWorkflow
     - group: argoproj.io

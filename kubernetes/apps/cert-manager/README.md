@@ -1,9 +1,12 @@
 # cert-manager
 
 Issues and renews the gateway wildcard certificates with Let's Encrypt
-DNS-01 through Cloudflare. Argo CD (`homelab-platform`, manual sync) installs
-the chart and [`resources/`](resources/): the `letsencrypt-staging` and
-`letsencrypt-production` ClusterIssuers and two Certificates.
+DNS-01 through deSEC, which serves `davegallant.ca`. Argo CD
+(`homelab-platform`, manual sync) installs the chart, the
+[su541 deSEC webhook](https://github.com/su541/cert-manager-desec-webhook)
+([`desec-webhook/`](desec-webhook/)), and [`resources/`](resources/): the
+`letsencrypt-staging` and `letsencrypt-production` ClusterIssuers and two
+Certificates.
 
 | Certificate | Secret | Served by |
 |---|---|---|
@@ -14,9 +17,14 @@ Renewal runs 30 days before expiry (`renewBefore: 720h`) with a fresh key.
 Propagation checks use `1.1.1.1`/`1.0.0.1` only: the LAN blocks Google DNS
 and AdGuard answers split-horizon names.
 
-The `cloudflare-dns-api-token` Secret comes from Vault
-`cloudflare_dns_api_token`: `just run talos-cluster/gitops-secrets --tags
-cert-manager-cloudflare`. The ACME account keys live only in the
+deSEC TTLs are at least 3600s, so a resolver that cached an earlier challenge
+value can hold a new challenge for up to an hour; cert-manager keeps retrying.
+
+The `desec-cert-manager-token` Secret comes from Vault
+`desec_cert_manager_token`: `just run talos-cluster/gitops-secrets --tags
+cert-manager-desec`. The token's policy allows writes only to the `TXT`
+RRsets `_acme-challenge` and `_acme-challenge.tail`; the dave/dns dnscontrol
+config ignores those records. The ACME account keys live only in the
 `letsencrypt-*-account` Secrets; losing them just registers a new account.
 
 ## Checks

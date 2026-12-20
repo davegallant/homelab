@@ -14,7 +14,6 @@
           - qbittorrent_webui_username | length > 0
           - qbittorrent_webui_password | length > 0
           - qbittorrent_webui_login_password | length > 0
-          - cloudflare_dns_api_token | length > 0
       no_log: true
 
     - name: Apply namespace and NFS storage

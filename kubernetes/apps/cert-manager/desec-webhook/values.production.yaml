@@ -1,0 +1,19 @@
+---
+# deSEC DNS-01 solver for the ClusterIssuers (su541/cert-manager-desec-webhook).
+# groupName must match spec.acme.solvers[].dns01.webhook.groupName.
+fullnameOverride: cert-manager-desec-webhook
+groupName: acme.davegallant.ca
+image:
+  repository: ghcr.io/su541/cert-manager-desec-webhook
+  tag: "2.0.2@sha256:5a196a9553b0eaa3cc597afe65188dcc180072638d70862e8d61e30ae7add591"
+# The webhook may read only these Secrets in cert-manager. The token comes from
+# Vault (gitops-secrets.yml --tags cert-manager-desec).
+secretName:
+  - desec-cert-manager-token
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi

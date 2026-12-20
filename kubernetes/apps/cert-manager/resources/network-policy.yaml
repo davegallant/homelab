@@ -50,8 +50,8 @@ metadata:
   namespace: cert-manager
 spec:
   description: >-
-    ACME DNS-01 issuance: Let's Encrypt, the Cloudflare API, and the
-    Cloudflare resolvers set in dns01RecursiveNameservers.
+    ACME DNS-01 issuance: Let's Encrypt and the Cloudflare resolvers set in
+    dns01RecursiveNameservers. The deSEC webhook writes the TXT records.
   endpointSelector:
     matchLabels:
       k8s:app.kubernetes.io/component: controller
@@ -60,7 +60,6 @@ spec:
     - toFQDNs:
         - matchName: acme-v02.api.letsencrypt.org
         - matchName: acme-staging-v02.api.letsencrypt.org
-        - matchName: api.cloudflare.com
       toPorts:
         - ports:
             - port: "443"
@@ -73,4 +72,34 @@ spec:
             - port: "53"
               protocol: UDP
             - port: "53"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: desec-webhook
+  namespace: cert-manager
+spec:
+  description: >-
+    deSEC DNS-01 solver: the API server calls it through its APIService, and
+    it writes _acme-challenge TXT records through the deSEC API.
+  endpointSelector:
+    matchLabels:
+      k8s:app: cert-manager-desec-webhook
+      k8s:release: desec-webhook
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+        - remote-node
+        - host
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+  egress:
+    - toFQDNs:
+        - matchName: desec.io
+      toPorts:
+        - ports:
+            - port: "443"
               protocol: TCP

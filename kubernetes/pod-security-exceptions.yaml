@@ -30,6 +30,9 @@ exceptions:
     The CA injector patches webhook and CRD CA bundles through the API.
   cert-manager/cert-manager-webhook pod automountServiceAccountToken: >-
     The webhook reads its serving CA Secret through the Kubernetes API.
+  cert-manager/cert-manager-desec-webhook pod automountServiceAccountToken: >-
+    The deSEC DNS-01 solver reads only its token Secret (a resourceNames Role)
+    and delegates APIService authentication to the API server.
   lan-gateway/reloader-reloader pod automountServiceAccountToken: >-
     Reloader watches Secrets and restarts Deployments in lan-gateway only,
     through a namespaced Role.

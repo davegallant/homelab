@@ -1,6 +1,7 @@
 ---
-# Manual sync only. The chart installs cert-manager and its CRDs; the Git
-# source adds the ClusterIssuers and the gateway wildcard Certificates.
+# Manual sync only. The chart installs cert-manager and its CRDs, the
+# su541 deSEC webhook solves DNS-01, and the Git source adds the
+# ClusterIssuers and the gateway wildcard Certificates.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -16,6 +17,13 @@ spec:
         releaseName: cert-manager
         valueFiles:
           - $values/kubernetes/apps/cert-manager/values.production.yaml
+    - repoURL: ghcr.io/su541/helm
+      chart: cert-manager-desec-webhook
+      targetRevision: "2.0.2"
+      helm:
+        releaseName: desec-webhook
+        valueFiles:
+          - $values/kubernetes/apps/cert-manager/desec-webhook/values.production.yaml
     - repoURL: https://github.com/davegallant/homelab.git
       targetRevision: main
       ref: values
