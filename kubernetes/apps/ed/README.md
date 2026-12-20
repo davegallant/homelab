@@ -42,7 +42,9 @@ Created from Vault by `just run talos-cluster/app-secrets -e app_secrets_only=ed
 `KK_SECRET_KEY` encrypts the stored sync keys and signs sessions; changing it
 signs everyone out and they must sign in again. Keep it stable.
 
-Accounts: `KK_PARENTS=dave` may remove courses and delete decks. The kids'
+Accounts: any account may remove courses and delete decks, and add a shared
+Anki deck on the Decks page from a direct `.apkg` link or a file upload
+(`KK_IMPORT_MAX_MB`, default 500; temp files under `/data/imports`). The kids'
 sync accounts `hannah` and `emily` are `anki_sync_user2`/`anki_sync_user3` in
 the `anki-sync-users` Secret (`SYNC_USER<n>=<user>:<pbkdf2-sha256 PHC hash>`).
 After changing that Secret, restart the sync server:

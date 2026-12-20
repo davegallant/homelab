@@ -41,15 +41,13 @@ controllers:
       app:
         image:
           repository: forgejo.davegallant.ca/dave/ed
-          tag: "d3a6407"
-          digest: sha256:21d1c2117b3afa138c435310ba1274cd2ba77f74130a94a1052790699a1d90a3
+          tag: "f8ce7d3"
+          digest: sha256:a206fb22cddfadecc819a5163506847239f5170c52f0c893798e050308d6c319
         env:
           # Trailing slash required.
           KK_SYNC_ENDPOINT: http://anki.anki.svc.cluster.local:8080/
           KK_DATA: /data
           KK_SECURE_COOKIES: "1"
-          # Parent accounts may remove courses and delete decks.
-          KK_PARENTS: dave
           # Daily Gotify study reminders; KK_GOTIFY_TOKEN comes from ed-app.
           KK_GOTIFY_URL: https://gotify.davegallant.ca
           KK_REMIND_USERS: dave
