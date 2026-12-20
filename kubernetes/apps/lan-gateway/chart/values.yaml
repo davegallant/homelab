@@ -16,6 +16,9 @@
 # (defaults: name), plus a CiliumNetworkPolicy in the app namespace admitting
 # the Caddy pod on policyPort (default port).
 # Optional `readBuffer` sets the reverse proxy transport's read_buffer.
+# Entries may share a hostname (one Caddy site): each entry but one sets
+# `paths` (Caddy path matchers, routed to it first) and the entry without
+# `paths` takes everything else. Mirror the Pangolin targets' paths.
 image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 loadBalancerIP: 192.168.1.186
 # Client networks admitted to Caddy on 8443 (CiliumNetworkPolicy): the home LAN
@@ -49,12 +52,20 @@ tailscaleHostname: lan-gateway
 # Headscale address of the lan-gateway node; AdGuard answers it to 100.x clients.
 tailnetIP: 100.100.0.3
 apps:
+  # anki.davegallant.ca: the sync server takes its only routes (Anki clients
+  # use /sync/ and /msync/; /health is its probe), Anki Dashboard the rest.
   - name: anki
     port: 8080
+    paths: [/sync/*, /msync/*, /health]
     # Upstream: Caddy needs a larger read buffer or media downloads fail.
     readBuffer: 512k
     selectorLabels:
       app.kubernetes.io/name: anki
+  - name: anki-dashboard
+    hostname: anki.davegallant.ca
+    port: 8000
+    selectorLabels:
+      app.kubernetes.io/name: anki-dashboard
   - name: audiobookshelf
     port: 80
     selectorLabels:

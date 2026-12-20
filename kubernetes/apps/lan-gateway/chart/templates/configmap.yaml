@@ -1,3 +1,17 @@
+{{- define "lan-gateway.proxy" -}}
+reverse_proxy {{ .serviceName | default .name }}.{{ .namespace | default .name }}.svc.cluster.local:{{ .port }}
+{{- if .readBuffer }} {
+  transport http {
+    read_buffer {{ .readBuffer }}
+  }
+}
+{{- end }}
+{{- end -}}
+{{- $entries := concat .Values.apps (.Values.privateApps | default list) -}}
+{{- $hosts := list -}}
+{{- range $entries -}}
+{{- $hosts = append $hosts (.hostname | default (printf "%s.davegallant.ca" .name)) -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -12,16 +26,43 @@ data:
       auto_https disable_redirects
       persist_config off
     }
-{{- range concat .Values.apps (.Values.privateApps | default list) }}
+{{- range $host := uniq $hosts }}
+{{- $site := list }}
+{{- range $entries }}
+{{- if eq (.hostname | default (printf "%s.davegallant.ca" .name)) $host }}
+{{- $site = append $site . }}
+{{- end }}
+{{- end }}
 
-    {{ .hostname | default (printf "%s.davegallant.ca" .name) }} {
+    {{ $host }} {
       tls /certs/tls.crt /certs/tls.key
-      reverse_proxy {{ .serviceName | default .name }}.{{ .namespace | default .name }}.svc.cluster.local:{{ .port }}
-{{- if .readBuffer }} {
-        transport http {
-          read_buffer {{ .readBuffer }}
-        }
+{{- if eq (len $site) 1 }}
+{{- if (first $site).paths }}
+{{- fail (printf "%s: an entry with paths needs another entry on its hostname" $host) }}
+{{- end }}
+      {{- include "lan-gateway.proxy" (first $site) | nindent 6 }}
+{{- else }}
+{{- $catchAll := 0 }}
+{{- range $site }}{{ if not .paths }}{{ $catchAll = add1 $catchAll }}{{ end }}{{ end }}
+{{- if ne $catchAll 1 }}
+{{- fail (printf "%s: entries sharing a hostname need exactly one without paths" $host) }}
+{{- end }}
+{{- /* Entries sharing a hostname: those with paths first, then the one without as the catch-all. */}}
+{{- range $site }}
+{{- if .paths }}
+      @{{ .name }} path {{ join " " .paths }}
+      handle @{{ .name }} {
+        {{- include "lan-gateway.proxy" . | nindent 8 }}
       }
+{{- end }}
+{{- end }}
+{{- range $site }}
+{{- if not .paths }}
+      handle {
+        {{- include "lan-gateway.proxy" . | nindent 8 }}
+      }
+{{- end }}
+{{- end }}
 {{- end }}
     }
 {{- end }}

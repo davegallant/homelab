@@ -243,8 +243,8 @@ endpoints:
     url: "{{ anki_url }}/health"
     <<: *defaults
 
-  - name: ed
-    url: "{{ ed_url }}/healthz"
+  - name: anki-dashboard
+    url: "{{ anki_url }}/healthz"
     <<: *defaults
     conditions:
       - "[STATUS] == 200"

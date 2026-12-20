@@ -1,0 +1,257 @@
+---
+# Anki Dashboard — Anki in the browser (https://github.com/davegallant/anki-dashboard),
+# Argo CD production values (bjw-s app-template). See README.md.
+#
+# Public GHCR image built by that repo's CI (`latest` and the short commit SHA
+# on every push to main); bump tag + digest by hand. Renovate tracks the Newt
+# sidecar.
+#
+# Public via Pangolin through the Newt sidecar, on the same hostname as the
+# Anki sync server (https://anki.davegallant.ca/): /sync/, /msync/ and /health
+# go to the sync server, everything else here. The LAN gateway splits the same
+# way.
+#
+# Secrets stay outside Git and outside Argo's ownership, created by
+# playbooks/talos-cluster/app-secrets.yml from Vault:
+#   anki-dashboard-app            (ANKI_DASHBOARD_SECRET_KEY, a Fernet key,
+#                                  must stay stable; ANKI_DASHBOARD_GOTIFY_TOKEN)
+#   anki-dashboard-newt-external  (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
+#
+# One replica, Recreate: the app keeps Anki collections open in-process, so
+# two pods would corrupt them. /data is a local-path claim annotated
+# volumeType: local, so Velero can filesystem-back it up
+# (anki-dashboard-daily Schedule).
+controllers:
+  anki-dashboard:
+    type: deployment
+    strategy: Recreate
+    replicas: 1
+    pod:
+      automountServiceAccountToken: false
+      annotations:
+        backup.velero.io/backup-volumes: data
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      app:
+        image:
+          repository: ghcr.io/davegallant/anki-dashboard
+          tag: f079d6b
+          digest: sha256:ebb156907b740b707c5a6753708739ab746efff3eeebf77fe70cb7591e41018c
+        env:
+          # Trailing slash required.
+          ANKI_DASHBOARD_SYNC_ENDPOINT: http://anki.anki.svc.cluster.local:8080/
+          # The image sets ANKI_DASHBOARD_DATA=/data and _SECURE_COOKIES=1.
+          # Daily Gotify study reminders; the token comes from anki-dashboard-app.
+          ANKI_DASHBOARD_GOTIFY_URL: https://gotify.davegallant.ca
+          ANKI_DASHBOARD_REMIND_USERS: dave
+          ANKI_DASHBOARD_REMIND_AT: "18:00"
+          # The app defaults to UTC.
+          ANKI_DASHBOARD_TZ: America/Toronto
+          ANKI_DASHBOARD_PUBLIC_URL: https://anki.davegallant.ca/
+          HOME: /tmp
+        envFrom:
+          - secretRef:
+              name: anki-dashboard-app
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          startup:
+            enabled: true
+            type: HTTP
+            path: /healthz
+            port: 8000
+            spec:
+              periodSeconds: 5
+              timeoutSeconds: 3
+              failureThreshold: 24
+          readiness:
+            enabled: true
+            type: HTTP
+            path: /healthz
+            port: 8000
+            spec:
+              periodSeconds: 10
+              timeoutSeconds: 3
+              failureThreshold: 3
+          liveness:
+            enabled: true
+            type: HTTP
+            path: /healthz
+            port: 8000
+            spec:
+              periodSeconds: 30
+              timeoutSeconds: 3
+              failureThreshold: 3
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+      newt:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          capabilities:
+            drop:
+              - ALL
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+        env:
+          HOME: /tmp
+          XDG_CONFIG_HOME: /tmp/.config
+        args:
+          - --disable-ssh
+        image:
+          repository: docker.io/fosrl/newt
+          tag: 1.22.2
+          digest: sha256:811c1b8c383f344b60e9a264bcc4b087496de9b4a56637e7fc78e3b43c587f34
+        envFrom:
+          - secretRef:
+              name: anki-dashboard-newt-external
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 192Mi
+service:
+  anki-dashboard:
+    controller: anki-dashboard
+    ports:
+      http:
+        port: 8000
+
+persistence:
+  data:
+    type: persistentVolumeClaim
+    annotations:
+      volumeType: local
+    storageClass: local-path
+    accessMode: ReadWriteOnce
+    size: 5Gi
+    advancedMounts:
+      anki-dashboard:
+        app:
+          - path: /data
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      anki-dashboard:
+        app:
+          - path: /tmp
+  newt-tmp:
+    type: emptyDir
+    advancedMounts:
+      anki-dashboard:
+        newt:
+          - path: /tmp
+rawResources:
+  defaultDenyNetworkPolicy:
+    enabled: true
+    suffix: defaultdenynetworkpolicy
+    manifest:
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      metadata:
+        name: default-deny
+        namespace: anki-dashboard
+      spec:
+        description: >-
+          Default deny with cluster DNS, same-namespace access, the Anki sync
+          server, Gotify, and explicit internal-range denies.
+        endpointSelector: {}
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: anki-dashboard
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: kube-system
+                  k8s:k8s-app: kube-dns
+            toPorts:
+              - ports:
+                  - port: "53"
+                    protocol: UDP
+                  - port: "53"
+                    protocol: TCP
+                rules:
+                  dns:
+                    - matchPattern: "*"
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: anki-dashboard
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: anki
+                  k8s:app.kubernetes.io/name: anki
+                  k8s:app.kubernetes.io/instance: anki
+                  k8s:app.kubernetes.io/controller: anki
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          # Reminders. Cluster DNS answers gotify.davegallant.ca with Gotify's
+          # LAN address, which the LAN deny below excepts.
+          - toFQDNs:
+              - matchName: gotify.davegallant.ca
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+        egressDeny:
+          - toCIDRSet:
+              - cidr: 192.168.1.0/24
+                except:
+                  - 192.168.1.100/32
+          - toCIDR:
+              - 10.96.0.0/12
+              - 10.245.0.0/16
+  newtEgressPolicy:
+    enabled: true
+    suffix: newtegress
+    manifest:
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      metadata:
+        name: newt-egress
+        namespace: anki-dashboard
+      spec:
+        description: Newt tunnel egress to the Pangolin VPS.
+        endpointSelector:
+          matchLabels:
+            k8s:app.kubernetes.io/name: anki-dashboard
+        egress:
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "21820"
+                    protocol: UDP
+          - toCIDRSet:
+              - cidrGroupRef: pangolin-vps
+            toPorts:
+              - ports:
+                  - port: "51820"
+                    protocol: UDP

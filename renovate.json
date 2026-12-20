@@ -99,7 +99,7 @@
       "description": "Keep Kubernetes Helm image tags and digests in sync",
       "managerFilePatterns": [
         "/^kubernetes/apps/anki/values\\.production\\.yaml$/",
-        "/^kubernetes/apps/ed/values\\.production\\.yaml$/",
+        "/^kubernetes/apps/anki-dashboard/values\\.production\\.yaml$/",
         "/^kubernetes/apps/audiobookshelf/values\\.production\\.yaml$/",
         "/^kubernetes/apps/beszel/values\\.production\\.yaml$/",
         "/^kubernetes/apps/changedetection/values\\.production\\.yaml$/",
@@ -223,9 +223,9 @@
       "pinDigests": false
     },
     {
-      "description": "The ed image is self-built from the anki-dashboard repo and bumped by hand",
+      "description": "Anki Dashboard is tagged by commit SHA, which has no version order; bump tag and digest by hand",
       "matchDepNames": [
-        "forgejo.davegallant.ca/dave/ed"
+        "ghcr.io/davegallant/anki-dashboard"
       ],
       "enabled": false
     },
@@ -264,7 +264,7 @@
       ],
       "matchFileNames": [
         "kubernetes/apps/anki/values.production.yaml",
-        "kubernetes/apps/ed/values.production.yaml",
+        "kubernetes/apps/anki-dashboard/values.production.yaml",
         "kubernetes/apps/audiobookshelf/values.production.yaml",
         "kubernetes/apps/beszel/values.production.yaml",
         "kubernetes/apps/changedetection/values.production.yaml",

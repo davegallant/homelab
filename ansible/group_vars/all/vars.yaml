@@ -44,10 +44,12 @@ headlamp_url: "https://headlamp.tail.davegallant.ca"
 argo_workflows_url: "https://argo-workflows.tail.davegallant.ca"
 tubehaus_url: "https://tubehaus.tail.davegallant.ca"
 
-# Anki sync server; public through Pangolin.
+# Anki sync server (/sync/, /msync/, /health) and Anki Dashboard (everything
+# else) on one hostname; public through Pangolin.
 anki_url: "https://anki.davegallant.ca"
 
-# ed family learning app; public through Pangolin.
+# ed family learning app; public through Pangolin. Retired: now a redirect to
+# Anki Dashboard on anki_url.
 ed_url: "https://ed.davegallant.ca"
 
 # Headscale tailnet IPv4 allocation range.
@@ -80,8 +82,12 @@ lan_gateway_adguard_rule_markers: ["! lan-gateway begin (managed by Ansible)", "
 lan_gateway_adguard_rules: >-
   {%- set v = lan_gateway_values -%}
   {%- set out = [lan_gateway_adguard_rule_markers[0]] -%}
+  {%- set hosts = [] -%}
   {%- for a in v.apps + (v.privateApps | default([])) -%}
   {%- set h = a.hostname | default(a.name ~ '.davegallant.ca') -%}
+  {%- if h not in hosts -%}{%- set _ = hosts.append(h) -%}{%- endif -%}
+  {%- endfor -%}
+  {%- for h in hosts -%}
   {%- set _ = out.append('||' ~ h ~ '^$dnsrewrite=' ~ v.loadBalancerIP ~ ',client=' ~ (v.lanDnsClients | join('|'))) -%}
   {%- set _ = out.append('||' ~ h ~ '^$dnsrewrite=' ~ v.tailnetIP ~ ',client=' ~ (lan_gateway_tailnet_clients | join('|'))) -%}
   {%- endfor -%}

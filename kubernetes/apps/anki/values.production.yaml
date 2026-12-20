@@ -6,8 +6,11 @@
 # the server at or above the clients' Anki version) and tracks the Newt sidecar.
 #
 # Public via Pangolin through the Newt sidecar (https://anki.davegallant.ca/),
-# and on the LAN through the LAN gateway. Pangolin authentication stays off:
-# Anki clients cannot pass it. Anki's own login is the only gate.
+# and on the LAN through the LAN gateway. The hostname is shared with Anki
+# Dashboard (kubernetes/apps/anki-dashboard): Pangolin and the LAN gateway send
+# /sync/, /msync/ and /health here, the only routes the sync server has, and
+# everything else to the dashboard. Pangolin authentication stays off: Anki
+# clients cannot pass it. Anki's own login is the only gate.
 #
 # Secrets stay outside Git and outside Argo's ownership, created by
 # playbooks/talos-cluster/app-secrets.yml from Vault:
@@ -163,14 +166,26 @@ rawResources:
         namespace: anki
       spec:
         description: >-
-          Default deny with cluster DNS, same-namespace access, ed ingress on
-          8080, and explicit internal-range denies. The LAN gateway chart adds its own ingress policy.
+          Default deny with cluster DNS, same-namespace access, Anki Dashboard
+          (and ed until it is removed) ingress on 8080, and explicit
+          internal-range denies. The LAN gateway chart adds its own ingress policy.
         endpointSelector: {}
         ingress:
           - fromEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: anki
-          # ed (family learning app) signs in and syncs over the Service.
+          # Anki Dashboard signs in and syncs over the Service.
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: anki-dashboard
+                  k8s:app.kubernetes.io/name: anki-dashboard
+                  k8s:app.kubernetes.io/instance: anki-dashboard
+                  k8s:app.kubernetes.io/controller: anki-dashboard
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          # ed, the app's old deployment; removed after the cutover.
           - fromEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: ed
