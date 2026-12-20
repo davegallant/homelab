@@ -309,6 +309,7 @@ extraDeploy:
             - matchName: github.com
             - matchPattern: "*.github.com"
             - matchName: git.ryujinx.app
+            - matchName: codeberg.org
           toPorts:
             - ports:
                 - port: "443"
