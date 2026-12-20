@@ -226,10 +226,10 @@ the ban to Gotify.
    cannot follow an SSO redirect).
 4. Run `just run talos-cluster/app-secrets -e app_secrets_only=vaultwarden`, set `newt.enabled: true` in
    `values.production.yaml`, push, and sync `vaultwarden`.
-5. Run the VPS playbook (`just run vps`). It creates the Cloudflare DNS-only A
-   record from `vaultwarden_domain` (`pangolin_private_dns_records`, hidden in
-   logs). Then run the Gatus playbook (`just run gatus`): the endpoint appears
-   once `vaultwarden_newt_id` is set.
+5. Add an A record for the `vaultwarden_domain` host pointing at the VPS
+   (`pangolin_vps_public_ipv4`) in dave/dns (`dnsconfig.js`), which owns the
+   public deSEC zone. Then run the Gatus playbook (`just run gatus`): the
+   endpoint appears once `vaultwarden_newt_id` is set.
 6. From outside the LAN, check: `https://$DOMAIN/` loads; `/api/config` shows
    `$DOMAIN`; `/admin` returns 403; `http://` redirects to `https://`; HSTS is
    present.

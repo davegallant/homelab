@@ -12,32 +12,10 @@
     # match the live value or existing sessions/tokens break.
     pangolin_base_domain: "davegallant.ca"
     pangolin_letsencrypt_email: "davegallant@proton.me"
-    # DNS-only Cloudflare records point at this VPS; keep aligned with its public address.
+    # Public address of this VPS. Every public Pangolin hostname is an A record
+    # for it in dave/dns (dnsconfig.js on forgejo.davegallant.ca), which owns
+    # the deSEC zone: add new public hostnames there, not here.
     pangolin_vps_public_ipv4: "72.11.149.242"
-    pangolin_public_dns_records:
-      - name: "anki.{{ pangolin_base_domain }}"
-        type: A
-        content: "{{ pangolin_vps_public_ipv4 }}"
-        proxied: false
-      # Old Anki Dashboard name; a Traefik redirect in dynamic_config.yml.j2.
-      - name: "ed.{{ pangolin_base_domain }}"
-        type: A
-        content: "{{ pangolin_vps_public_ipv4 }}"
-        proxied: false
-      - name: "mealie.{{ pangolin_base_domain }}"
-        type: A
-        content: "{{ pangolin_vps_public_ipv4 }}"
-        proxied: false
-      - name: "tubehaus.{{ pangolin_base_domain }}"
-        type: A
-        content: "{{ pangolin_vps_public_ipv4 }}"
-        proxied: false
-    # Records whose names stay out of Git; built from Vault and hidden in logs.
-    pangolin_private_dns_records:
-      - name: "{{ vaultwarden_domain | urlsplit('hostname') }}"
-        type: A
-        content: "{{ pangolin_vps_public_ipv4 }}"
-        proxied: false
     # Plain SSH via ~/.ssh/config (no Tailscale on this host). Explicit: the
     # other playbooks rely on Tailscale SSH and never set this.
     ansible_user: root
@@ -171,58 +149,6 @@
       community.general.ufw:
         state: enabled
         policy: deny
-
-    - name: Require the Cloudflare credential for Pangolin DNS
-      ansible.builtin.assert:
-        that:
-          - cloudflare_dns_api_token is defined
-          - cloudflare_dns_api_token | length > 0
-
-    - name: Install dig for the public DNS record checks
-      ansible.builtin.apt:
-        name: bind9-dnsutils
-        state: present
-
-    - name: Find the Cloudflare zone for Pangolin DNS records
-      ansible.builtin.uri:
-        url: "https://api.cloudflare.com/client/v4/zones?name={{ pangolin_base_domain }}"
-        method: GET
-        headers:
-          Authorization: "Bearer {{ cloudflare_dns_api_token }}"
-          Content-Type: application/json
-        return_content: true
-        status_code: 200
-      delegate_to: localhost
-      register: pangolin_cloudflare_zone
-      changed_when: false
-      no_log: true
-
-    - name: Require one matching Cloudflare zone
-      ansible.builtin.assert:
-        that:
-          - pangolin_cloudflare_zone.json.success
-          - pangolin_cloudflare_zone.json.result | length == 1
-          - pangolin_cloudflare_zone.json.result[0].name == pangolin_base_domain
-
-    - name: Ensure Pangolin public DNS records
-      ansible.builtin.include_tasks:
-        file: pangolin-dns-record.yml
-      loop: "{{ pangolin_public_dns_records }}"
-      loop_control:
-        loop_var: pangolin_dns_record
-        label: "{{ pangolin_dns_record.name }}"
-      vars:
-        pangolin_cloudflare_zone_id: "{{ pangolin_cloudflare_zone.json.result[0].id }}"
-
-    - name: Ensure Pangolin DNS records kept out of Git
-      ansible.builtin.include_tasks:
-        file: pangolin-dns-record.yml
-      loop: "{{ pangolin_private_dns_records }}"
-      loop_control:
-        loop_var: pangolin_dns_record
-        label: private record
-      vars:
-        pangolin_cloudflare_zone_id: "{{ pangolin_cloudflare_zone.json.result[0].id }}"
 
     - ansible.builtin.include_tasks:
         file: ../../tasks/docker-compose-up.yml
