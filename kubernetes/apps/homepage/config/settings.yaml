@@ -5,6 +5,9 @@ title: Dave's Homelab
 
 cardBlur: sm
 
+# The release check calls api.github.com, which the egress policy denies.
+disableUpdateCheck: true
+
 quicklaunch:
   searchDescriptions: true
   hideInternetSearch: true
