@@ -1,7 +1,7 @@
 image:
   repository: forgejo.davegallant.ca/dave/arca
-  tag: "564c1c0ad7e5c09c1f299ac653733bf71fb838fa"
-  digest: "sha256:e8251329785ce37cb086e8911a7c586e9fb85e7ad3310d1336a1057f6bc9b072"
+  tag: "bfbbb7ce9be9bc544c2e21a81601025d422f1925"
+  digest: "sha256:6b0142ef7c7f0193453dabdd8a3db711aea9e6fdf843890cdc88ba7ef49b9152"
 
 imagePullSecret: arca-registry-external
 replicaCount: 1
