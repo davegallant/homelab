@@ -1,6 +1,6 @@
 # Move TubeHaus from k8s-w-2 to k8s-w-1
 
-Status: planned, not run. App-specific steps for the
+Status: run 2026-12-22; kept for the 24-hour check and rollback. App-specific steps for the
 [local-PV migration runbook](../../LOCAL-PV-MIGRATION.md); its stop conditions
 apply. Goal: take TubeHaus's memory (about 435 MiB typical, up to its 1.5 GiB cap)
 off k8s-w-2. It does not reduce what the server uses.
