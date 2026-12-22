@@ -49,7 +49,7 @@ collides.
   (`anki.anki.svc.cluster.local:8080`, trailing slash required). The default-deny
   policy here allows egress to the anki pods on 8080. anki's default-deny
   accepts ingress from these pods on 8080.
-- Reminders POST to `https://gotify.davegallant.ca/message`. The policy allows
+- Reminders (through Apprise) POST to `https://gotify.davegallant.ca/message`. The policy allows
   `gotify.davegallant.ca` on 443 by FQDN. Cluster DNS answers with Gotify's LAN
   address, `192.168.1.100`, which is excepted from the LAN deny.
 - The only other egress is DNS and the Newt tunnel to the Pangolin VPS.
@@ -83,10 +83,16 @@ A daily Gotify notification lists the waiting reviews for each account in
 `ANKI_DASHBOARD_REMIND_USERS` (only `dave`, who must have signed in here). It
 is sent at `ANKI_DASHBOARD_REMIND_AT` (`18:00`; comma-separated times are
 allowed) in `ANKI_DASHBOARD_TZ` (`America/Toronto`; the app defaults to UTC).
-Nothing is sent when no reviews are waiting. Tapping the notification opens
-`ANKI_DASHBOARD_PUBLIC_URL` (`https://anki.davegallant.ca/`). Reminders stay
-off unless `ANKI_DASHBOARD_GOTIFY_URL`, `ANKI_DASHBOARD_GOTIFY_TOKEN` and
-`ANKI_DASHBOARD_REMIND_USERS` are all set. On start the pod logs
+Nothing is sent when no reviews are waiting. The message text ends with a link
+to the dashboard, `ANKI_DASHBOARD_PUBLIC_URL` (`https://anki.davegallant.ca/`);
+tapping the notification itself no longer opens it.
+
+Reminders go through [Apprise](https://github.com/caronc/apprise) and stay off
+unless `ANKI_DASHBOARD_NOTIFY_URLS` and `ANKI_DASHBOARD_REMIND_USERS` are both
+set. The address is
+`gotifys://gotify.davegallant.ca/$(ANKI_DASHBOARD_GOTIFY_TOKEN)`: the app no
+longer reads `ANKI_DASHBOARD_GOTIFY_TOKEN` itself, but Kubernetes expands it
+from the `anki-dashboard-app` Secret into the address. On start the pod logs
 `reminders for dave at 18:00 America/Toronto`. The token is a Gotify
 application token (Gotify UI → Apps). After rotating it, rerun the app-secrets
 playbook for `anki-dashboard` and restart the Deployment.

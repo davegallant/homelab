@@ -14,7 +14,8 @@
 # Secrets stay outside Git and outside Argo's ownership, created by
 # playbooks/talos-cluster/app-secrets.yml from Vault:
 #   anki-dashboard-app            (ANKI_DASHBOARD_SECRET_KEY, a Fernet key,
-#                                  must stay stable; ANKI_DASHBOARD_GOTIFY_TOKEN)
+#                                  must stay stable; ANKI_DASHBOARD_GOTIFY_TOKEN,
+#                                  used in ANKI_DASHBOARD_NOTIFY_URLS)
 #   anki-dashboard-newt-external  (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
 #
 # One replica, Recreate: the app keeps Anki collections open in-process, so
@@ -42,14 +43,16 @@ controllers:
       app:
         image:
           repository: ghcr.io/davegallant/anki-dashboard
-          tag: v0.1.1
-          digest: sha256:1343b690ff61228262465e08e0e179d123140329620d11d299aeaf557ae30a68
+          tag: v0.2.0
+          digest: sha256:dc7b975d4d840b6c5e415c73e28f5cb3fe6e14eff9aa8434c65e797edd41e682
         env:
           # Trailing slash required.
           ANKI_DASHBOARD_SYNC_ENDPOINT: http://anki.anki.svc.cluster.local:8080/
           # The image sets ANKI_DASHBOARD_DATA=/data and _SECURE_COOKIES=1.
-          # Daily Gotify study reminders; the token comes from anki-dashboard-app.
-          ANKI_DASHBOARD_GOTIFY_URL: https://gotify.davegallant.ca
+          # Daily study reminders to Gotify through Apprise. Kubernetes expands
+          # $(ANKI_DASHBOARD_GOTIFY_TOKEN), which envFrom takes from
+          # anki-dashboard-app.
+          ANKI_DASHBOARD_NOTIFY_URLS: gotifys://gotify.davegallant.ca/$(ANKI_DASHBOARD_GOTIFY_TOKEN)
           ANKI_DASHBOARD_REMIND_USERS: dave
           ANKI_DASHBOARD_REMIND_AT: "18:00"
           # Reminder times and Anki's 4 AM day rollover. The app defaults to UTC.
