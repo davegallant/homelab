@@ -1,7 +1,6 @@
 # Default values for the searxng chart.
-# Secret-bearing values (settings.secretKey) ship empty and
-# are supplied at deploy time from Ansible Vault -- see
-# ../values.secrets.yaml.j2 and playbooks/talos-cluster/searxng.yml.
+# Secret-bearing values (settings.secretKey) ship empty. gitops-secrets.yml renders
+# them from Ansible Vault through ../values.secrets.yaml.j2 into an external Secret.
 
 searxng:
   image: docker.io/searxng/searxng:2026.12.12-01a122555@sha256:90a1434f9681b174675c183054238a37c55da9dac86bd4b0cec14045093eac4b

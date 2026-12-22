@@ -1,12 +1,11 @@
 # Default values for the bentopdf chart.
-# Secret-bearing values (newt credentials) ship empty and are supplied at
-# deploy time from Ansible Vault -- see ../values.secrets.yaml.j2 and
-# playbooks/talos-cluster/bentopdf.yml.
+# Secret-bearing values (newt credentials) ship empty. gitops-secrets.yml renders
+# them from Ansible Vault through ../values.secrets.yaml.j2 into an external Secret.
 
 bentopdf:
   image: ghcr.io/alam00000/bentopdf:2.8.12@sha256:beec9d0e0ccb96e59dbff6d26bd7c954c89c880a8c0be5c85004ecc707736516
   # nginx-unprivileged in the image listens on 8080 by default
-  # (PORT env var upstream); the Compose stack sets no PORT override.
+  # (PORT env var upstream).
   port: 8080
   resources:
     requests:
