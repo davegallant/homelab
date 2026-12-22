@@ -38,10 +38,6 @@ collides.
   two path lists in step.
 - **Gatus**: `anki` checks `/health` (sync server). `anki-dashboard` checks
   `/healthz` and requires the body `ok`.
-- `ed.davegallant.ca` is a 301 to the same path on `anki.davegallant.ca`. A
-  Traefik router in `ansible/playbooks/vps/dynamic_config.yml.j2` handles it,
-  not a Pangolin resource. Remove the router and the `ed` A record in dave/dns
-  (`dnsconfig.js`) when the old name is no longer needed.
 
 ## Dependencies and network policy
 
