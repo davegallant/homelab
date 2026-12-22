@@ -54,6 +54,11 @@ migrationJob:
 redis:
   enabled: false
 
+# Stateless, but pinned: k8s-w-2 is short on memory, and this pod's ~720Mi
+# there contributed to the 2026-12-19 OOM cascade.
+nodeSelector:
+  kubernetes.io/hostname: k8s-w-1
+
 resources:
   requests:
     cpu: 100m
