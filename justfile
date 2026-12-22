@@ -26,6 +26,7 @@ check:
     python3 scripts/check-velero-backup-coverage.py
     python3 scripts/rendered_backup_coverage.py
     python3 scripts/check_lan_gateway_coverage.py
+    python3 scripts/check_renovate_digest_coverage.py
     shellcheck scripts/*.sh kubernetes/apps/qbittorrent/scripts/*.sh ansible/playbooks/foreman/*.sh ansible/playbooks/foreman/adapters/*/*.sh
 
 # Compare live Pangolin resources with the LAN gateway values (needs ssh vps)

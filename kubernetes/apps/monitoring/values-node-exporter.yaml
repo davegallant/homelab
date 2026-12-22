@@ -6,6 +6,9 @@
 nameOverride: node-exporter
 fullnameOverride: node-exporter
 image:
+  # Same as the chart defaults; spelled out so Renovate can track the pin.
+  registry: quay.io
+  repository: prometheus/node-exporter
   tag: v1.12.1
   digest: sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
 # Alloy scrapes node-exporter pods directly, rewriting instance to the

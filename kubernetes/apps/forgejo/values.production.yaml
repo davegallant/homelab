@@ -14,8 +14,9 @@
 image:
   registry: codeberg.org
   repository: forgejo/forgejo
-  tag: "17.0.1"
-  # Hold the last known working build until the new digest is verified with a read-only root filesystem.
+  # Keep the -rootless suffix: Renovate looks up the digest for this exact tag, and
+  # the plain tag's digest is the root image, which fails with a read-only root filesystem.
+  tag: "17.0.1-rootless"
   digest: sha256:5ef02fbcf22beef56b8c844952ffad58cfe177b6f98e46e6abb5df90b88dc8d3
   rootless: true
 

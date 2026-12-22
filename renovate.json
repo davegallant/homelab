@@ -113,6 +113,7 @@
         "/^kubernetes/apps/lidarr/values\\.production\\.yaml$/",
         "/^kubernetes/apps/lubelogger/values\\.production\\.yaml$/",
         "/^kubernetes/apps/maloja/values\\.production\\.yaml$/",
+        "/^kubernetes/apps/monitoring/values-node-exporter\\.yaml$/",
         "/^kubernetes/apps/navidrome/values\\.production\\.yaml$/",
         "/^kubernetes/apps/paperless-ngx/values\\.production\\.yaml$/",
         "/^kubernetes/apps/prowlarr/values\\.production\\.yaml$/",
@@ -131,6 +132,17 @@
         "(?:(?:[ \\t]*)registry: (?<registry>[^ \\t\\n]+)\\n)?(?:[ \\t]*)repository: (?<imageRepository>[^ \\t\\n]+)(?:\\n[ \\t]*#[^\\n]*)*\\n[ \\t]+tag: [\\\"']?(?<currentValue>[^\\\"'\\s]+)[\\\"']?\\n[ \\t]+digest: (?<currentDigest>sha256:[a-f0-9]+)"
       ],
       "depNameTemplate": "{{#if registry}}{{{registry}}}/{{{imageRepository}}}{{else}}{{{imageRepository}}}{{/if}}",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Velero images: the chart drops the tag when a digest is set, so the tag lives in the repository field",
+      "managerFilePatterns": [
+        "/^kubernetes/apps/velero/values\\.production\\.yaml$/"
+      ],
+      "matchStrings": [
+        "digest: (?<currentDigest>sha256:[a-f0-9]+)\\n[ \\t]+repository: (?<depName>[^\\s:@]+):(?<currentValue>[^\\s:@]+)"
+      ],
       "datasourceTemplate": "docker"
     }
   ],
@@ -276,6 +288,7 @@
         "kubernetes/apps/lidarr/values.production.yaml",
         "kubernetes/apps/lubelogger/values.production.yaml",
         "kubernetes/apps/maloja/values.production.yaml",
+        "kubernetes/apps/monitoring/values-node-exporter.yaml",
         "kubernetes/apps/navidrome/values.production.yaml",
         "kubernetes/apps/paperless-ngx/values.production.yaml",
         "kubernetes/apps/prowlarr/values.production.yaml",
