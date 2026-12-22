@@ -1,6 +1,7 @@
 .vscode
 .vault_pass
 .direnv/
+.claude/worktrees/
 __pycache__/
 logs/
 docs/
