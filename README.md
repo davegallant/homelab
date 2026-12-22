@@ -80,6 +80,7 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 |---|---|
 | [Immich](https://immich.app) | Self-hosted Google Photos replacement with ML-powered face recognition, CLIP semantic search, and smart albums |
 | [Paperless-ngx](https://docs.paperless-ngx.com) | AI-assisted document management with automatic tagging, classification, and OCR |
+| [LiteLLM](https://github.com/BerriAI/litellm) | LLM API proxy |
 | [SearXNG](https://searxng.github.io/searxng/) | Privacy-respecting meta search engine; also used as a retrieval backend for LLM agents |
 
 ### 📸 Media & Entertainment
@@ -105,10 +106,25 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 | Service | Description |
 |---|---|
 | [Anki sync server](https://docs.ankiweb.net/sync-server.html) | Flashcard sync |
+| [Anki Dashboard](https://github.com/davegallant/anki-dashboard) | Anki in the browser, backed by the sync server |
+| [Arca](kubernetes/apps/arca/README.md) | Private website archive |
+| [FreshRSS](https://freshrss.org) | RSS feed reader |
+| [Mealie](https://mealie.io) | Recipe manager |
+| [Vaultwarden](https://github.com/dani-garcia/vaultwarden) | Bitwarden-compatible password manager |
 | [Kiwix](https://kiwix.org) | Offline access to Wikipedia, Stack Overflow, and more |
 | [Maloja](https://github.com/krateng/maloja) | Self-hosted scrobbling server (Last.fm alternative) |
 | [LubeLogger](https://lubelogger.com) | Vehicle maintenance tracker |
 | [Bento PDF](https://github.com/alam00000/bentopdf) | PDF manipulation tool |
+
+### 🏷️ Price & Deal Alerts
+
+| Service | Description |
+|---|---|
+| [Gaswatch](kubernetes/apps/gaswatch/README.md) | Hourly gas price checks |
+| [RFD Notify](kubernetes/apps/rfd-notify/README.md) | RedFlagDeals hot deal notifications |
+| [RFD Contest Scout](kubernetes/apps/rfd-contest-scout/README.md) | Daily RedFlagDeals contest digest |
+| [RFD Enrich](kubernetes/apps/rfd-enrich/README.md) | RedFlagDeals data enrichment |
+| RFD Rising Deals | Digest of fast-rising RedFlagDeals threads |
 
 ### 🏠 Home Dashboard
 
@@ -129,8 +145,21 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 | Service | Description |
 |---|---|
 | [AdGuard Home](https://adguard.com/adguard-home.html) | Network-wide DNS ad and tracker blocking |
+| [Headplane](https://github.com/tale/headplane) | Web UI for Headscale |
 | [upSnap](https://github.com/seriousm4x/upSnap) | Wake-on-LAN dashboard for waking devices on the LAN |
 | [Pangolin](https://github.com/fosrl/pangolin) | Reverse proxy with WireGuard tunneling for public-facing services (runs on a VPS, managed by `playbooks/vps`) |
+
+### ☸️ Kubernetes Platform
+
+| Service | Description |
+|---|---|
+| [Argo CD](https://argo-cd.readthedocs.io) | GitOps delivery for cluster applications |
+| [Argo Workflows](https://argoproj.github.io/workflows/) | Scheduled jobs |
+| [cert-manager](https://cert-manager.io) | Gateway wildcard certificates |
+| [Cilium](https://cilium.io) | CNI, network policies, and Gateway |
+| [Headlamp](https://headlamp.dev) | Kubernetes web UI |
+| [Trivy Operator](https://github.com/aquasecurity/trivy-operator) | In-cluster vulnerability scanning |
+| [Velero](https://velero.io) | Namespace and volume backups |
 
 ### 🔧 Developer Tools
 
@@ -145,6 +174,7 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 |---|---|
 | [Grafana](https://grafana.com) | Metrics and log dashboards |
 | [Loki](https://grafana.com/oss/loki/) | Log aggregation backend, receives from all Alloy agents |
+| [VictoriaMetrics](https://victoriametrics.com) | Metrics storage |
 | [Gatus](https://gatus.io) | Automated service health monitoring with alerting |
 | [Beszel](https://github.com/henrygd/beszel) | Lightweight server monitoring hub |
 | [Speedtest Tracker](https://github.com/linuxserver/docker-speedtest-tracker) | Scheduled internet speed history |
@@ -154,7 +184,7 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 
 ## Networking
 
-Tailnet hosts run the **Tailscale client** against Headscale with [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh) enabled. The off-tailnet VPS uses ordinary SSH through the operator’s SSH configuration. The Headscale ACL source is `ansible/playbooks/vps/policy.headscale.hujson`. The VPS playbook validates it and updates Headscale's policy database when the active policy differs. The VPS is excluded from CI, so run `just run main --limit vps` from the repo root to apply policy changes. The Headscale server itself runs in Docker on the VPS, which stays off the tailnet.
+Tailnet hosts run the **Tailscale client** against Headscale with [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh) enabled. The off-tailnet VPS uses ordinary SSH through the operator’s SSH configuration. The Headscale ACL source is `ansible/playbooks/vps/policy.headscale.hujson.j2`. The VPS playbook validates it and updates Headscale's policy database when the active policy differs. Run `just run main --limit vps` from the repo root to apply policy changes. The Headscale server itself runs in Docker on the VPS, which stays off the tailnet.
 
 The ACL and `headscale_node_tags` configuration define tagged-service access.
 Use `just check-headscale-policy` to compare the live policy and managed tags;
@@ -220,6 +250,6 @@ just run talos-cluster/gitops-secrets
 
 ## Maintenance
 
-[Renovate](https://docs.renovatebot.com) opens PRs with updates. Reviews pins for Kubernetes images, SHA digests in configuration.
+[Renovate](https://docs.renovatebot.com) opens PRs with updates, including Kubernetes image tags and SHA digests. `just lint` fails on a digest pin that Renovate does not track.
 
 ---
