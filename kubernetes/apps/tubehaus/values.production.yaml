@@ -195,7 +195,9 @@ controllers:
             cpu: 2000m
             # Use crept 475Mi -> 880Mi over five days on k8s-w-2. Cap it so
             # any leak OOM-kills this pod alone instead of the whole node.
-            memory: 1Gi
+            # Minting a YouTube token starts three Deno processes at once
+            # (HT_SABR_PAR), also at every start; 1Gi crash-looped on that.
+            memory: 1536Mi
       newt:
         securityContext:
           runAsNonRoot: true
