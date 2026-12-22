@@ -39,7 +39,7 @@ controller:
             labels:
               app.kubernetes.io/name: argo-workflows-gotify
           script:
-            image: dhi.io/python:3.15.3-debian13@sha256:cc989e300600ba9c13b0f218b7caf0df422fff887fbc050071f392abfed90dbb
+            image: dhi.io/python:3.15.3-debian13@sha256:e773cd54c69b04352536ab3f680b664a6976d396eb72f3950982124a4421399a
             command: [python3]
             resources:
               requests: {cpu: 50m, memory: 64Mi}
