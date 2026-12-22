@@ -2,3 +2,7 @@
 646b8feb017b945005610c391ffa57b9c5bdece1:scripts/tag-tailnet.sh:curl-auth-user:54
 646b8feb017b945005610c391ffa57b9c5bdece1:scripts/tag-tailnet.sh:curl-auth-user:64
 646b8feb017b945005610c391ffa57b9c5bdece1:scripts/tag-tailnet.sh:curl-auth-user:71
+# The same commit before a history rewrite, still on old local branches.
+d3319c9944f14c75ea68dc890c2f3361de0db7e3:scripts/tag-tailnet.sh:curl-auth-user:54
+d3319c9944f14c75ea68dc890c2f3361de0db7e3:scripts/tag-tailnet.sh:curl-auth-user:64
+d3319c9944f14c75ea68dc890c2f3361de0db7e3:scripts/tag-tailnet.sh:curl-auth-user:71
