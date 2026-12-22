@@ -358,11 +358,12 @@ external-endpoints:
   - name: review
     group: foreman
     token: "{{ foreman_gatus_token }}"
+    # Runs at 09:00 and 17:00: the longest gap is 16h, plus delay and run time.
     heartbeat:
-      interval: 3h
+      interval: 18h
     alerts:
       - type: gotify
-        description: "Foreman's hourly PR review failed twice in a row or stopped running"
+        description: "Foreman's twice-daily PR review failed twice in a row or stopped running"
         failure-threshold: 2
         success-threshold: 1
   - name: commands

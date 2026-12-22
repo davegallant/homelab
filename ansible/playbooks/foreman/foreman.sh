@@ -6,7 +6,7 @@
 #                    auto-merge author (Renovate) that only touches allowed
 #                    paths is merged, and its Argo CD apps are synced and
 #                    checked. Dave hears through Gotify only when a PR needs
-#                    him or a merge or sync fails. (Hourly.)
+#                    him or a merge or sync fails. (Twice daily.)
 #   foreman commands Act on Dave's PR commands (every few minutes). Today:
 #                    "/foreman merge" merges and syncs a PR Foreman held back.
 #   foreman digest   Send a morning report through Gotify: what changed in the
@@ -547,13 +547,13 @@ review_one() {
   if ! OUTPUT="$(run_agent "$DIR" "$FOREMAN_PROMPT_DIR/pr-review.md")"; then
     record_error "The $AGENT_NAME adapter failed for PR #$PR"
     notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
-      "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter failed or timed out. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
+      "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter failed or timed out. Foreman retries at the next scheduled review. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     return 0
   fi
   if [[ -z "${OUTPUT//[[:space:]]/}" ]]; then
     record_error "The $AGENT_NAME adapter returned nothing for PR #$PR"
     notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
-      "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter returned no review. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
+      "[PR #$PR]($(pr_url "$PR")): The $AGENT_NAME adapter returned no review. Foreman retries at the next scheduled review. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     return 0
   fi
   if leaks_agent_secret "$OUTPUT"; then
@@ -633,7 +633,7 @@ review_all() {
     elif ((STATUS != 0)); then
       record_error "Review of PR #$PR failed"
       notify_failure_once "$PR-$SHA" "Foreman: review of PR #$PR failed" \
-        "[PR #$PR]($(pr_url "$PR")): Foreman could not prepare or post the review. Foreman retries hourly. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
+        "[PR #$PR]($(pr_url "$PR")): Foreman could not prepare or post the review. Foreman retries at the next scheduled review. Check \`journalctl -u foreman\`." "$(pr_url "$PR")"
     fi
   done < <(
     gh pr list --repo "$FOREMAN_REPO" --state open --limit 100 \
