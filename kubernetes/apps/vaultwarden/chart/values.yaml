@@ -37,7 +37,7 @@ snapshots:
   hourlyKeep: 48
 
 guardian:
-  image: dhi.io/python:3.15.3-debian13@sha256:e773cd54c69b04352536ab3f680b664a6976d396eb72f3950982124a4421399a
+  image: dhi.io/python:3.15.3-debian13@sha256:af0b72322de119398e4669a555094d7a41ff3e2a362cc7f4a61135ee881e4d3d
   schedule: "*/10 * * * *"
   gotifyUrl: https://gotify.davegallant.ca
   gotifySecret: vaultwarden-gotify-external
