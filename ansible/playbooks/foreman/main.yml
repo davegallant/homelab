@@ -59,7 +59,12 @@
       - ansible/playbooks/talos-cluster/
       - kubernetes/apps/cilium/
       - kubernetes/apps/argocd/applications/cilium.yaml
-    foreman_protected_pattern: "talos|kubernetes/kubernetes|kubernetes-kubernetes|cilium"
+      # Semaphore holds root on six hosts and the Vault password.
+      - ansible/nightly.yml
+      - ansible/inventory-semaphore
+      - ansible/playbooks/semaphore/
+      - ansible/roles/semaphore_access/
+    foreman_protected_pattern: "talos|kubernetes/kubernetes|kubernetes-kubernetes|cilium|semaphore"
     # Digest PRs wait unreviewed until their head commit is this old: Renovate's
     # release-age cooldown covers only minor and patch updates.
     foreman_digest_min_age_days: 3

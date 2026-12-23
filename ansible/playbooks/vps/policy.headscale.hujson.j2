@@ -76,6 +76,22 @@
 			"src":    ["tag:foreman"],
 			"dst":    ["100.100.0.10:443", "100.100.0.7:443"],
 		},
+		// Semaphore (nightly deploys) alerts through Gotify and reports each run
+		// to Gatus. Its Loki, Beszel and DNS access comes from tag:monitored. It
+		// reaches the hosts it deploys over the LAN, not the tailnet.
+		{
+			"action": "accept",
+			"proto":  "tcp",
+			"src":    ["tag:semaphore"],
+			"dst":    ["100.100.0.10:443", "100.100.0.7:443"],
+		},
+		// Gatus checks the Semaphore page.
+		{
+			"action": "accept",
+			"proto":  "tcp",
+			"src":    ["tag:gatus"],
+			"dst":    ["tag:semaphore:443"],
+		},
 		// Match tailnet IPs for user-owned member devices. (On Headscale
 		// >= 0.28 "*" only covers 100.64.0.0/10 — internet-bound traffic
 		// needs the explicit rule below.) Tagged devices are excluded as
@@ -225,6 +241,28 @@
 			"deny":   ["100.100.0.11:443", "100.100.0.22:443", "100.100.0.1:443", "tag:external:443"],
 		},
 		{% endif %}
+		{% if headscale_include_semaphore_tests | default(true) %}
+		{
+			"src":    "tag:semaphore",
+			"proto":  "tcp",
+			"accept": ["100.100.0.10:443", "100.100.0.7:443", "100.100.0.8:443", "tag:loki:3100"],
+			"deny":   ["100.100.0.11:443", "100.100.0.1:443", "100.100.0.10:22", "tag:external:443"],
+		},
+		// Only user-owned devices (and Gatus, for HTTPS) may reach Semaphore.
+		{
+			"src":    "tag:gatus",
+			"proto":  "tcp",
+			"accept": ["tag:semaphore:443"],
+			"deny":   ["tag:semaphore:22"],
+		},
+		{% for source in ["tag:external", "tag:monitored", "tag:pangolin", "tag:foreman"] %}
+		{
+			"src":   "{{ source }}",
+			"proto": "tcp",
+			"deny":  ["tag:semaphore:443", "tag:semaphore:22"],
+		},
+		{% endfor %}
+		{% endif %}
 	],
 	"sshTests": [
 		{
@@ -259,6 +297,13 @@
 			"dst":    ["tag:pangolin"],
 			"accept": ["root"],
 		},
+		{% if headscale_include_semaphore_tests | default(true) %}
+		{
+			"src":  "tag:semaphore",
+			"dst":  ["dave@", "tag:external", "tag:pangolin", "tag:monitored", "tag:loki"],
+			"deny": ["root"],
+		},
+		{% endif %}
 	],
 
 	// All tags referenced in acls/ssh must be defined here, even if empty.
@@ -269,6 +314,7 @@
 		"tag:monitored": [],
 		"tag:gatus":     [],
 		"tag:foreman":   [],
+		"tag:semaphore": [],
 		"tag:external":  [],
 	},
 }

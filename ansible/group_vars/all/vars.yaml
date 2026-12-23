@@ -31,6 +31,7 @@ host_reboot_windows:
   cinema: "Wed *-*-* 05:00:00 America/Toronto"
   gatus: "Thu *-*-* 04:00:00 America/Toronto"
   vps: "Sun *-*-* 05:00:00 America/Toronto"
+  semaphore: "Fri *-*-* 04:00:00 America/Toronto"
 # Days a host installs updates (0 is Sunday); hosts not listed install daily. The
 # DNS hosts never share a day, so a bad update cannot reach both at once.
 host_update_days:
@@ -40,6 +41,20 @@ host_update_days:
 host_reboot_requires_dns:
   adguard-home: "{{ headscale_secondary_dns_ip }}"
   gatus: "{{ headscale_primary_dns_ip }}"
+
+# Hosts Semaphore deploys every night, in this order (ansible/nightly.yml). Gotify
+# is last because it carries the alerts. adguard-home, gatus, vps and semaphore
+# itself are deployed by hand.
+semaphore_managed_hosts:
+  - upsnap
+  - igotify
+  - bedrock
+  - cinema
+  - foreman
+  - gotify
+# Static, outside the DHCP pools. Its SSH key works only from this address.
+semaphore_lan_ip: 192.168.1.101
+semaphore_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAFCdcXZFbXLeLZm9hCmVXNdjvsxUo1nEbRtdNHP605c semaphore"
 
 homelab_lan_subnet: 192.168.1.0/24
 # Wi-Fi VLAN 20 (opnsense-iac). Routed to the LAN without NAT; the Nokia Beacon

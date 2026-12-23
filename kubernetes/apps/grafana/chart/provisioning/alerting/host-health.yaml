@@ -119,7 +119,7 @@ groups:
         - evaluator:
             params:
             # The hosts in ansible/inventory [homelab], less the VPS.
-            - 8
+            - 9
             type: lt
           operator:
             type: and
@@ -141,7 +141,7 @@ groups:
     execErrState: Error
     for: 15m
     annotations:
-      summary: Fewer than 8 hosts sent a health report in 13 hours.
+      summary: Fewer than 9 hosts sent a health report in 13 hours.
       description: A host is off, or its host-health.timer or Alloy stopped. Compare the hosts in Loki under
         {unit="host-health.service"} with ansible/inventory.
     labels:

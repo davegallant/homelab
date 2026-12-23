@@ -335,7 +335,7 @@ is_protected() {
   done < <(jq -r '.files[].path' "$PR_JSON")
   NAMES="$(jq -r '"\(.title // "") \(.headRefName // "")"' "$PR_JSON")"
   if [[ -n "$PROTECTED_PATTERN" ]] && grep -qiE "$PROTECTED_PATTERN" <<<"$NAMES"; then
-    PLAN_REASON="it updates Talos, Kubernetes or Cilium, which Foreman never merges"
+    PLAN_REASON="it updates Talos, Kubernetes, Cilium or Semaphore, which Foreman never merges"
     return 0
   fi
   return 1

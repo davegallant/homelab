@@ -40,6 +40,11 @@
   ansible.builtin.include_role:
     name: host_maintenance
 
+- name: Let Semaphore deploy this host
+  ansible.builtin.include_role:
+    name: semaphore_access
+  when: inventory_hostname in semaphore_managed_hosts
+
 - name: Remove rsyslog (journald handles logging)
   ansible.builtin.apt:
     name: rsyslog

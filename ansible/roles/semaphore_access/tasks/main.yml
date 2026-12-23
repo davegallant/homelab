@@ -1,0 +1,15 @@
+---
+# Role: semaphore_access. Lets Semaphore deploy this host over the LAN. Included
+# by tasks/install-common-packages.yml for semaphore_managed_hosts only.
+- name: Authorize Semaphore's SSH key
+  ansible.posix.authorized_key:
+    user: root
+    key: "{{ semaphore_public_key }}"
+    key_options: 'from="{{ semaphore_lan_ip }}"'
+
+- name: Allow SSH from Semaphore
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    from_ip: "{{ semaphore_lan_ip }}"

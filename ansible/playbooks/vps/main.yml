@@ -54,6 +54,7 @@
       igotify: [tag:monitored, tag:pangolin]
       kratos: [tag:external]
       muse: [tag:external]
+      semaphore: [tag:monitored, tag:semaphore]
       upsnap-debian: [tag:monitored]
   tasks:
     - ansible.builtin.include_tasks:
@@ -245,6 +246,12 @@
       ansible.builtin.set_fact:
         headscale_include_foreman_tests: >-
           {{ 'foreman' in (headscale_nodes.stdout | from_json | map(attribute='name') | list) }}
+      tags: [headscale_policy]
+
+    - name: Determine whether Semaphore policy tests apply
+      ansible.builtin.set_fact:
+        headscale_include_semaphore_tests: >-
+          {{ 'semaphore' in (headscale_nodes.stdout | from_json | map(attribute='name') | list) }}
       tags: [headscale_policy]
 
     - name: Copy Headscale policy

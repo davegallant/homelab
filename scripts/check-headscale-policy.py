@@ -52,6 +52,7 @@ def render_policy(expected_tags: dict, node_names: set[str]) -> str:
             if "tag:beszel-agent" in tags
         ),
         "headscale_include_foreman_tests": "foreman" in node_names,
+        "headscale_include_semaphore_tests": "semaphore" in node_names,
     }
     env = jinja2.Environment(
         undefined=jinja2.StrictUndefined,

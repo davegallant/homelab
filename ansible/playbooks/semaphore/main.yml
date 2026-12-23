@@ -1,0 +1,69 @@
+---
+- name: Install semaphore
+  hosts: semaphore
+  tasks:
+    - ansible.builtin.include_tasks:
+        file: ../../tasks/install-docker.yml
+
+    - ansible.builtin.include_tasks:
+        file: ../../tasks/install-common-packages.yml
+
+    - ansible.builtin.include_tasks:
+        file: ../../tasks/install-alloy.yml
+
+    - ansible.builtin.include_tasks:
+        file: ../../tasks/install-beszel-agent.yml
+
+    # The container runs as uid 1001. Private: config.json and the database hold
+    # the encrypted credentials and a key.
+    - name: Create Semaphore directories
+      ansible.builtin.file:
+        path: "~/{{ item }}"
+        state: directory
+        owner: "1001"
+        group: "0"
+        mode: "0700"
+      loop:
+        - data
+        - config
+
+    - name: Copy SSH client files
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "~/{{ item }}"
+        mode: "0644"
+      loop:
+        - ssh.conf
+        - known_hosts
+      register: semaphore_ssh_files
+
+    - name: Copy docker-compose.yml
+      ansible.builtin.template:
+        src: docker-compose.yml
+        dest: "~/docker-compose.yml"
+        mode: "0600"
+
+    - name: Enable UFW
+      community.general.ufw:
+        state: enabled
+        policy: deny
+
+    - ansible.builtin.include_tasks:
+        file: ../../tasks/docker-compose-up.yml
+
+    # A replaced file keeps its old content inside a running container.
+    - name: Restart Semaphore when its SSH files change # noqa: no-handler
+      community.docker.docker_container:
+        name: semaphore
+        state: started
+        restart: true
+      when: semaphore_ssh_files.changed
+
+    - name: Serve HTTPS over the tailnet
+      ansible.builtin.include_role:
+        name: tailnet_caddy
+        apply:
+          tags: ["tailnet_caddy"]
+      vars:
+        tailnet_caddy_upstream: "http://127.0.0.1:3000"
+      tags: ["tailnet_caddy"]

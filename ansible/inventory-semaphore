@@ -1,0 +1,8 @@
+# Semaphore's inventory: only the hosts it may deploy, by LAN address.
+[homelab]
+upsnap ansible_host=192.168.1.64
+igotify ansible_host=192.168.1.30
+bedrock ansible_host=192.168.1.141
+cinema ansible_host=192.168.1.83
+foreman ansible_host=192.168.1.47
+gotify ansible_host=192.168.1.100

@@ -1,0 +1,25 @@
+---
+# Run every night by Semaphore (playbooks/semaphore/README.md). It sits here, not
+# in playbooks/, because Semaphore looks for requirements.yml beside the playbook.
+# A host that fails or cannot be reached stops every later play.
+- import_playbook: playbooks/upsnap/main.yml
+- import_playbook: playbooks/igotify/main.yml
+- import_playbook: playbooks/bedrock/main.yml
+- import_playbook: playbooks/cinema/main.yml
+- import_playbook: playbooks/foreman/main.yml
+- import_playbook: playbooks/gotify/main.yml
+
+- name: Report the nightly run
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    # Also in check-only mode, so the trial proves the heartbeat.
+    - name: Send the heartbeat to Gatus
+      ansible.builtin.uri:
+        url: https://gatus.tail.davegallant.ca/api/v1/endpoints/semaphore_nightly/external?success=true
+        method: POST
+        headers:
+          Authorization: "Bearer {{ semaphore_gatus_token }}"
+      check_mode: false
+      no_log: true

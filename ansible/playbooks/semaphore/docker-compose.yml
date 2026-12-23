@@ -1,0 +1,31 @@
+services:
+  semaphore:
+    image: docker.io/semaphoreui/semaphore:v2.20.26@sha256:354676eb4ccf7e0cf136a68bbe59d1bce1dce63d286af84cb212177eecb6e33e
+    container_name: semaphore
+    restart: always
+    ports:
+      - "127.0.0.1:3000:3000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./data:/var/lib/semaphore
+      - ./config:/etc/semaphore
+      # Replaces the image's own file, which turns host key checking off.
+      - ./ssh.conf:/etc/ssh/ssh_config.d/semaphore.conf:ro
+      - ./known_hosts:/etc/ssh/known_hosts_homelab:ro
+    environment:
+      SEMAPHORE_DB_DIALECT: sqlite
+      # The admin is created on first start only.
+      SEMAPHORE_ADMIN: dave
+      SEMAPHORE_ADMIN_NAME: Dave
+      SEMAPHORE_ADMIN_EMAIL: admin@localhost
+      SEMAPHORE_ADMIN_PASSWORD: "{{ semaphore_admin_password }}"
+      SEMAPHORE_ACCESS_KEY_ENCRYPTION: "{{ semaphore_access_key_encryption }}"
+      SEMAPHORE_WEB_ROOT: "https://semaphore.{{ headscale_magic_dns_domain }}"
+      SEMAPHORE_SCHEDULE_TIMEZONE: America/Toronto
+      SEMAPHORE_MAX_PARALLEL_TASKS: "1"
+      SEMAPHORE_GOTIFY_ALERT: "True"
+      SEMAPHORE_GOTIFY_URL: https://gotify.davegallant.ca
+      SEMAPHORE_GOTIFY_TOKEN: "{{ semaphore_gotify_token }}"
