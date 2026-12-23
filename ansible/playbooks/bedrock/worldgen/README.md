@@ -12,4 +12,8 @@ Generates the castle, village, coaster, arena, parkour and redstone placed by th
   Build once with `scriptevent pimp:fuji` (resumes, `force` rebuilds). Region x -176..271, z -672..-177. It also opens
   the castle's north gate, so run `pimp:fuji force` again after a forced castle rebuild. Backup from before it:
   `/root/world-backup-pre-fuji-20261223`.
+- Giant crab claw (after the statue in Monbetsu, Hokkaido): `pack/scripts/crab.js` holds the shape; preview with
+  `node preview-crab.mjs out.png 270 5`. Build once with `scriptevent pimp:crab` (`force` rebuilds). It stands on the
+  shore north-west of Fuji, x -125..-66, z -674..-628. Backup from before it: the `pre-crab` snapshot in
+  `/root/world-backups/bedrock`.
 - World backup from before the first build: `/root/world-backup-pre-pimp-20261223` on the host.

@@ -25,12 +25,12 @@ tiles.sort((a, b) => Math.hypot(b.x + 32 - PEAK.x, b.z + 32 - PEAK.z) - Math.hyp
 const GATE = { x: -160, z: -176, x2: -145, z2: -145 };
 
 const perms = new Map();
-function perm(b) {
+export function perm(b) {
   if (!perms.has(b)) { const [id, st] = b.split("|"), s = {}; for (const kv of st?.split(",") ?? []) { const [k, v] = kv.split("="); s[k] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v; } perms.set(b, BlockPermutation.resolve(`minecraft:${id}`, s)); }
   return perms.get(b);
 }
 let ops = 0;
-async function fill(x1, y1, z1, x2, y2, z2, b) {
+export async function fill(x1, y1, z1, x2, y2, z2, b) {
   if (y2 < y1) return;
   if (x1 === x2 && y1 === y2 && z1 === z2) dim().setBlockPermutation({ x: x1, y: y1, z: z1 }, perm(b));
   else dim().fillBlocks(new BlockVolume({ x: x1, y: y1, z: z1 }, { x: x2, y: y2, z: z2 }), perm(b));

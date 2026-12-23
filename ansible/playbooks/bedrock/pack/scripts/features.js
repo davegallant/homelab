@@ -4,6 +4,8 @@ import { ORIGIN as O, SIZE, ARENA, PARKOUR, LAUNCHER, PORTALS } from "./data.js"
 import { loadLauncher } from "./builder.js";
 import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
 import { fujiDone } from "./fujibuild.js";
+import { CLAW, VIEW, LOOK } from "./crab.js";
+import { crabDone } from "./crabbuild.js";
 
 const dim = () => world.getDimension("overworld");
 // Design coordinates face west; the placed site is turned to face south.
@@ -12,13 +14,13 @@ const PLACES = {
   "Village square": at(24, 0, 80), "Castle courtyard": at(81, 6, 80), "Throne room": at(106, 6, 80), "Keep gallery": at(124, 65, 80),
   Coaster: at(50, 1, 137), Arena: at(51, 0, 26), Parkour: at(34, 0, 142), "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
 };
-const TRAILHEAD = "Mount Fuji trail", TOP = "Mount Fuji summit", HIKED = "pimp:fuji";
-PLACES[TRAILHEAD] = { x: -152.5, y: 68, z: -173.5 }; PLACES[TOP] = { x: SUMMIT.x + 0.5, y: SUMMIT.y + 0.5, z: SUMMIT.z + 0.5 };
+const TRAILHEAD = "Mount Fuji trail", TOP = "Mount Fuji summit", HIKED = "pimp:fuji", CRAB = "Crab claw";
+PLACES[TRAILHEAD] = { x: -152.5, y: 68, z: -173.5 }; PLACES[TOP] = { x: SUMMIT.x + 0.5, y: SUMMIT.y + 0.5, z: SUMMIT.z + 0.5 }; PLACES[CRAB] = VIEW;
 const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;
 const onFuji = (p) => p.x >= REGION.x && p.x < REGION.x + REGION.w && p.z >= REGION.z && p.z < REGION.z + REGION.d && p.y > 50;
 const near = (p, q, r) => Math.hypot(p.x - q.x, p.z - q.z) <= r && Math.abs(p.y - q.y) < 3;
-const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim() }); p.playSound("mob.endermen.portal"); };
+const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim(), ...(name === CRAB && { facingLocation: LOOK }) }); p.playSound("mob.endermen.portal"); };
 const safely = (f) => () => { try { f(); } catch (e) { console.warn(`[pimp] ${e}`); } };
 let done = () => false;
 
@@ -31,7 +33,7 @@ function giveStar(p) {
   const s = new ItemStack(STAR, 1); s.nameTag = STAR_NAME; s.keepOnDeath = true; inv.addItem(s);
 }
 async function menu(p) {
-  const names = Object.keys(PLACES).filter((n) => (n !== TRAILHEAD || fujiDone()) && (n !== TOP || (fujiDone() && p.getDynamicProperty(HIKED)))), f = new ActionFormData().title("World Menu");
+  const names = Object.keys(PLACES).filter((n) => (n !== TRAILHEAD || fujiDone()) && (n !== TOP || (fujiDone() && p.getDynamicProperty(HIKED))) && (n !== CRAB || crabDone())), f = new ActionFormData().title("World Menu");
   names.forEach((n) => f.button(n));
   f.button("§4Fight in the arena").button("§5Launch fireworks").button("§2Claim a plot").button("Back to world spawn");
   const { canceled, selection: s } = await f.show(p);
@@ -62,6 +64,7 @@ function labels() {
   add(at(56, 11, 80), "§l§bSchloss Himmelblau", 3); add(at(52, 5, 134), "§lCastle Coaster\n§rPlace a minecart and hop in", 1.5);
   add(at(50, 7, 26), "§l§cArena\n§rStart it from the World Menu", 1.5); add(at(33, 3, 142), "§lParkour\n§rStep on the plate to start", 1.5);
   if (fujiDone()) { add({ x: -152.5, y: 72, z: -174 }, "§l§fMount Fuji trail\n§rFollow the lanterns to the summit", 1.5); add({ x: SUMMIT.x + 0.5, y: SUMMIT.y + 6, z: SUMMIT.z + 0.5 }, "§l§fMount Fuji", 2); }
+  if (crabDone()) add({ x: CLAW.x + 25, y: CLAW.y + 2, z: CLAW.z + 6 }, "§l§6Giant Crab Claw\n§rMonbetsu, Hokkaido, 1983\nThere is a small door in the rear", 1.5);
 }
 
 /* Arena: players borrow survival mode and are pulled out before they can die */
@@ -172,8 +175,8 @@ export function startFeatures(isDone) {
   world.afterEvents.entitySpawn.subscribe(({ entity }) => system.runTimeout(safely(() => {
     if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location))) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
   }), 2));
-  let signed = false;
-  system.runInterval(safely(() => { if (!fujiDone()) return; if (!signed) { signed = true; labels(); } tickFuji(); }), 40);
+  let signed = "";
+  system.runInterval(safely(() => { const built = `${fujiDone()},${crabDone()}`; if (built !== signed) { signed = built; labels(); } if (fujiDone()) tickFuji(); }), 40);
   system.runInterval(safely(() => {
     if (!done()) return;
     if (!labelled) { labelled = true; labels(); world.getAllPlayers().forEach(giveStar); mobs().forEach((m) => m.remove()); }
