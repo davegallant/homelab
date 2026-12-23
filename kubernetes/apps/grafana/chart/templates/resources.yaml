@@ -59,6 +59,9 @@ spec:
               value: /etc/grafana/provisioning
             - name: GF_FEATURE_TOGGLES_ENABLE
               value: alertingSimplifiedRouting,alertingQueryAndExpressionsStepMode
+            # Used for the links in alerts.
+            - name: GF_SERVER_ROOT_URL
+              value: https://grafana.tail.davegallant.ca/
             - name: GF_AUTH_ANONYMOUS_ENABLED
               value: "false"
             - name: GOTIFY_ALERT_TOKEN
