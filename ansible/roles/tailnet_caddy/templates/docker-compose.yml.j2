@@ -13,3 +13,5 @@ services:
       - ./data:/data
       - ./config:/config
       - /etc/tailnet-caddy/desec_token:/run/secrets/desec_token:ro
+    security_opt:
+      - no-new-privileges:true

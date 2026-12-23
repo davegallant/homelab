@@ -27,6 +27,8 @@ services:
       - PANGOLIN_ENDPOINT={{ pangolin_endpoint }}
       - NEWT_ID={{ igotify_newt_id }}
       - NEWT_SECRET={{ igotify_newt_secret }}
+    security_opt:
+      - no-new-privileges:true
 
 networks:
   igotify:

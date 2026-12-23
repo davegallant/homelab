@@ -12,3 +12,5 @@ services:
       - ./data:/app/pb_data
     environment:
       - TZ=America/Toronto
+    security_opt:
+      - no-new-privileges:true

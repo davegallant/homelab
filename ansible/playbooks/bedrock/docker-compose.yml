@@ -15,3 +15,5 @@ services:
     stdin_open: true
     tty: true
     restart: always
+    security_opt:
+      - no-new-privileges:true

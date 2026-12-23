@@ -7,3 +7,5 @@ services:
     volumes:
       - ./work:/opt/adguardhome/work
       - ./conf:/opt/adguardhome/conf
+    security_opt:
+      - no-new-privileges:true
