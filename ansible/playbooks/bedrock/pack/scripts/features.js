@@ -1,11 +1,12 @@
-import { world, system, ItemStack, GameMode, TextPrimitive, BlockPermutation } from "@minecraft/server";
+import { world, system, ItemStack, GameMode, TextPrimitive, BlockPermutation, BlockVolume } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { ORIGIN as O, SIZE, ARENA, PARKOUR, LAUNCHER, PORTALS } from "./data.js";
+import { ORIGIN as O, SIZE, ARENA, PARKOUR, LAUNCHER } from "./data.js";
 import { loadLauncher } from "./builder.js";
 import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
 import { fujiDone } from "./fujibuild.js";
 import { CLAW, VIEW, LOOK } from "./crab.js";
 import { crabDone } from "./crabbuild.js";
+import { ARCHES } from "./arches.js";
 import { SPOTS } from "./spots.js";
 import { startTravel, travelMenu } from "./travel.js";
 
@@ -69,7 +70,6 @@ function labels() {
   const m = world.primitiveShapesManager;
   shown.forEach((t) => m.removeText(t)); shown = [];
   const add = (p, text, scale = 1) => { const t = new TextPrimitive(p, text); t.scale = scale; m.addText(t, dim()); shown.push(t); };
-  for (const p of PORTALS) add(at(13, 5, p.z + 2), `§l${p.name}`);
   PLOTS.forEach((x, i) => add(at(x + 8.5, 4, 21), world.getDynamicProperty(`pimp:plot${i}`) ? `§l§e${world.getDynamicProperty(`pimp:plot${i}`)}` : "§lFree plot", 2));
   add(at(56, 11, 80), "§l§bSchloss Himmelblau", 3); add(at(52, 5, 134), "§lCastle Coaster\n§rPlace a minecart and hop in", 1.5);
   add(at(50, 7, 26), "§l§cArena\n§rStart it from the World Menu", 1.5); add(at(33, 3, 142), "§lParkour\n§rStep on the plate to start", 1.5);
@@ -176,6 +176,13 @@ function tickFuji() {
   });
 }
 
+const CLEARED = "pimp:arches";
+function clearArches() {
+  if (!done() || world.getDynamicProperty(CLEARED) || !ARCHES.every(({ from, to }) => [from, to].every((c) => dim().isChunkLoaded(at(...c))))) return;
+  for (const { from, to, was, now } of ARCHES) dim().fillBlocks(new BlockVolume(at(...from), at(...to)), `minecraft:${now}`, { blockFilter: { includeTypes: was.map((b) => `minecraft:${b}`) } });
+  world.setDynamicProperty(CLEARED, true); console.warn("[pimp] arches cleared");
+}
+
 export function startFeatures(isDone) {
   done = isDone; startTravel();
   let labelled = false, lastTime = world.getTimeOfDay();
@@ -185,6 +192,7 @@ export function startFeatures(isDone) {
   world.afterEvents.entitySpawn.subscribe(({ entity }) => system.runTimeout(safely(() => {
     if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location))) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
   }), 2));
+  system.runInterval(safely(clearArches), 100);
   let signed = "";
   system.runInterval(safely(() => { const built = `${fujiDone()},${crabDone()}`; if (built !== signed) { signed = built; labels(); } if (fujiDone()) tickFuji(); }), 40);
   system.runInterval(safely(() => {
@@ -193,8 +201,6 @@ export function startFeatures(isDone) {
     const here = world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld" && inSite(p.location));
     for (const p of here) {
       tickParkour(p);
-      const x = O.z + SIZE - p.location.z, y = p.location.y - O.y, z = p.location.x - O.x;
-      if (x >= 11 && x < 12 && y >= -0.5 && y < 4) { const g = PORTALS.find((q) => z >= q.z + 1 && z < q.z + 4); if (g) go(p, g.name); }
     }
     tickArena();
     const t = world.getTimeOfDay();

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { build } from "./build.mjs";
 import { rotate, toOps } from "./canvas.mjs";
 import { trackCells } from "./rides.mjs";
+import { ARCHES } from "../pack/scripts/arches.js";
 import * as data from "../pack/scripts/data.js";
 
 const canvas = build(), turned = rotate(canvas);
@@ -36,4 +37,8 @@ test("four turns bring the design back to where it started", () => {
   const back = rotate(rotate(rotate(turned)));
   assert.equal(back.cells.size, canvas.cells.size);
   for (const [k, q] of canvas.cells) assert.equal(back.cells.get(k).block, q.block);
+});
+test("the village arches are out of the design, and clearing them touches nothing else", () => {
+  for (const { from: [x1, y1, z1], to: [x2, y2, z2] } of ARCHES) for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) assert.equal(canvas.get(x, y, z), undefined, `${x},${y},${z}`);
+  assert.equal(data.PORTALS, undefined);
 });

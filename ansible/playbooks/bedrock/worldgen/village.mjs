@@ -46,11 +46,6 @@ function stall(c, x, z, wool, goods) {
   c.set(x + 1, 2, z + 1, lantern(true));
 }
 
-export const PORTALS = [
-  { name: "Throne room", z: 67, color: "purple" }, { name: "Keep gallery", z: 73, color: "blue" },
-  { name: "Coaster", z: 79, color: "red" }, { name: "Arena", z: 85, color: "orange" }, { name: "Parkour", z: 91, color: "lime" },
-];
-
 export function village(c) {
   c.at("foundations");
   c.box(14, -1, 74, 59, -1, 86, (x, y, z) => ["stone_bricks", "cobblestone", "polished_andesite", "stone_bricks"][(x * 7 + z * 3) % 4]);
@@ -83,14 +78,6 @@ export function village(c) {
   }
   c.set(38, 24, 80, "gold_block"); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.set(38 + a, 25, 80 + b, "gold_block"); c.set(38, 25, 80, LIGHT); c.set(38, 26, 80, "gold_block");
   for (const [x, z, w] of [[35, 78, "blue"], [41, 82, "magenta"], [36, 83, "lime"], [40, 77, "red"]]) c.set(x, 0, z, w + "_wool");
-
-  // Portal arches
-  for (const p of PORTALS) {
-    c.at("village");
-    c.box(11, 0, p.z, 11, 5, p.z + 4, "quartz_bricks"); c.box(11, 0, p.z + 1, 11, 3, p.z + 3, "air"); c.set(11, 5, p.z + 2, "gold_block");
-    c.box(10, 0, p.z + 1, 10, 3, p.z + 3, p.color + "_stained_glass"); c.box(9, 0, p.z + 1, 9, 3, p.z + 3, LIGHT);
-    c.box(11, -1, p.z + 1, 13, -1, p.z + 3, p.color + "_concrete");
-  }
 
   // Street lamps
   c.at("details");
