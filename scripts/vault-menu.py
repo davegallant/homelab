@@ -9,6 +9,7 @@ change. Nothing is written until you choose Save.
 """
 
 import base64
+import contextlib
 import copy
 import getpass
 import importlib.util
@@ -22,6 +23,9 @@ import string
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 
 import yaml
 from ansible.parsing.vault import AnsibleVaultError, VaultLib, VaultSecret
@@ -305,8 +309,12 @@ def choose(title, options):
             print("  No match.")
 
 
+def clipboard():
+    return next((name for name in ("pbcopy", "wl-copy") if shutil.which(name)), None)
+
+
 def offer_copy(value):
-    tool = next((name for name in ("pbcopy", "wl-copy") if shutil.which(name)), None)
+    tool = clipboard()
     if tool and yes("Copy it to the clipboard, to paste somewhere else?"):
         subprocess.run([tool], input=value.encode(), check=True)
         print("  Copied. Your clipboard now holds the secret.")
@@ -408,19 +416,185 @@ def do_delete(text):
     return delete_variable(text, name), f"deleted {name}"
 
 
+def do_copy(text):
+    name = choose("Copy which value to the clipboard?", variables(text))
+    value = parse(text)[name]
+    if isinstance(value, dict):
+        value = value[choose(f"Which entry of {name}?", [(key, str(key)) for key in value])]
+    tool = clipboard()
+    if tool is None:
+        raise EditError("no clipboard tool (pbcopy or wl-copy) was found")
+    subprocess.run([tool], input=str(value).encode(), check=True)
+    print("  Copied. Your clipboard now holds the secret.")
+    return text, None
+
+
+# --- setting up Semaphore --------------------------------------------------
+
+GOTIFY = "https://gotify.davegallant.ca"
+DESEC = "https://desec.io/api/v1/auth"
+CADDY_TOKENS = "desec_tailnet_caddy_tokens"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: it would carry the credentials along."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def http(method, url, headers, body=None):
+    """A JSON request. Errors name the service and status, never the content."""
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(url, data, {"Content-Type": "application/json", **headers}, method=method)
+    host = urllib.parse.urlsplit(url).hostname
+    try:
+        with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
+            content = response.read()
+    except urllib.error.HTTPError as error:
+        failure = EditError(f"{host} refused the request (HTTP {error.code})")
+        failure.status = error.code
+        raise failure from None
+    except OSError as error:
+        raise EditError(f"could not reach {host} ({type(error).__name__})") from None
+    return json.loads(content) if content else None
+
+
+def gotify_token(text, name):
+    """Create a Gotify application and return its token."""
+    body = {"name": name, "description": "Created by just vault"}
+    key = parse(text).get("homepage_gotify_api_key")
+    if key:
+        try:
+            return http("POST", f"{GOTIFY}/application", {"X-Gotify-Key": str(key)}, body)["token"]
+        except EditError as error:
+            if getattr(error, "status", None) not in (401, 403):
+                raise
+    print("\nLog in to Gotify to create the application.")
+    login = f"{ask('Gotify username')}:{getpass.getpass('Gotify password (hidden): ')}"
+    basic = base64.b64encode(login.encode()).decode()
+    return http("POST", f"{GOTIFY}/application", {"Authorization": f"Basic {basic}"}, body)["token"]
+
+
+def desec_token(like, name):
+    """Create a deSEC token for name with the limits of the one for like."""
+    print("\nLog in to deSEC to create the DNS token.")
+    login = http("POST", f"{DESEC}/login/", {}, {
+        "email": ask("deSEC email"), "password": getpass.getpass("deSEC password (hidden): ")})
+    headers = {"Authorization": f"Token {login['token']}"}
+    try:
+        factors = http("GET", f"{DESEC}/totp/", headers)
+        if factors:
+            code = ask("deSEC two-factor code", re.compile(r"\d{6}"), "Enter the six digits.")
+            http("POST", f"{DESEC}/totp/{factors[0]['id']}/verify/", headers, {"code": code})
+        return copy_desec_token(headers, like, name)
+    finally:
+        with contextlib.suppress(EditError):
+            http("POST", f"{DESEC}/logout/", headers)
+
+
+def copy_desec_token(headers, like, name):
+    def policies(token):
+        return http("GET", f"{DESEC}/tokens/{token['id']}/policies/rrsets/", headers)
+
+    def limits(items, swap=False):
+        rows = [[item[field] for field in ("domain", "subname", "type", "perm_write")] for item in items]
+        for row in rows:
+            if swap and row[1]:
+                row[1] = re.sub(rf"\b{re.escape(like)}\b", name, row[1])
+        # The default policy (all null) has to be created first.
+        return sorted(rows, key=lambda row: [str(value or "") for value in row])
+
+    matches = []
+    for token in http("GET", f"{DESEC}/tokens/", headers):
+        items = policies(token)
+        if any(re.search(rf"\b{re.escape(like)}\b", item["subname"] or "") for item in items):
+            matches.append((token, items))
+    if len(matches) != 1:
+        raise EditError(f"expected one deSEC token limited to {like}, found {len(matches)}")
+    source, items = matches[0]
+    wanted = limits(items, swap=True)
+    if wanted[0][:3] != [None, None, None] or wanted[0][3]:
+        raise EditError(f"the deSEC token for {like} is not deny-by-default, so it was not copied")
+
+    settings = {field: source[field] for field in ("allowed_subnets", "max_age", "max_unused_period")}
+    created = http("POST", f"{DESEC}/tokens/", headers, {"name": f"caddy {name}", **settings})
+    try:
+        for domain, subname, kind, write in wanted:
+            http("POST", f"{DESEC}/tokens/{created['id']}/policies/rrsets/", headers,
+                 {"domain": domain, "subname": subname, "type": kind, "perm_write": write})
+        if limits(policies(created)) != wanted:
+            raise EditError("the new deSEC token's limits did not match")
+    except BaseException:
+        # Until its policies exist the token can write everything.
+        try:
+            http("DELETE", f"{DESEC}/tokens/{created['id']}/", headers)
+        except EditError:
+            print(f"  Delete the deSEC token named 'caddy {name}' by hand: it has no limits.")
+        raise
+    return created["token"]
+
+
+def do_semaphore(text):
+    """Create every Vault value Semaphore needs that is missing."""
+    made = []
+
+    def step(label, edit):
+        nonlocal text
+        try:
+            text = edit()
+        # Never lose the earlier steps: their tokens already exist elsewhere.
+        except (Cancelled, KeyboardInterrupt, EOFError):
+            print(f"\n  Skipped {label}.")
+        except EditError as error:
+            print(f"  Not done, {label}: {error}.")
+        except (KeyError, IndexError, TypeError, ValueError) as error:
+            print(f"  Not done, {label}: unexpected answer ({type(error).__name__}).")
+        else:
+            made.append(f"added {label}")
+            print(f"  OK: {label}")
+
+    values = [
+        ("semaphore_admin_password", lambda: "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(32)),
+         "Semaphore admin login (user dave)",
+         "Change it in Semaphore, then here. This value only sets the first login."),
+        ("semaphore_access_key_encryption", lambda: base64.b64encode(secrets.token_bytes(32)).decode(),
+         "Decrypts the credentials stored in Semaphore: the deploy SSH key and the Vault password",
+         "Re-enter Semaphore's stored credentials after changing it"),
+        ("semaphore_gatus_token", lambda: secrets.token_hex(32),
+         "Push results to the semaphore_nightly endpoint in Gatus",
+         "Generate a new one, then deploy gatus; Semaphore reads it from Git"),
+        ("semaphore_gotify_token", lambda: gotify_token(text, "Semaphore"),
+         "Send messages as the Gotify application Semaphore",
+         "Create a new Gotify application, then deploy semaphore"),
+    ]
+    present = parse(text)
+    for name, create, grants, rotate in values:
+        if name not in present:
+            step(name, lambda: add_variable(text, name, create(), grants, rotate))
+    if "semaphore" not in (present.get(CADDY_TOKENS) or {}):
+        step(f"{CADDY_TOKENS}.semaphore",
+             lambda: add_entry(text, CADDY_TOKENS, "semaphore", desec_token("upsnap", "semaphore")))
+    if not made:
+        print("  Nothing was added.")
+    return text, made
+
+
 ACTIONS = [
+    (do_semaphore, "Set up Semaphore (creates everything missing, then saves)"),
     (do_add, "Add a secret"),
     (do_change, "Change a value, or add an entry to a group"),
     (do_describe, "Change a description"),
     (do_delete, "Delete a secret"),
     (do_list, "List secrets (names only)"),
+    (do_copy, "Copy a value to the clipboard"),
     ("save", "Save and quit"),
     ("quit", "Quit without saving"),
 ]
 
 
-def finish(vault, text, original, changes, path):
-    """Save after confirmation. True when it is time to quit."""
+def finish(vault, text, original, changes, path, confirm=True):
+    """Save, after confirmation by default. True when it is time to quit."""
     if not changes:
         print("  Nothing to save.")
         return True
@@ -429,7 +603,7 @@ def finish(vault, text, original, changes, path):
         print(f"  - {change}")
     for problem in lint(text):
         print(f"  Lint will report: {problem}")
-    if not yes("Save?"):
+    if confirm and not yes("Save?"):
         return False
     save(vault, text, original, path)
     print("Saved, encrypted. Commit it when you are ready.")
@@ -456,6 +630,14 @@ def menu(vault, text, original, path):
                     return
             elif action == "save":
                 if finish(vault, text, original, changes, path):
+                    return
+            elif action is do_semaphore:
+                if changes:
+                    print("  Save or discard your other changes first.")
+                    continue
+                text, changes = action(text)
+                # Save at once: the new tokens already exist at Gotify and deSEC.
+                if changes and finish(vault, text, original, changes, path, confirm=False):
                     return
             else:
                 text, change = action(text)
