@@ -12,6 +12,17 @@
     name: wireguard-tools
     state: present
 
+# Gerbil runs without SYS_MODULE, so the host loads the modules it uses
+# (WireGuard, and TCPMSS for its MSS clamping rules), now and at boot.
+- name: Load WireGuard and TCPMSS kernel modules
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+    persistent: present
+  loop:
+    - wireguard
+    - xt_TCPMSS
+
 - name: Copy wg-beszel configuration
   ansible.builtin.template:
     src: "{{ playbook_dir }}/wg-beszel.conf.j2"

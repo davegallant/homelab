@@ -31,6 +31,8 @@ services:
       interval: 10s
       timeout: 10s
       retries: 15
+    security_opt:
+      - no-new-privileges:true
 
   pangolin:
     # https://github.com/fosrl/pangolin/releases
@@ -48,6 +50,8 @@ services:
       interval: 10s
       timeout: 10s
       retries: 15
+    security_opt:
+      - no-new-privileges:true
 
   gerbil:
     # https://github.com/fosrl/gerbil/releases
@@ -63,15 +67,17 @@ services:
       - --remoteConfig=http://pangolin:3001/api/v1/
     volumes:
       - ./config/:/var/config
+    # No SYS_MODULE: the host loads the modules (install-wireguard-beszel.yml).
     cap_add:
       - NET_ADMIN
-      - SYS_MODULE
     ports:
       - 51820:51820/udp
       - 21820:21820/udp
       - 443:443
       - 80:80
       - 19132:19132/udp
+    security_opt:
+      - no-new-privileges:true
 
   traefik:
     image: docker.io/traefik:v3.8@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
@@ -87,6 +93,8 @@ services:
       - ./config/traefik:/etc/traefik:ro
       - ./config/letsencrypt:/letsencrypt
       - ./config/traefik/logs:/var/log/traefik
+    security_opt:
+      - no-new-privileges:true
 
 networks:
   default:

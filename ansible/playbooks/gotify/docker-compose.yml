@@ -47,6 +47,8 @@ services:
       - PANGOLIN_ENDPOINT={{ pangolin_endpoint }}
       - NEWT_ID={{ gotify_newt_id }}
       - NEWT_SECRET={{ gotify_newt_secret }}
+    security_opt:
+      - no-new-privileges:true
 networks:
   gotify:
     name: gotify
