@@ -60,9 +60,15 @@ class HostMaintenanceTest(unittest.TestCase):
         self.assertIn("status=FAIL reasons=\"unattended upgrades are not configured", self.health())
 
     def test_new_host_gets_grace_then_fails(self):
-        self.touch("etc/apt/apt.conf.d/20auto-upgrades", 1)
+        # The config file keeps the package's build date, not the install date.
+        self.touch("etc/apt/apt.conf.d/20auto-upgrades", 700)
+        self.touch("var/lib/dpkg/info/unattended-upgrades.list", 1)
         self.assertIn("status=OK", self.health())
-        self.touch("etc/apt/apt.conf.d/20auto-upgrades", 5)
+        self.touch("var/lib/dpkg/info/unattended-upgrades.list", 5)
+        self.assertIn("have never run", self.health())
+
+    def test_configured_without_the_package_fails(self):
+        self.touch("etc/apt/apt.conf.d/20auto-upgrades", 1)
         self.assertIn("have never run", self.health())
 
     def test_stale_patching_and_reboot(self):

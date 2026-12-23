@@ -11,6 +11,8 @@ set -euo pipefail
 ROOT="${HOST_HEALTH_ROOT:-}"
 STAMP="$ROOT/var/lib/apt/periodic/unattended-upgrades-stamp"
 APT_CONFIG="$ROOT/etc/apt/apt.conf.d/20auto-upgrades"
+# dpkg writes this at install; the config file keeps the package's build date.
+INSTALLED="$ROOT/var/lib/dpkg/info/unattended-upgrades.list"
 REBOOT_REQUIRED="$ROOT/var/run/reboot-required"
 IGNORED=" ${HOST_HEALTH_IGNORED_UNITS:-} "
 # The DNS hosts install every second or third day (host_update_days).
@@ -26,8 +28,8 @@ REASONS=()
 if [[ ! -e "$APT_CONFIG" ]]; then
   REASONS+=("unattended upgrades are not configured")
 elif [[ ! -e "$STAMP" ]]; then
-  # A newly configured host has no stamp until its first daily run.
-  if older_than_days "$APT_CONFIG" "$MAX_PATCH_AGE_DAYS"; then
+  # A new host has no stamp until its first daily run.
+  if [[ ! -e "$INSTALLED" ]] || older_than_days "$INSTALLED" "$MAX_PATCH_AGE_DAYS"; then
     REASONS+=("unattended upgrades have never run")
   fi
 elif older_than_days "$STAMP" "$MAX_PATCH_AGE_DAYS"; then
