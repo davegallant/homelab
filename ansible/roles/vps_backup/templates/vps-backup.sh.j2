@@ -17,6 +17,7 @@
 set -uo pipefail
 
 CONFIG="${HOME:-/root}/config"
+HEADSCALE="${HOME:-/root}/headscale"
 # Stage under /var/tmp so backups do not depend on the size of /tmp.
 STAGING="$(mktemp -d /var/tmp/vps-backup.XXXXXX)"
 
@@ -53,7 +54,7 @@ sqlite_backup() {
 }
 
 # Consistent SQLite copies while the services keep running.
-sqlite_backup "$CONFIG/headscale/data/db.sqlite" "$STAGING/headscale-db.sqlite" \
+sqlite_backup "$HEADSCALE/data/db.sqlite" "$STAGING/headscale-db.sqlite" \
     || fail "sqlite .backup of Headscale DB failed after retries on $(hostname)"
 sqlite_backup "$CONFIG/db/db.sqlite" "$STAGING/pangolin-db.sqlite" \
     || fail "sqlite .backup of Pangolin DB failed after retries on $(hostname)"
@@ -61,13 +62,13 @@ sqlite_backup "$CONFIG/db/db.sqlite" "$STAGING/pangolin-db.sqlite" \
 # Static secrets/state.
 mkdir -p "$STAGING/files" \
     || fail "creating staging dir failed on $(hostname)"
-cp "$CONFIG/headscale/data/noise_private.key" "$STAGING/files/" \
+cp "$HEADSCALE/data/noise_private.key" "$STAGING/files/" \
     || fail "copying noise key failed on $(hostname)"
 cp "$CONFIG/key" "$STAGING/files/gerbil.key" \
     || fail "copying gerbil key failed on $(hostname)"
 cp "$CONFIG/letsencrypt/acme.json" "$STAGING/files/" \
     || fail "copying acme.json failed on $(hostname)"
-cp "$CONFIG/headscale/config.yaml" "$STAGING/files/" \
+cp "$HEADSCALE/config.yaml" "$STAGING/files/" \
     || fail "copying headscale config failed on $(hostname)"
 
 restic backup "$STAGING" --tag {{ vps_backup_tag }} \
