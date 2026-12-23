@@ -67,6 +67,10 @@ run playbook="main" *args:
 edit-secrets:
     cd ansible && ansible-vault edit group_vars/all/secrets.yaml --vault-password-file "${ANSIBLE_VAULT_PASSWORD_FILE:-$PWD/vault-password.sh}"
 
+# Add, change or delete Vault secrets from a menu
+vault:
+    python3 scripts/vault-menu.py
+
 # Show when each Vault secret's value last changed, oldest first (from Git history)
 secret-ages:
     cd ansible && if [ -n "${ANSIBLE_VAULT_PASSWORD_FILE:-}" ]; then python3 ../scripts/secret-ages.py; else ANSIBLE_VAULT_PASSWORD_FILE="$PWD/vault-password.sh" ./vault-password.sh --run python3 ../scripts/secret-ages.py; fi
