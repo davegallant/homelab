@@ -6,6 +6,7 @@ import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
 import { fujiDone } from "./fujibuild.js";
 import { CLAW, VIEW, LOOK } from "./crab.js";
 import { crabDone } from "./crabbuild.js";
+import { SPOTS } from "./spots.js";
 import { startTravel, travelMenu } from "./travel.js";
 
 const dim = () => world.getDimension("overworld");
@@ -17,11 +18,13 @@ const PLACES = {
 };
 const TRAILHEAD = "Mount Fuji trail", TOP = "Mount Fuji summit", HIKED = "pimp:fuji", CRAB = "Crab claw";
 PLACES[TRAILHEAD] = { x: -152.5, y: 68, z: -173.5 }; PLACES[TOP] = { x: SUMMIT.x + 0.5, y: SUMMIT.y + 0.5, z: SUMMIT.z + 0.5 }; PLACES[CRAB] = VIEW;
+const FACING = { [CRAB]: LOOK };
+for (const { name, at, look } of Object.values(SPOTS)) { PLACES[name] = at; FACING[name] = look; }
 const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;
 const onFuji = (p) => p.x >= REGION.x && p.x < REGION.x + REGION.w && p.z >= REGION.z && p.z < REGION.z + REGION.d && p.y > 50;
 const near = (p, q, r) => Math.hypot(p.x - q.x, p.z - q.z) <= r && Math.abs(p.y - q.y) < 3;
-const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim(), ...(name === CRAB && { facingLocation: LOOK }) }); p.playSound("mob.endermen.portal"); };
+const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim(), ...(FACING[name] && { facingLocation: FACING[name] }) }); p.playSound("mob.endermen.portal"); };
 const safely = (f) => () => { try { f(); } catch (e) { console.warn(`[pimp] ${e}`); } };
 let done = () => false;
 
