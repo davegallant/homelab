@@ -8,16 +8,16 @@ pattern Dave's TrueNAS backups already use.
 
 ## What gets backed up
 
-Everything under `~/config` that Ansible does **not** manage (i.e. not in git):
+Everything under `~/config` and `~/headscale` that Ansible does **not** manage (i.e. not in git):
 
 | Staged as | Source | Contents |
 |---|---|---|
-| `headscale-db.sqlite` | `~/config/headscale/data/db.sqlite` | Headscale DB: nodes, routes, active policy — the whole tailnet state. The policy source is in `ansible/playbooks/vps/policy.headscale.hujson.j2`. |
+| `headscale-db.sqlite` | `~/headscale/data/db.sqlite` | Headscale DB: nodes, routes, active policy — the whole tailnet state. The policy source is in `ansible/playbooks/vps/policy.headscale.hujson.j2`. |
 | `pangolin-db.sqlite` | `~/config/db/db.sqlite` | Pangolin DB: sites, resources, users |
-| `files/noise_private.key` | `~/config/headscale/data/noise_private.key` | Headscale identity key (a restored Headscale needs this) |
+| `files/noise_private.key` | `~/headscale/data/noise_private.key` | Headscale identity key (a restored Headscale needs this) |
 | `files/gerbil.key` | `~/config/key` | Gerbil WireGuard private key |
 | `files/acme.json` | `~/config/letsencrypt/acme.json` | Traefik certs (renewable, but avoids rate limits on rebuild) |
-| `files/config.yaml` | `~/config/headscale/` | Headscale config (also in git, harmless to include) |
+| `files/config.yaml` | `~/headscale/` | Headscale config (also in git, harmless to include) |
 
 SQLite files are copied with `sqlite3 .backup` first, so the snapshot is
 consistent while the services keep running. Everything else on the VPS
@@ -74,7 +74,7 @@ ssh vps "export RESTIC_REPOSITORY=rclone:gdrive:vps-backup RESTIC_PASSWORD_FILE=
 ssh vps "docker compose -f ~/docker-compose.yml -p pangolin down"
 
 # 3. Copy state back into place, e.g.:
-ssh vps "cp /tmp/vps-restore/<staging>/headscale-db.sqlite ~/config/headscale/data/db.sqlite"
+ssh vps "cp /tmp/vps-restore/<staging>/headscale-db.sqlite ~/headscale/data/db.sqlite"
 ssh vps "cp /tmp/vps-restore/<staging>/pangolin-db.sqlite ~/config/db/db.sqlite"
 # ... same pattern for files/ (noise_private.key, gerbil.key, acme.json)
 
@@ -108,14 +108,14 @@ and update DNS for the VPS's public hostnames.
 
 3. **Lay the state into place**:
    ```sh
-   mkdir -p ~/config/headscale/data ~/config/db ~/config/letsencrypt
+   mkdir -p ~/headscale/data ~/config/db ~/config/letsencrypt
    S=$(dirname $(find /tmp/vps-restore -name 'headscale-db.sqlite' | head -1))
-   cp $S/headscale-db.sqlite ~/config/headscale/data/db.sqlite
+   cp $S/headscale-db.sqlite ~/headscale/data/db.sqlite
    cp $S/pangolin-db.sqlite ~/config/db/db.sqlite
-   cp $S/files/noise_private.key ~/config/headscale/data/
+   cp $S/files/noise_private.key ~/headscale/data/
    cp $S/files/gerbil.key ~/config/key
    cp $S/files/acme.json ~/config/letsencrypt/
-   chmod 600 ~/config/key ~/config/headscale/data/noise_private.key
+   chmod 600 ~/config/key ~/headscale/data/noise_private.key
    ```
 
 4. **Run the playbook** from your Mac (`just run main --limit vps`).

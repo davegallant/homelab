@@ -66,6 +66,45 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-wireguard-beszel.yml
 
+    # Headscale state lives outside ~/config, which Pangolin and Gerbil mount
+    # read-write. Move it once, with Headscale stopped so SQLite is checkpointed.
+    - name: Check for Headscale state in the old location
+      ansible.builtin.stat:
+        path: "{{ ansible_facts['env']['HOME'] }}/config/headscale"
+      register: headscale_old_dir
+
+    - name: Check for Headscale state in the new location
+      ansible.builtin.stat:
+        path: "{{ ansible_facts['env']['HOME'] }}/headscale"
+      register: headscale_new_dir
+
+    - name: Refuse to run with Headscale state in both locations
+      ansible.builtin.assert:
+        that: not (headscale_old_dir.stat.exists and headscale_new_dir.stat.exists)
+        fail_msg: "Both ~/config/headscale and ~/headscale exist. Decide which holds the live database and remove the other."
+
+    - name: Stop Headscale before moving its state
+      ansible.builtin.command:
+        cmd: docker stop headscale
+      changed_when: true
+      when: headscale_old_dir.stat.exists
+
+    - name: Move Headscale state out of the Pangolin config directory
+      ansible.builtin.command:
+        cmd: mv --no-target-directory config/headscale headscale
+        chdir: "{{ ansible_facts['env']['HOME'] }}"
+        creates: "{{ ansible_facts['env']['HOME'] }}/headscale"
+      when: headscale_old_dir.stat.exists
+
+    - name: Create Headscale directories
+      ansible.builtin.file:
+        path: "{{ ansible_facts['env']['HOME'] }}/{{ item }}"
+        state: directory
+        mode: "0700"
+      loop:
+        - headscale
+        - headscale/data
+
     - name: Create pangolin config directories
       ansible.builtin.file:
         path: "{{ ansible_facts['env']['HOME'] }}/{{ item }}"
@@ -75,8 +114,6 @@
         - config
         - config/db
         - config/letsencrypt
-        - config/headscale
-        - config/headscale/data
         - config/traefik
         - config/traefik/logs
 
@@ -97,7 +134,7 @@
     - name: Copy Headscale config
       ansible.builtin.template:
         src: headscale_config.yaml.j2
-        dest: "~/config/headscale/config.yaml"
+        dest: "~/headscale/config.yaml"
         mode: "0640"
       register: headscale_config
 
@@ -205,7 +242,7 @@
     - name: Copy Headscale policy
       ansible.builtin.template:
         src: policy.headscale.hujson.j2
-        dest: "~/config/headscale/policy.hujson"
+        dest: "~/headscale/policy.hujson"
         mode: "0640"
       tags: [headscale_policy]
 
@@ -225,7 +262,7 @@
     - name: Copy bootstrap Headscale policy without Gatus tests
       ansible.builtin.template:
         src: policy.headscale.hujson.j2
-        dest: "~/config/headscale/policy-bootstrap.hujson"
+        dest: "~/headscale/policy-bootstrap.hujson"
         mode: "0640"
       vars:
         headscale_include_gatus_tests: false

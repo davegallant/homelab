@@ -4,6 +4,7 @@
 #   db/db.sqlite        - Pangolin's database: all sites, resources, users. Do not delete.
 #   key                 - Gerbil's WireGuard key, generated on first run.
 #   letsencrypt/acme.json - Traefik's certificates, renewed in place.
+# Headscale's database and private key are in ~/headscale/data, outside ./config.
 # Seed those by keeping the existing VPS deployment; Ansible only manages the
 # files templated by main.yml.
 
@@ -24,8 +25,9 @@ services:
       - /var/run/headscale
     command: serve
     volumes:
-      - ./config/headscale:/etc/headscale:ro
-      - ./config/headscale/data:/var/lib/headscale
+      # Not under ./config: Pangolin and Gerbil mount all of that read-write.
+      - ./headscale:/etc/headscale:ro
+      - ./headscale/data:/var/lib/headscale
     healthcheck:
       test: ["CMD", "headscale", "health"]
       interval: 10s
