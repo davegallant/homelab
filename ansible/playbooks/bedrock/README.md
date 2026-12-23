@@ -1,7 +1,7 @@
 # Bedrock worlds
 
 One shared Minecraft Bedrock world and one creative, peaceful world per kid, all on the `bedrock` LXC.
-Add-ons: the shared world's castle (`worldgen/README.md`), the kids' worlds' build kit (`buildkit/README.md`), and the
+Add-ons: the shared world's castle (`worldgen/README.md`) and snow (`snow/README.md`), the kids' worlds' build kit (`buildkit/README.md`), and the
 World Menu with trips between the worlds (`worldmenu/README.md`).
 
 | World | Container | TCP | UDP | Data on host |

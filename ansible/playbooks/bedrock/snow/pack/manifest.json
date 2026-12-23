@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Snow",
+    "description": "Rain falls as snow",
+    "uuid": "3f0c1a52-6f0e-4b8e-8c57-0d5a2e7f4b01",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "3f0c1a52-6f0e-4b8e-8c57-0d5a2e7f4b02",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}
