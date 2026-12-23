@@ -1,0 +1,11 @@
+# Managed by Ansible (playbooks/bedrock).
+[Unit]
+Description={{ item.description }}
+
+[Timer]
+OnCalendar={{ item.schedule }}
+AccuracySec=1m
+Persistent={{ item.persistent | lower }}
+
+[Install]
+WantedBy=timers.target

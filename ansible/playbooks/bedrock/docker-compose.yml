@@ -17,3 +17,31 @@ services:
     restart: always
     security_opt:
       - no-new-privileges:true
+  # Text after each loop tag keeps Jinja from joining the next line to the comment.
+  # {% for kid in bedrock_kids %} One world per kid.
+  "bedrock-{{ kid.id }}":
+    image: docker.io/itzg/minecraft-bedrock-server:2026.12.1@sha256:d2668e5f2fc1ecbc7e58d3d1423905b96b244e9192124ed243137ba4c9ac0bf4
+    container_name: "bedrock-{{ kid.id }}"
+    mem_limit: 1280m
+    environment:
+      EULA: "TRUE"
+      LEVEL_NAME: "{{ kid.id }}"
+      SERVER_NAME: "{{ kid.server_name }}"
+      SERVER_PORT: "{{ kid.tcp }}"
+      SERVER_UDP_PORTS: "{{ ansible_default_ipv4.address }}:{{ kid.udp }}:{{ kid.udp }}"
+      GAMEMODE: creative
+      DIFFICULTY: peaceful
+      ALLOW_CHEATS: "true"
+      ALLOW_LIST: "true"
+      DEFAULT_PLAYER_PERMISSION_LEVEL: visitor
+    ports:
+      - "{{ kid.tcp }}:{{ kid.tcp }}/tcp"
+      - "{{ kid.udp }}:{{ kid.udp }}/udp"
+    volumes:
+      - ./worlds/{{ kid.id }}/data:/data
+    stdin_open: true
+    tty: true
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+      # {% endfor %} End of the kids' worlds.

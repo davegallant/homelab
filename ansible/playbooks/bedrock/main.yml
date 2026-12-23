@@ -2,6 +2,22 @@
 - name: Install bedrock
   hosts: bedrock
   vars:
+    # Kids' worlds. The shared world is the "bedrock" service. Player lists live
+    # only on the host (README.md).
+    bedrock_kids:
+      - { id: kid1, tcp: "19133", udp: "19160-19175", server_name: "Kid 1 world" }
+    bedrock_timers:
+      - name: bedrock-backup
+        description: Back up each Bedrock world
+        command: backup
+        schedule: "*-*-* 01:30:00 America/Toronto"
+        persistent: true
+      # A missed update must not restart the worlds later in the day.
+      - name: bedrock-update
+        description: Restart the Bedrock worlds on the latest version if nobody is playing
+        command: update
+        schedule: "*-*-* 03:15:00 America/Toronto"
+        persistent: false
     # Minecraft Bedrock clients (consoles, phones) are not on the tailnet.
     ufw_docker_allowed_source_ports:
       - port: "19132"
@@ -13,6 +29,22 @@
         sources:
           - "{{ homelab_lan_subnet }}"
       - port: "19140:19155"
+        proto: udp
+        sources:
+          - "{{ homelab_lan_subnet }}"
+      - port: "19133"
+        proto: tcp
+        sources:
+          - "{{ homelab_lan_subnet }}"
+      - port: "19134"
+        proto: tcp
+        sources:
+          - "{{ homelab_lan_subnet }}"
+      - port: "19160:19175"
+        proto: udp
+        sources:
+          - "{{ homelab_lan_subnet }}"
+      - port: "19180:19195"
         proto: udp
         sources:
           - "{{ homelab_lan_subnet }}"
@@ -64,6 +96,63 @@
         - world_resource_packs.json
       register: bedrock_pack_lists
 
+    # Root must own these: send-command cannot find the server otherwise.
+    - name: Create kids' data directories
+      ansible.builtin.file:
+        path: "~/worlds/{{ item.id }}/data"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop: "{{ bedrock_kids }}"
+
+    - name: Create world backup directory
+      ansible.builtin.file:
+        path: ~/world-backups
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Install bedrock-worlds
+      ansible.builtin.copy:
+        src: bedrock_worlds.py
+        dest: /usr/local/bin/bedrock-worlds
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Configure bedrock-worlds
+      ansible.builtin.copy:
+        content: "{{ (['bedrock'] + bedrock_kids | map(attribute='id') | map('regex_replace', '^', 'bedrock-') | list) | to_json }}\n"
+        dest: /etc/bedrock-worlds.json
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install bedrock-worlds services
+      ansible.builtin.template:
+        src: bedrock-worlds.service.j2
+        dest: "/etc/systemd/system/{{ item.name }}.service"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ bedrock_timers }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Install bedrock-worlds timers
+      ansible.builtin.template:
+        src: bedrock-worlds.timer.j2
+        dest: "/etc/systemd/system/{{ item.name }}.timer"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ bedrock_timers }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: bedrock_timer_units
+
     - name: Enable UFW
       community.general.ufw:
         state: enabled
@@ -78,3 +167,15 @@
         state: started
         restart: true
       when: bedrock_pack.changed or bedrock_pack_lists.changed
+
+    # The timers only exist after the templates install; check mode cannot see them.
+    - name: Enable bedrock-worlds timers
+      ansible.builtin.systemd_service:
+        name: "{{ item.name }}.timer"
+        enabled: true
+        state: "{{ 'restarted' if bedrock_timer_units is changed else 'started' }}"
+        daemon_reload: true
+      loop: "{{ bedrock_timers }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: not ansible_check_mode

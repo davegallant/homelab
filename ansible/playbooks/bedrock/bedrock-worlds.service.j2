@@ -1,0 +1,10 @@
+# Managed by Ansible (playbooks/bedrock).
+[Unit]
+Description={{ item.description }}
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bedrock-worlds {{ item.command }}
+TimeoutStartSec=3600
