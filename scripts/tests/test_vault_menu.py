@@ -182,6 +182,18 @@ class VaultMenuTest(unittest.TestCase):
         for value in ("gotify-secret", "desec-secret", "login-secret", "typed-secret", data["semaphore_admin_password"]):
             self.assertNotIn(value, output)
 
+    def test_a_wrong_desec_password_can_be_retried(self):
+        refused = self.menu.EditError("refused")
+        refused.status = 403
+        answers = [refused, {"token": "login-secret"}, [], None]
+        with mock.patch.object(self.menu, "http", side_effect=answers), \
+                mock.patch.object(self.menu, "copy_desec_token", return_value="desec-secret"), \
+                mock.patch("builtins.input", side_effect=["a@example.com", "b@example.com"]), \
+                mock.patch("getpass.getpass", return_value="typed-secret"), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(self.menu.desec_token("upsnap", "semaphore"), "desec-secret")
+        self.assertIn("Try again", output.getvalue())
+
     def test_a_desec_token_without_its_limits_is_deleted(self):
         output, data, calls = self.setup_session(fail_policy=True)
         self.assertIn(("DELETE", "https://desec.io/api/v1/auth/tokens/new/", None), calls)

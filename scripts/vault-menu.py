@@ -452,7 +452,8 @@ def http(method, url, headers, body=None):
         with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
             content = response.read()
     except urllib.error.HTTPError as error:
-        failure = EditError(f"{host} refused the request (HTTP {error.code})")
+        path = urllib.parse.urlsplit(url).path
+        failure = EditError(f"{host} refused {method} {path} (HTTP {error.code})")
         failure.status = error.code
         raise failure from None
     except OSError as error:
@@ -478,9 +479,19 @@ def gotify_token(text, name):
 
 def desec_token(like, name):
     """Create a deSEC token for name with the limits of the one for like."""
-    print("\nLog in to deSEC to create the DNS token.")
-    login = http("POST", f"{DESEC}/login/", {}, {
-        "email": ask("deSEC email"), "password": getpass.getpass("deSEC password (hidden): ")})
+    print("\nLog in to deSEC (https://desec.io) to create the DNS token. Press Enter to skip.")
+    while True:
+        email = ask("deSEC email")
+        password = getpass.getpass("deSEC password (hidden): ")
+        if not password:
+            raise Cancelled
+        try:
+            login = http("POST", f"{DESEC}/login/", {}, {"email": email, "password": password})
+            break
+        except EditError as error:
+            if getattr(error, "status", None) not in (400, 401, 403):
+                raise
+            print("  deSEC did not accept that email and password. Try again.")
     headers = {"Authorization": f"Token {login['token']}"}
     try:
         factors = http("GET", f"{DESEC}/totp/", headers)
