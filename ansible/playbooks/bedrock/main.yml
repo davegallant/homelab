@@ -5,8 +5,8 @@
     # Kids' worlds. The shared world is the "bedrock" service. Player lists live
     # only on the host (README.md).
     bedrock_kids:
-      - { id: kid1, tcp: "19133", udp: "19160-19175", server_name: "Kid 1 world", color: pink }
-      - { id: kid2, tcp: "19134", udp: "19180-19195", server_name: "Kid 2 world", color: light_blue }
+      - { id: kid1, tcp: "19133", udp: "19160-19175", server_name: "H World", color: pink }
+      - { id: kid2, tcp: "19134", udp: "19180-19195", server_name: "E World", color: light_blue }
     # The portals between the worlds (worldmenu/README.md) list this one and the kids'.
     bedrock_shared: { id: shared, tcp: "19132", server_name: "Shared world", color: yellow }
     bedrock_timers:

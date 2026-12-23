@@ -7,8 +7,8 @@ World Menu with portals between the worlds (`worldmenu/README.md`).
 | World | Container | TCP | UDP | Data on host |
 |---|---|---|---|---|
 | Shared | `bedrock` | 19132 | 19140-19155 | `~/data` |
-| Kid 1 | `bedrock-kid1` | 19133 | 19160-19175 | `~/worlds/kid1/data` |
-| Kid 2 | `bedrock-kid2` | 19134 | 19180-19195 | `~/worlds/kid2/data` |
+| H World | `bedrock-kid1` | 19133 | 19160-19175 | `~/worlds/kid1/data` |
+| E World | `bedrock-kid2` | 19134 | 19180-19195 | `~/worlds/kid2/data` |
 
 A kid's world exists once it is listed in `bedrock_kids` (`main.yml`). All ports are open to the home LAN only.
 
