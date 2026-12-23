@@ -1,4 +1,4 @@
-import { stair, slab, lantern, LIGHT, pistonDoor } from "./parts.mjs";
+import { stair, slab, lantern, LIGHT } from "./parts.mjs";
 
 // Coaster corners and slope changes: [x, y, z]. Slopes are one up per block.
 export const TRACK = [
@@ -50,21 +50,6 @@ export function coaster(c) {
   for (const x of [45, 59]) for (const z of [131, 139]) c.box(x, 1, z, x, 5, z, "spruce_fence");
   c.box(44, 6, 130, 60, 6, 140, (x) => (x % 2 ? "red_wool" : "white_wool"));
   c.at("details"); for (const x of [48, 52, 56]) c.set(x, 5, 137, lantern(true));
-}
-
-export const ARENA = { x: 26, z: 26, r: 12 };
-export function arena(c) {
-  const { x, z, r } = ARENA;
-  c.at("rides");
-  c.disc(x, -1, z, r, "sand"); c.disc(x, -1, z, 4, "red_sandstone", 3);
-  c.disc(x, 0, z, 17, "sandstone", r); c.disc(x, 1, z, 17, "sandstone", r); c.disc(x, 2, z, 17, "sandstone", r);
-  for (let i = 0; i < 5; i++) c.disc(x, 3 + i, z, 17, i % 2 ? "smooth_sandstone" : "cut_sandstone", r + 1 + i);
-  for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8; c.set(x + Math.cos(a) * (r + 1), 3, z + Math.sin(a) * (r + 1), "campfire"); }
-  // Way up to the seats
-  for (let i = 0; i < 3; i++) c.box(x - 1, 0, z + 20 - i, x + 1, i, z + 20 - i, stair("sandstone_stairs", "north"));
-  c.box(x - 1, 3, z + 13, x + 1, 9, z + 17, "air");
-  pistonDoor(c, 47, 0, z, -1, "sandstone");
-  c.at("details"); c.box(37, 0, z, 43, 2, z + 1, "air"); c.box(37, -1, z, 48, -1, z + 1, "cut_sandstone");
 }
 
 const COLORS = ["red", "orange", "yellow", "lime", "light_blue", "blue", "purple", "magenta"];

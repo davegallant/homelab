@@ -56,8 +56,7 @@ async function start(archive) {
 }
 function stop() { quiet("rm", "-f", NAME); quiet("volume", "rm", NAME); }
 async function design(name) {
-  const { LANDMARKS, boxes, bounds } = await import("../worldgen/landmarks.mjs"), l = LANDMARKS[name]; if (!l) fail(`Pick a design: ${Object.keys(LANDMARKS).join(", ")}`);
-  return { box: bounds(l.cells), boxes: boxes(l.cells) };
+  const { design: load } = await import("../worldgen/designs.mjs"); try { const { boxes, bounds, areas } = load(name); return { box: bounds, boxes, areas }; } catch (e) { return fail(e.message); }
 }
 const table = (o) => Object.entries(o).sort((a, b) => (b[1].count ?? b[1]) - (a[1].count ?? a[1])).map(([k, v]) => `  ${v.count ?? v} ${k}${v.first ? `, first at ${v.first.join(" ")}` : ""}`).join("\n");
 
@@ -68,7 +67,7 @@ else if (cmd === "console" && args.length) { const since = now(); docker("exec",
 else if (cmd === "flat" && args.length === 6 && args.every((a) => Number.isInteger(+a))) {
   const [w, d, ...area] = args.map(Number), out = await run({ name: "flat", tiles: tilesFor(area) }), best = rank(out.filter((q) => q.kind === "row").map((q) => q.data), w, d);
   if (!best.length) console.log("No site of that size without buildings."); for (const s of best) console.log(`x ${s.x}..${s.x + s.w - 1}, z ${s.z}..${s.z + s.d - 1}: ground y ${s.y} (${s.low}..${s.high}), ${s.rough.toFixed(1)} blocks off level on average, ${Math.round(s.wet * 100)}% water`);
-} else if (cmd === "scan" && args[0]) { const { box } = await design(args[0]), s = (await run({ name: "scan", box })).find((q) => q.kind === "scan").data; console.log(`Checked ${s.checked} blocks.\n${Object.keys(s.built).length ? `Not natural:\n${table(s.built)}` : "Nothing built there."}\n${Object.keys(s.animals).length ? `Living there:\n${table(s.animals)}` : "No animals."}`); }
+} else if (cmd === "scan" && args[0]) { const { box, areas } = await design(args[0]), s = (await run({ name: "scan", box, areas })).find((q) => q.kind === "scan").data; console.log(`Checked ${s.checked} blocks.\n${Object.keys(s.built).length ? `Not natural:\n${table(s.built)}` : "Nothing built there."}\n${Object.keys(s.animals).length ? `Living there:\n${table(s.animals)}` : "No animals."}`); }
 else if (/^(place|check)$/.test(cmd) && args[0]) { const c = (await run({ name: cmd, ...(await design(args[0])) })).find((q) => q.kind === "compare").data; console.log(`${c.checked} blocks compared, ${c.different} different.${c.different ? `\n${table(c.wrong)}` : ""}`); }
 else if (cmd === "act" && args.length === 4 && args.slice(1).every((a) => Number.isFinite(+a))) {
   const out = await run({ name: "act", at: args.slice(1).map(Number) }, args[0]); for (const { kind, data } of out) if (kind === "log") console.log(`  ${data}`); else if (kind === "check") console.log(`${data.ok ? "ok  " : "FAIL"} ${data.what}${data.detail === undefined ? "" : `: ${data.detail}`}`);

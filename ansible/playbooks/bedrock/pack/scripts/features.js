@@ -1,6 +1,6 @@
-import { world, system, ItemStack, GameMode, TextPrimitive, BlockPermutation, BlockVolume } from "@minecraft/server";
+import { world, system, ItemStack, TextPrimitive, BlockPermutation, BlockVolume } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { ORIGIN as O, SIZE, ARENA, LAUNCHER } from "./data.js";
+import { ORIGIN as O, SIZE, LAUNCHER } from "./data.js";
 import { loadLauncher } from "./builder.js";
 import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
 import { fujiDone } from "./fujibuild.js";
@@ -9,6 +9,8 @@ import { crabDone } from "./crabbuild.js";
 import { ARCHES } from "./arches.js";
 import { SPOTS } from "./spots.js";
 import { inRanch } from "./ranch.js";
+import { SEAT, inColosseum } from "./colosseum.js";
+import { TAG, MIDDLE, leave, startArena, tickArena, clearMobs, onWin } from "./arena.js";
 import { ranchBuilt } from "./ranchlife.js";
 import { startTravel, travelMenu } from "./travel.js";
 
@@ -17,11 +19,11 @@ const dim = () => world.getDimension("overworld");
 const at = (x, y, z) => ({ x: O.x + z + 0.5, y: O.y + y, z: O.z + SIZE - 1 - x + 0.5 });
 const PLACES = {
   "Village square": at(24, 0, 80), "Castle courtyard": at(81, 6, 80), "Throne room": at(106, 6, 80), "Keep gallery": at(124, 65, 80),
-  Coaster: at(50, 1, 137), Arena: at(51, 0, 26), "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
+  Coaster: at(50, 1, 137), Arena: SEAT, "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
 };
 const TRAILHEAD = "Mount Fuji trail", TOP = "Mount Fuji summit", HIKED = "pimp:fuji", CRAB = "Crab claw";
 PLACES[TRAILHEAD] = { x: -152.5, y: 68, z: -173.5 }; PLACES[TOP] = { x: SUMMIT.x + 0.5, y: SUMMIT.y + 0.5, z: SUMMIT.z + 0.5 }; PLACES[CRAB] = VIEW;
-const FACING = { [CRAB]: LOOK };
+const FACING = { [CRAB]: LOOK, Arena: MIDDLE };
 for (const { name, at, look } of Object.values(SPOTS)) { PLACES[name] = at; FACING[name] = look; }
 const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;
@@ -73,56 +75,8 @@ function labels() {
   const add = (p, text, scale = 1) => { const t = new TextPrimitive(p, text); t.scale = scale; m.addText(t, dim()); shown.push(t); };
   PLOTS.forEach((x, i) => add(at(x + 8.5, 4, 21), world.getDynamicProperty(`pimp:plot${i}`) ? `§l§e${world.getDynamicProperty(`pimp:plot${i}`)}` : "§lFree plot", 2));
   add(at(56, 11, 80), "§l§bSchloss Himmelblau", 3); add(at(52, 5, 134), "§lCastle Coaster\n§rPlace a minecart and hop in", 1.5);
-  add(at(50, 7, 26), "§l§cArena\n§rStart it from the World Menu", 1.5);
   if (fujiDone()) { add({ x: -152.5, y: 72, z: -174 }, "§l§fMount Fuji trail\n§rFollow the lanterns to the summit", 1.5); add({ x: SUMMIT.x + 0.5, y: SUMMIT.y + 6, z: SUMMIT.z + 0.5 }, "§l§fMount Fuji", 2); }
   if (crabDone()) add({ x: CLAW.x + 25, y: CLAW.y + 2, z: CLAW.z + 6 }, "§l§6Giant Crab Claw\n§rMonbetsu, Hokkaido, 1983\nThere is a small door in the rear", 1.5);
-}
-
-/* Arena: players borrow survival mode and are pulled out before they can die */
-const TAG = "pimp_arena", SWORD = "§cArena Sword", FIGHT = "pimp:mode";
-const WAVES = [["husk", 5], ["spider", 6], ["bogged", 6], ["vindicator", 5], ["ravager", 1]];
-let arena = null;
-const mid = () => at(ARENA.x, 0, ARENA.z);
-const fighters = () => world.getAllPlayers().filter((p) => p.getDynamicProperty(FIGHT));
-const mobs = () => dim().getEntities({ tags: [TAG] });
-function leave(p, msg) {
-  const mode = p.getDynamicProperty(FIGHT);
-  if (!mode) return;
-  p.setGameMode(mode); p.setDynamicProperty(FIGHT, undefined);
-  p.getComponent("minecraft:health")?.resetToMaxValue(); p.extinguishFire(); p.removeEffect("resistance");
-  const inv = p.getComponent("minecraft:inventory").container;
-  for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.nameTag === SWORD) inv.setItem(i, undefined);
-  go(p, "Arena"); if (msg) p.onScreenDisplay.setTitle(msg);
-}
-function endArena(msg) {
-  mobs().forEach((m) => m.remove()); fighters().forEach((p) => leave(p, msg)); arena = null;
-}
-function startArena(p) {
-  if (!done()) return p.sendMessage("The arena is not built yet.");
-  if (arena && arena.wave >= 0) return p.sendMessage("A fight is already running.");
-  if (p.getDynamicProperty(FIGHT)) return;
-  p.setDynamicProperty(FIGHT, p.getGameMode()); p.teleport(mid(), { dimension: dim() }); p.setGameMode(GameMode.Survival);
-  p.addEffect("resistance", 20 * 900, { amplifier: 1, showParticles: false });
-  const s = new ItemStack("minecraft:diamond_sword", 1); s.nameTag = SWORD; p.getComponent("minecraft:inventory").container.addItem(s);
-  arena ??= { wave: -1, at: system.currentTick + 200 };
-  world.sendMessage("§c[Arena]§r A fight starts in 10 seconds. Join from the World Menu.");
-}
-function tickArena() {
-  for (const p of fighters()) {
-    const h = p.getComponent("minecraft:health")?.currentValue ?? 20, l = p.location;
-    if (h <= 7) leave(p, "§cKnocked out"); else if (!arena || p.dimension.id !== "minecraft:overworld" || Math.hypot(l.x - mid().x, l.z - mid().z) > 22) leave(p, "§7You left the arena");
-  }
-  if (!arena) return;
-  if (!fighters().length) return endArena();
-  if (arena.at) {
-    if (system.currentTick < arena.at) return;
-    arena.at = 0; arena.wave++;
-    const [type, n] = WAVES[arena.wave], count = type === "ravager" ? 1 : n + 2 * (fighters().length - 1);
-    for (let i = 0; i < count; i++) { const a = (i / count) * 2 * Math.PI; dim().spawnEntity(`minecraft:${type}`, at(ARENA.x + Math.round(Math.cos(a) * 9), 0, ARENA.z + Math.round(Math.sin(a) * 9))).addTag(TAG); }
-    fighters().forEach((p) => { p.onScreenDisplay.setTitle(`§cWave ${arena.wave + 1}`); p.playSound("raid.horn"); });
-  } else if (!mobs().length) {
-    if (arena.wave + 1 >= WAVES.length) { endArena("§6Champion!"); fireworks(); } else arena.at = system.currentTick + 80;
-  }
 }
 
 /* Fireworks: pulses real redstone under the launcher button */
@@ -167,19 +121,19 @@ function clearArches() {
 }
 
 export function startFeatures(isDone) {
-  done = isDone; startTravel();
+  done = isDone; startTravel(); onWin(() => fireworks());
   let labelled = false, lastTime = world.getTimeOfDay();
   world.afterEvents.itemUse.subscribe(({ source, itemStack }) => { if (done() && itemStack.typeId === STAR) menu(source).catch((e) => console.warn(`[pimp] ${e}`)); });
   world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(safely(() => { if (player.isValid) { leave(player); if (done()) giveStar(player); } }), 20));
   world.afterEvents.entitySpawn.subscribe(({ entity }) => system.runTimeout(safely(() => {
-    if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location)) || (inRanch(entity.location) && ranchBuilt())) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
+    if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location)) || (inRanch(entity.location) && ranchBuilt()) || inColosseum(entity.location)) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
   }), 2));
   system.runInterval(safely(clearArches), 100);
   let signed = "";
   system.runInterval(safely(() => { const built = `${fujiDone()},${crabDone()}`; if (built !== signed) { signed = built; labels(); } if (fujiDone()) tickFuji(); }), 40);
   system.runInterval(safely(() => {
     if (!done()) return;
-    if (!labelled) { labelled = true; labels(); world.getAllPlayers().forEach(giveStar); mobs().forEach((m) => m.remove()); }
+    if (!labelled) { labelled = true; labels(); world.getAllPlayers().forEach(giveStar); clearMobs(); }
     const here = world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld" && inSite(p.location));
     tickArena();
     const t = world.getTimeOfDay();

@@ -28,7 +28,8 @@ const permutation = (text) => {
   for (const q of st ? st.split(",") : []) { const i = q.indexOf("="), v = q.slice(i + 1); states[q.slice(0, i)] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v; }
   return BlockPermutation.resolve(`minecraft:${id}`, states);
 };
-const area = ({ min, max }) => [min[0], min[2], max[0], max[2]];
+// All of a design's land at once
+const site = (areas, f) => areas.reduceRight((inner, a, i) => () => loaded(`lab${i}`, a, inner), f)();
 const jobs = {
   // Ground height and water, every fourth block. Reported in rows: [x, z, "height" or "w"...]
   async flat({ tiles }) {
@@ -39,18 +40,19 @@ const jobs = {
     await Promise.all([1, 2, 3, 4].map(worker));
   },
   // What people built, and who lives, in the space a design would replace
-  async scan({ box }) {
-    await loaded("lab", area(box), async () => {
+  async scan({ box, areas }) {
+    await site(areas, async () => {
       const odd = {}, { min, max } = box; let n = 0;
       for (let x = min[0]; x <= max[0]; x++) { for (let z = min[2]; z <= max[2]; z++) { const top = Math.min(max[1], dim().getTopmostBlock({ x, z })?.y ?? min[1]); for (let y = min[1]; y <= top; y++) { n++; const id = short(dim().getBlock({ x, y, z })?.typeId ?? "unloaded"); if (!NATURAL.test(id)) (odd[id] ??= { count: 0, first: [x, y, z] }).count++; } } if (x % 2) await wait(1); }
       const animals = {}; for (const e of dim().getEntities({ location: { x: min[0], y: min[1], z: min[2] }, volume: { x: max[0] - min[0], y: max[1] - min[1], z: max[2] - min[2] } })) animals[short(e.typeId)] = (animals[short(e.typeId)] ?? 0) + 1;
       say("scan", { checked: n, built: odd, animals });
     });
   },
-  async place({ box, boxes }) {
-    await loaded("lab", area(box), async () => { for (let i = 0; i < boxes.length; i++) { const [a, b, c, x, y, z, m] = boxes[i]; dim().fillBlocks(new BlockVolume({ x: a, y: b, z: c }, { x, y, z }), permutation(m)); if (i % 60 === 0) await wait(1); } await wait(60); await compare(boxes); });
+  async place({ boxes, areas }) {
+    for (const b of new Set(boxes.map((q) => q[6]))) permutation(b); // a wrong name fails before anything is placed
+    await site(areas, async () => { for (let i = 0; i < boxes.length; i++) { const [a, b, c, x, y, z, m] = boxes[i]; dim().fillBlocks(new BlockVolume({ x: a, y: b, z: c }, { x, y, z }), permutation(m)); if (i % 60 === 0) await wait(1); } await wait(60); await compare(boxes); });
   },
-  async check({ box, boxes }) { await loaded("lab", area(box), () => compare(boxes)); },
+  async check({ boxes, areas }) { await site(areas, () => compare(boxes)); },
   // A true player: the game loads only the land around it, as for anyone else
   async act({ at }) {
     const spot = { x: at[0], y: at[1], z: at[2] }; const player = await loaded("lab", [spot.x - 8, spot.z - 8, spot.x + 8, spot.z + 8].map(Math.floor), async () => { const p = spawnSimulatedPlayer({ dimension: dim(), ...spot }, "Tester", GameMode.Creative); await wait(40); return p; });
@@ -58,14 +60,19 @@ const jobs = {
     await act({ player, world, system, dim: dim(), wait, check, log: (m) => say("log", m) }); say("act", { failed });
   },
 };
+// Column by column of 16 x 16, so that a large design fits in memory
 async function compare(boxes) {
-  const want = new Map(), wrong = {}; let bad = 0, n = 0;
-  for (const [a, b, c, x2, y2, z2, m] of boxes) for (let y = b; y <= y2; y++) for (let z = c; z <= z2; z++) for (let x = a; x <= x2; x++) want.set(`${x},${y},${z}`, m);
-  for (const [k, m] of want) {
-    const [x, y, z] = k.split(",").map(Number), b = dim().getBlock({ x, y, z }), [id, st] = m.split("|"), has = b && short(b.typeId); let ok = has === id;
-    if (ok && st) { const s = b.permutation.getAllStates(); ok = st.split(",").every((q) => { const i = q.indexOf("="); return String(s[q.slice(0, i)]) === q.slice(i + 1); }); }
-    if (!ok) { bad++; (wrong[`${id} -> ${has ?? "unloaded"}`] ??= { count: 0, first: [x, y, z] }).count++; }
-    if (++n % 4000 === 0) await wait(1);
+  const wrong = {}, columns = new Map(); let bad = 0, n = 0;
+  for (const q of boxes) for (let x = q[0] >> 4; x <= q[3] >> 4; x++) for (let z = q[2] >> 4; z <= q[5] >> 4; z++) { const k = `${x},${z}`; if (!columns.has(k)) columns.set(k, []); columns.get(k).push(q); }
+  for (const [column, list] of columns) {
+    const [i, j] = column.split(",").map((v) => v * 16), want = new Map();
+    for (const [a, b, c, x2, y2, z2, m] of list) for (let y = b; y <= y2; y++) for (let z = Math.max(c, j); z <= Math.min(z2, j + 15); z++) for (let x = Math.max(a, i); x <= Math.min(x2, i + 15); x++) want.set(((y + 64) * 16 + z - j) * 16 + x - i, m);
+    for (const [k, m] of want) {
+      const x = i + (k % 16), z = j + ((k >> 4) % 16), y = (k >> 8) - 64, b = dim().getBlock({ x, y, z }), [id, st] = m.split("|"), has = b && short(b.typeId); let ok = has === id;
+      if (ok && st) { const s = b.permutation.getAllStates(); ok = st.split(",").every((q) => { const e = q.indexOf("="); return String(s[q.slice(0, e)]) === q.slice(e + 1); }); }
+      if (!ok) { bad++; (wrong[`${id} -> ${has ?? "unloaded"}`] ??= { count: 0, first: [x, y, z] }).count++; }
+      if (++n % 4000 === 0) await wait(1);
+    }
   }
   say("compare", { checked: n, different: bad, wrong });
 }

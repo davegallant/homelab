@@ -6,11 +6,13 @@ import { startFeatures } from "./features.js";
 import { startSigns } from "./signs.js";
 import { startElevator } from "./elevator.js";
 import { startRanch } from "./ranchlife.js";
+import { startArena } from "./arena.js";
 
 // Console only: scriptevent pimp:build [force], scriptevent pimp:fuji [force], scriptevent pimp:crab [force]
 system.afterEvents.scriptEventReceive.subscribe((e) => {
   if (e.id === "pimp:build" && e.sourceType === "Server") startBuild(e.message.trim() === "force");
   if (e.id === "pimp:fuji" && e.sourceType === "Server") startFuji(e.message.trim() === "force");
+  if (e.id === "pimp:arena" && e.sourceEntity?.typeId === "minecraft:player") startArena(e.sourceEntity); // same as the menu; used by lab/acts
   if (e.id === "pimp:crab" && e.sourceType === "Server") startCrab(e.message.trim() === "force");
 });
 world.afterEvents.worldLoad.subscribe(() => {

@@ -8,6 +8,7 @@ node lab.mjs flat 112 132 -176 -176 300 140     # flattest 112 x 132 sites in an
 node lab.mjs scan ranch                         # did anyone build where the ranch would go?
 node lab.mjs place ranch                        # place it and compare every block
 node lab.mjs act acts/ranch.mjs 148.5 65 8.5    # a simulated player joins and tries it
+node lab.mjs act acts/arena.mjs -292.5 67 -96.5 # every Colosseum wave, at noon (about two minutes)
 node lab.mjs stop                               # delete the copy
 ```
 

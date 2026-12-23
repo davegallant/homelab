@@ -1,6 +1,6 @@
 # Bedrock castle generator
 
-Generates the castle, village, coaster, arena and redstone placed by the `pack/` behavior pack.
+Generates the castle, village, coaster and redstone placed by the `pack/` behavior pack.
 
 - `node generate.mjs` rebuilds `pack/scripts/data.js` and the firework structure after any design change.
 - `node --test` checks the design. `node preview.mjs out.png 60 25` renders it.
@@ -26,6 +26,11 @@ Generates the castle, village, coaster, arena and redstone placed by the `pack/`
   z -71..65. `pack/scripts/ranch.js` holds positions, horses and race rules, and `pack/scripts/ranchlife.js` runs them.
   Missing horses are replaced; one that a player names with a name tag becomes theirs. Placing it again overwrites
   anything players changed inside the wall.
+- Colosseum, as it looked in use, at full size: `colosseum.mjs` holds the building and `pack/scripts/colosseum.js` its shape
+  and positions, placed like the landmarks (`node place-landmark.mjs colosseum`, about 26,000 commands, 25 minutes; wait 20
+  seconds after the four `tickingarea add` lines). It stands west of the castle, x -382..-195, z -202..8. The hypogeum is
+  under the sand, down the stairs beside either long-end entrance. A natural dungeon lies below the south stands, so the
+  foundation there is shallow. `pack/scripts/arena.js` runs the wave fights; `lab/acts/arena.mjs` tests every wave.
 - The ranch as an add-on for another world, such as one on an iPad: `node pack-ranch.mjs <empty folder>`, then zip the
   folder's contents as `LonLonRanch.mcpack`. `ranchpack/` holds its menu, which builds the ranch around the player and can
   put the land back. Raise both versions in its `manifest.json` before giving out a changed file.

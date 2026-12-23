@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SPOTS } from "../pack/scripts/spots.js";
 import { LANDMARKS, boxes, bounds } from "./landmarks.mjs";
+import { colosseum } from "./colosseum.mjs";
 import { BOXES } from "../pack/scripts/crab.js";
 import { weight, trailMap, key, STRUCTURES } from "../pack/scripts/fuji.js";
 
@@ -37,10 +38,11 @@ test("inari: the path can be walked from Fuji's trail to the crab claw without j
 test("every labelled landmark has a safe place to teleport to", () => {
   const labels = [...readFileSync(new URL("../pack/scripts/signs.js", import.meta.url), "utf8").matchAll(/^ {2}(\w+): \{ at:/gm)].map((m) => m[1]).filter((k) => k !== "fuji"); // Fuji's trail and summit are in features.js
   assert.deepEqual(Object.keys(SPOTS).sort(), labels.sort());
+  const all = { ...LANDMARKS, colosseum: colosseum() };
   for (const [id, { at, look }] of Object.entries(SPOTS)) {
-    const cells = LANDMARKS[id === "edgewalk" ? "cntower" : id].cells, [x, y, z] = [at.x, at.y, at.z].map(Math.floor);
+    const cells = all[id === "edgewalk" ? "cntower" : id].cells, [x, y, z] = [at.x, at.y, at.z].map(Math.floor);
     for (const h of [0, 1]) assert(!solid(cells.get(`${x},${y + h},${z}`)), `${id} is blocked`);
     if (id === "edgewalk") for (const [a, b] of [[0, 0], [1, 0], [0, 1], [0, -1]]) assert(solid(cells.get(`${x + a},${y - 1},${z + b}`)), "the ledge ends too soon");
-    else assert.deepEqual([[at.x, at.y, at.z], [look.x, look.y, look.z]], [LANDMARKS[id].view, LANDMARKS[id].look]);
+    else assert.deepEqual([[at.x, at.y, at.z], [look.x, look.y, look.z]], [all[id].view, all[id].look]);
   }
 });
