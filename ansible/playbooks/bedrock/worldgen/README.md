@@ -16,4 +16,8 @@ Generates the castle, village, coaster, arena, parkour and redstone placed by th
   `node preview-crab.mjs out.png 270 5`. Build once with `scriptevent pimp:crab` (`force` rebuilds). It stands on the
   shore north-west of Fuji, x -125..-66, z -674..-628. Backup from before it: the `pre-crab` snapshot in
   `/root/world-backups/bedrock`.
+- Landmarks (floating torii, Kusama's pumpkin): `landmarks.mjs` holds the shapes; preview with
+  `node preview-landmark.mjs torii out.png 285 12`. `node place-landmark.mjs torii` prints the console commands that
+  build one. Send them to the server in order, waiting a few seconds after `tickingarea add` for the area to load. No
+  restart is needed. Each build has `pre-` and `post-` snapshots in `/root/world-backups/bedrock`.
 - World backup from before the first build: `/root/world-backup-pre-pimp-20261223` on the host.
