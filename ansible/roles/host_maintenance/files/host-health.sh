@@ -13,7 +13,8 @@ STAMP="$ROOT/var/lib/apt/periodic/unattended-upgrades-stamp"
 APT_CONFIG="$ROOT/etc/apt/apt.conf.d/20auto-upgrades"
 REBOOT_REQUIRED="$ROOT/var/run/reboot-required"
 IGNORED=" ${HOST_HEALTH_IGNORED_UNITS:-} "
-MAX_PATCH_AGE_DAYS=3
+# The DNS hosts install every second or third day (host_update_days).
+MAX_PATCH_AGE_DAYS=4
 # Reboot windows are weekly; one missed window is a failure.
 MAX_REBOOT_AGE_DAYS=8
 

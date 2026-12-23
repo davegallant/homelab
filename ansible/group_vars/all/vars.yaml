@@ -31,6 +31,11 @@ host_reboot_windows:
   cinema: "Wed *-*-* 05:00:00 America/Toronto"
   gatus: "Thu *-*-* 04:00:00 America/Toronto"
   vps: "Sun *-*-* 05:00:00 America/Toronto"
+# Days a host installs updates (0 is Sunday); hosts not listed install daily. The
+# DNS hosts never share a day, so a bad update cannot reach both at once.
+host_update_days:
+  adguard-home: [0, 1, 3, 5]
+  gatus: [2, 4, 6]
 # A host listed here reboots only while this other DNS server answers.
 host_reboot_requires_dns:
   adguard-home: "{{ headscale_secondary_dns_ip }}"

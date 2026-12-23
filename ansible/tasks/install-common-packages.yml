@@ -23,6 +23,9 @@
     content: |
       APT::Periodic::Update-Package-Lists "1";
       APT::Periodic::Unattended-Upgrade "1";
+      {% if inventory_hostname in host_update_days %}
+      Unattended-Upgrade::Update-Days { {% for day in host_update_days[inventory_hostname] %}"{{ day }}"; {% endfor %}};
+      {% endif %}
     owner: root
     group: root
     mode: "0644"

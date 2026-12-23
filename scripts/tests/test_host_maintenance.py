@@ -69,7 +69,7 @@ class HostMaintenanceTest(unittest.TestCase):
         self.patched(stamp_age=5)
         self.touch("var/run/reboot-required", 10)
         output = self.health()
-        self.assertIn("last ran over 3 days ago", output)
+        self.assertIn("last ran over 4 days ago", output)
         self.assertIn("reboot has been pending", output)
 
     def test_failed_units_and_ignore_list(self):
@@ -106,6 +106,13 @@ class HostMaintenanceTest(unittest.TestCase):
     def test_reboot_when_peer_dns_answers(self):
         self.stub("python3", "exit 0")
         self.assertEqual(self.reboot(HOST_REBOOT_REQUIRES_DNS="192.0.2.1"), (0, True))
+
+    def test_dns_hosts_never_update_on_the_same_day(self):
+        variables = (REPO / "ansible/group_vars/all/vars.yaml").read_text()
+        block = re.search(r"^host_update_days:\n((?:  .*\n)+)", variables, re.M).group(1)
+        days = {host: set(re.findall(r"\d", value)) for host, value in re.findall(r"^  ([\w-]+): \[(.*)\]", block, re.M)}
+        self.assertEqual(days["adguard-home"] & days["gatus"], set())
+        self.assertEqual(days["adguard-home"] | days["gatus"], set("0123456"))
 
     def test_every_host_has_a_window_and_is_counted(self):
         inventory = (REPO / "ansible/inventory").read_text().split("[homelab]")[1].split("[")[0].split()
