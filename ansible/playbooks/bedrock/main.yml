@@ -57,6 +57,30 @@
         sources:
           - "{{ homelab_lan_subnet }}"
           - "{{ homelab_wifi_subnet }}"
+  # A changed pack or image restarts worlds, so stop before touching anything while someone is in one.
+  pre_tasks:
+    - name: Count the players in each world
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ item.tcp }}/v1/join"
+        return_content: true
+        timeout: 5
+      loop: "{{ [bedrock_shared] + bedrock_kids }}"
+      loop_control:
+        label: "{{ item.server_name }}"
+      register: bedrock_players
+      failed_when: false # A stopped world has no players to disturb.
+      check_mode: false
+
+    - name: Refuse to restart worlds while someone is playing
+      ansible.builtin.assert:
+        that: (item.content | default('{}', true) | from_json).players | default(0) == 0
+        fail_msg: "Someone is playing in {{ item.item.server_name }}. Try later, or add -e bedrock_kick_players=true."
+        quiet: true
+      loop: "{{ bedrock_players.results }}"
+      loop_control:
+        label: "{{ item.item.server_name }}"
+      when: not ansible_check_mode and not bedrock_kick_players | default(false) | bool
+
   tasks:
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-docker.yml
