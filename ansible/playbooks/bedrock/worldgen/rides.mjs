@@ -68,30 +68,6 @@ export function arena(c) {
 }
 
 const COLORS = ["red", "orange", "yellow", "lime", "light_blue", "blue", "purple", "magenta"];
-// Every hop is one block up over a gap of at most one block, so it can be climbed without sprinting. The spiral starts
-// by the plate, and its last steps close in on the gold platform. Offsets from the pillar: [x, y, z, block]
-function parkourPath(steps) {
-  const out = [];
-  for (let i = 0; i < steps; i++) {
-    const a = (steps - 1) * 0.45 - (steps - 1 - i) * 0.29, r = Math.min(7, 5.6 + (steps - 1 - i) * 0.5), bx = Math.round(Math.cos(a) * r), bz = Math.round(Math.sin(a) * r), m = COLORS[i % 8] + "_concrete";
-    out.push([bx, i, bz, m]);
-    if (i % 6 === 5 && i < steps - 1) out.push([bx + 1, i, bz, m], [bx, i, bz + 1, m], [bx + 1, i, bz + 1, m]);
-  }
-  return out;
-}
-export const PARKOUR = { x: 24, z: 146, steps: 36, path: parkourPath(36) };
-export function parkour(c) {
-  const { x, z, steps, path } = PARKOUR;
-  c.at("rides");
-  c.disc(x, -1, z, 10, "polished_blackstone");
-  c.disc(x, 0, z, 1, "quartz_bricks");
-  for (let y = 0; y <= steps + 1; y++) c.set(x, y, z, y % 6 === 3 ? LIGHT : "quartz_pillar|pillar_axis=y");
-  for (const [a, y, b, m] of path) c.set(x + a, y, z + b, m);
-  c.disc(x, steps, z, 4, "gold_block"); c.disc(x, steps + 1, z, 4, "stone_brick_wall", 3);
-  const a = (steps - 1) * 0.45; c.box(x + Math.round(Math.cos(a) * 4), steps + 1, z + Math.round(Math.sin(a) * 4), x + Math.round(Math.cos(a) * 3), steps + 1, z + Math.round(Math.sin(a) * 3), "air");
-  c.at("details"); c.set(x + 9, 0, z - 4, "heavy_weighted_pressure_plate"); c.set(x + 2, steps + 1, z, "light_weighted_pressure_plate");
-}
-
 // Lamp chase under a glass floor around the tree: a torch inverter driving a ring of repeaters.
 export function lampChase(c) {
   const X = 38, Z = 80, R = 9, ring = [];

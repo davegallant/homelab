@@ -1,6 +1,6 @@
 import { world, system, ItemStack, GameMode, TextPrimitive, BlockPermutation, BlockVolume } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { ORIGIN as O, SIZE, ARENA, PARKOUR, LAUNCHER } from "./data.js";
+import { ORIGIN as O, SIZE, ARENA, LAUNCHER } from "./data.js";
 import { loadLauncher } from "./builder.js";
 import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
 import { fujiDone } from "./fujibuild.js";
@@ -17,7 +17,7 @@ const dim = () => world.getDimension("overworld");
 const at = (x, y, z) => ({ x: O.x + z + 0.5, y: O.y + y, z: O.z + SIZE - 1 - x + 0.5 });
 const PLACES = {
   "Village square": at(24, 0, 80), "Castle courtyard": at(81, 6, 80), "Throne room": at(106, 6, 80), "Keep gallery": at(124, 65, 80),
-  Coaster: at(50, 1, 137), Arena: at(51, 0, 26), Parkour: at(34, 0, 142), "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
+  Coaster: at(50, 1, 137), Arena: at(51, 0, 26), "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
 };
 const TRAILHEAD = "Mount Fuji trail", TOP = "Mount Fuji summit", HIKED = "pimp:fuji", CRAB = "Crab claw";
 PLACES[TRAILHEAD] = { x: -152.5, y: 68, z: -173.5 }; PLACES[TOP] = { x: SUMMIT.x + 0.5, y: SUMMIT.y + 0.5, z: SUMMIT.z + 0.5 }; PLACES[CRAB] = VIEW;
@@ -26,7 +26,6 @@ for (const { name, at, look } of Object.values(SPOTS)) { PLACES[name] = at; FACI
 const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;
 const onFuji = (p) => p.x >= REGION.x && p.x < REGION.x + REGION.w && p.z >= REGION.z && p.z < REGION.z + REGION.d && p.y > 50;
-const near = (p, q, r) => Math.hypot(p.x - q.x, p.z - q.z) <= r && Math.abs(p.y - q.y) < 3;
 const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim(), ...(FACING[name] && { facingLocation: FACING[name] }) }); p.playSound("mob.endermen.portal"); };
 const safely = (f) => () => { try { f(); } catch (e) { console.warn(`[pimp] ${e}`); } };
 let done = () => false;
@@ -74,7 +73,7 @@ function labels() {
   const add = (p, text, scale = 1) => { const t = new TextPrimitive(p, text); t.scale = scale; m.addText(t, dim()); shown.push(t); };
   PLOTS.forEach((x, i) => add(at(x + 8.5, 4, 21), world.getDynamicProperty(`pimp:plot${i}`) ? `§l§e${world.getDynamicProperty(`pimp:plot${i}`)}` : "§lFree plot", 2));
   add(at(56, 11, 80), "§l§bSchloss Himmelblau", 3); add(at(52, 5, 134), "§lCastle Coaster\n§rPlace a minecart and hop in", 1.5);
-  add(at(50, 7, 26), "§l§cArena\n§rStart it from the World Menu", 1.5); add(at(33, 3, 142), "§lParkour\n§rStep on the plate to start", 1.5);
+  add(at(50, 7, 26), "§l§cArena\n§rStart it from the World Menu", 1.5);
   if (fujiDone()) { add({ x: -152.5, y: 72, z: -174 }, "§l§fMount Fuji trail\n§rFollow the lanterns to the summit", 1.5); add({ x: SUMMIT.x + 0.5, y: SUMMIT.y + 6, z: SUMMIT.z + 0.5 }, "§l§fMount Fuji", 2); }
   if (crabDone()) add({ x: CLAW.x + 25, y: CLAW.y + 2, z: CLAW.z + 6 }, "§l§6Giant Crab Claw\n§rMonbetsu, Hokkaido, 1983\nThere is a small door in the rear", 1.5);
 }
@@ -126,24 +125,6 @@ function tickArena() {
   }
 }
 
-/* Parkour */
-const runs = new Map(), START = () => at(PARKOUR.x + 9, 0, PARKOUR.z - 4), FINISH = () => at(PARKOUR.x + 2, PARKOUR.steps + 1, PARKOUR.z);
-function tickParkour(p) {
-  const l = p.location, t0 = runs.get(p.id);
-  if (near(l, START(), 0.9)) { runs.set(p.id, system.currentTick); return; }
-  if (t0 === undefined) return;
-  const t = (system.currentTick - t0) / 20;
-  if (p.isFlying || Math.hypot(l.x - START().x, l.z - START().z) > 30) { runs.delete(p.id); return p.onScreenDisplay.setActionBar("Parkour run cancelled"); }
-  p.onScreenDisplay.setActionBar(`§a${t.toFixed(1)}s`);
-  if (near(l, FINISH(), 1.2)) {
-    runs.delete(p.id);
-    const best = p.getDynamicProperty("pimp:best");
-    if (best === undefined || t < best) p.setDynamicProperty("pimp:best", t);
-    world.sendMessage(`§a[Parkour]§r ${p.name} finished in ${t.toFixed(1)}s${best === undefined || t < best ? " §6(personal best)" : ""}`);
-    p.playSound("random.levelup");
-  }
-}
-
 /* Fireworks: pulses real redstone under the launcher button */
 let show = 0;
 function fireworks() {
@@ -190,7 +171,6 @@ export function startFeatures(isDone) {
   let labelled = false, lastTime = world.getTimeOfDay();
   world.afterEvents.itemUse.subscribe(({ source, itemStack }) => { if (done() && itemStack.typeId === STAR) menu(source).catch((e) => console.warn(`[pimp] ${e}`)); });
   world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(safely(() => { if (player.isValid) { leave(player); if (done()) giveStar(player); } }), 20));
-  world.afterEvents.playerLeave.subscribe(({ playerId }) => runs.delete(playerId));
   world.afterEvents.entitySpawn.subscribe(({ entity }) => system.runTimeout(safely(() => {
     if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location)) || (inRanch(entity.location) && ranchBuilt())) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
   }), 2));
@@ -201,9 +181,6 @@ export function startFeatures(isDone) {
     if (!done()) return;
     if (!labelled) { labelled = true; labels(); world.getAllPlayers().forEach(giveStar); mobs().forEach((m) => m.remove()); }
     const here = world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld" && inSite(p.location));
-    for (const p of here) {
-      tickParkour(p);
-    }
     tickArena();
     const t = world.getTimeOfDay();
     if (here.length && lastTime < 13500 && t >= 13500) fireworks();

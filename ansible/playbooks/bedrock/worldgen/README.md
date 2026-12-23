@@ -1,6 +1,6 @@
 # Bedrock castle generator
 
-Generates the castle, village, coaster, arena, parkour and redstone placed by the `pack/` behavior pack.
+Generates the castle, village, coaster, arena and redstone placed by the `pack/` behavior pack.
 
 - `node generate.mjs` rebuilds `pack/scripts/data.js` and the firework structure after any design change.
 - `node --test` checks the design. `node preview.mjs out.png 60 25` renders it.
