@@ -1,0 +1,15 @@
+---
+# Role: host_maintenance. Reboots a host in a weekly window when an update needs
+# it, and reports whether patching works. Included for every host by
+# tasks/install-common-packages.yml.
+
+# Failed systemd units host-health ignores (space-separated).
+host_maintenance_health_ignored_units: ""
+
+# Header file and URL for posting failures straight to Gotify. Only for hosts
+# with no route to Loki (the VPS); Grafana alerts on the others.
+host_maintenance_health_gotify_header: ""
+host_maintenance_health_gotify_url: ""
+
+# When host-health runs. Grafana's rules expect a report at least every 13h.
+host_maintenance_health_schedule: "*-*-* 00/6:20:00"

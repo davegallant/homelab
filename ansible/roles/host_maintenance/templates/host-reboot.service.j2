@@ -1,0 +1,8 @@
+# Managed by Ansible (roles/host_maintenance).
+[Unit]
+Description=Reboot if an installed update needs it
+
+[Service]
+Type=oneshot
+Environment="HOST_REBOOT_REQUIRES_DNS={{ host_reboot_requires_dns[inventory_hostname] | default('') }}"
+ExecStart=/usr/local/bin/host-reboot

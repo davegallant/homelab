@@ -1,0 +1,55 @@
+---
+- name: Install host maintenance scripts
+  ansible.builtin.copy:
+    src: "{{ item }}.sh"
+    dest: "/usr/local/bin/{{ item }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - host-health
+    - host-reboot
+
+- name: Install the host health units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - host-health.service
+    - host-health.timer
+  register: host_maintenance_health_units
+
+- name: Install the reboot window units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - host-reboot.service
+    - host-reboot.timer
+  when: inventory_hostname in host_reboot_windows
+  register: host_maintenance_reboot_units
+
+# The timers only exist after the templates install; check mode cannot see them.
+- name: Enable the host health timer
+  ansible.builtin.systemd_service:
+    name: host-health.timer
+    enabled: true
+    state: "{{ 'restarted' if host_maintenance_health_units is changed else 'started' }}"
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Enable the reboot window timer
+  ansible.builtin.systemd_service:
+    name: host-reboot.timer
+    enabled: true
+    state: "{{ 'restarted' if host_maintenance_reboot_units is changed else 'started' }}"
+    daemon_reload: true
+  when:
+    - inventory_hostname in host_reboot_windows
+    - not ansible_check_mode

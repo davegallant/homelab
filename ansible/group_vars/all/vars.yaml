@@ -17,6 +17,25 @@ helm_version: "4.3.3"
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 kubectl_version: "1.37.4"
 
+# Weekly windows in which a host reboots if an update needs it (systemd
+# OnCalendar; roles/host_maintenance). The two DNS hosts stay on different days,
+# clear of Proxmox backups (02:00), Foreman (07:00) and VPS backups (03:00 UTC).
+# Proxmox, OPNsense, TrueNAS and Talos nodes are rebooted by hand.
+host_reboot_windows:
+  gotify: "Mon *-*-* 04:00:00 America/Toronto"
+  igotify: "Mon *-*-* 04:30:00 America/Toronto"
+  upsnap: "Mon *-*-* 05:00:00 America/Toronto"
+  adguard-home: "Tue *-*-* 04:00:00 America/Toronto"
+  bedrock: "Wed *-*-* 04:00:00 America/Toronto"
+  foreman: "Wed *-*-* 04:32:00 America/Toronto"
+  cinema: "Wed *-*-* 05:00:00 America/Toronto"
+  gatus: "Thu *-*-* 04:00:00 America/Toronto"
+  vps: "Sun *-*-* 05:00:00 America/Toronto"
+# A host listed here reboots only while this other DNS server answers.
+host_reboot_requires_dns:
+  adguard-home: "{{ headscale_secondary_dns_ip }}"
+  gatus: "{{ headscale_primary_dns_ip }}"
+
 homelab_lan_subnet: 192.168.1.0/24
 # Wi-Fi VLAN 20 (opnsense-iac). Routed to the LAN without NAT; the Nokia Beacon
 # (192.168.20.17) proxies Wi-Fi clients' DNS to AdGuard from this range.

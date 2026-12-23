@@ -34,6 +34,14 @@
         proto: udp
       - port: "19132"
         proto: udp
+    # No route to Loki, so host-health posts failures to Gotify itself, once a
+    # day. edge-bans.yml installs the header file.
+    host_maintenance_health_gotify_header: /etc/fail2ban/gotify.header
+    host_maintenance_health_gotify_url: https://gotify.davegallant.ca
+    host_maintenance_health_schedule: "*-*-* 14:20:00"
+    # ifupdown and systemd-networkd both configure eth0, so ifupdown fails at
+    # boot with the address already set. Remove this once ifupdown is disabled.
+    host_maintenance_health_ignored_units: networking.service
     # Enforce role and monitoring tags by hostname after nodes enroll.
     headscale_node_tags:
       adguard-home: [tag:monitored]

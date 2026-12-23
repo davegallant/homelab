@@ -205,6 +205,9 @@ live.
 - `beszel_version` -- host agent `.deb` version in
   `tasks/install-beszel-agent.yml`. The hub image is pinned in
   `kubernetes/apps/beszel/values.production.yaml`; Renovate groups both updates
+- `host_reboot_windows` -- when each host reboots itself if an update needs it
+  (`roles/host_maintenance`). A new host needs an entry here and a higher host
+  count in Grafana's `host-health.yaml`; `just test` fails otherwise
 - `ufw_docker_allowed_sources` -- sources allowed to reach published container
   ports, defaulting to the tailnet only. Override in a play's `vars:` for a
   service that must be reachable from the LAN (see `bedrock`)

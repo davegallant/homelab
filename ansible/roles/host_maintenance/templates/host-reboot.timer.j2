@@ -1,0 +1,12 @@
+# Managed by Ansible (roles/host_maintenance).
+[Unit]
+Description=Weekly reboot window
+
+[Timer]
+OnCalendar={{ host_reboot_windows[inventory_hostname] }}
+AccuracySec=1m
+# A window missed while the host was off must not reboot it at the next boot.
+Persistent=false
+
+[Install]
+WantedBy=timers.target

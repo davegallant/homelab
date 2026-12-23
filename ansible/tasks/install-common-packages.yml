@@ -33,6 +33,10 @@
     enabled: true
     state: started
 
+- name: Set up reboot windows and health reports
+  ansible.builtin.include_role:
+    name: host_maintenance
+
 - name: Remove rsyslog (journald handles logging)
   ansible.builtin.apt:
     name: rsyslog

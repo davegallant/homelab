@@ -1,0 +1,150 @@
+apiVersion: 1
+# Reports from host-health.service (ansible/roles/host_maintenance), which every
+# LXC and cinema run every 6 hours. The VPS cannot reach Loki and posts to
+# Gotify itself.
+groups:
+- orgId: 1
+  name: host-health
+  folder: Homelab
+  interval: 5m
+  rules:
+  - uid: host_health_failed
+    title: Host is not maintaining itself
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 25200
+        to: 0
+      # Grafana derives this uid from the name "Loki" (see vaultwarden.yaml).
+      datasourceUid: P8E80F9AEF21F6940
+      model:
+        datasource:
+          type: loki
+          uid: P8E80F9AEF21F6940
+        editorMode: code
+        expr: >-
+          sum by (host) (count_over_time({unit="host-health.service"}
+          |= "status=FAIL" [7h]))
+        queryType: instant
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    # No failures means no series: that is the healthy state.
+    noDataState: OK
+    execErrState: Error
+    for: 0s
+    annotations:
+      summary: '{{ $labels.host }} is not patching or rebooting, or has a failed service.'
+      description: The reasons are in Loki under {unit="host-health.service"} |= "status=FAIL". Clears within 7 hours of
+        the problem being fixed.
+    labels:
+      severity: warning
+      service: host-health
+    isPaused: false
+  - uid: host_health_missing
+    title: Host health reports are missing
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 46800
+        to: 0
+      # Grafana derives this uid from the name "Loki" (see vaultwarden.yaml).
+      datasourceUid: P8E80F9AEF21F6940
+      model:
+        datasource:
+          type: loki
+          uid: P8E80F9AEF21F6940
+        editorMode: code
+        expr: >-
+          count(count by (host) (count_over_time({unit="host-health.service"}
+          |= "host-health host=" [13h])))
+        queryType: instant
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            # The hosts in ansible/inventory [homelab], less the VPS.
+            - 8
+            type: lt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    for: 15m
+    annotations:
+      summary: Fewer than 8 hosts sent a health report in 13 hours.
+      description: A host is off, or its host-health.timer or Alloy stopped. Compare the hosts in Loki under
+        {unit="host-health.service"} with ansible/inventory.
+    labels:
+      severity: warning
+      service: host-health
+    isPaused: false

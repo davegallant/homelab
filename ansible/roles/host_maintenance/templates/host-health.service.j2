@@ -1,0 +1,13 @@
+# Managed by Ansible (roles/host_maintenance).
+[Unit]
+Description=Report whether this host patches and reboots itself
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment="HOST_HEALTH_NAME={{ inventory_hostname }}"
+Environment="HOST_HEALTH_IGNORED_UNITS={{ host_maintenance_health_ignored_units }}"
+Environment="HOST_HEALTH_GOTIFY_HEADER={{ host_maintenance_health_gotify_header }}"
+Environment="HOST_HEALTH_GOTIFY_URL={{ host_maintenance_health_gotify_url }}"
+ExecStart=/usr/local/bin/host-health
