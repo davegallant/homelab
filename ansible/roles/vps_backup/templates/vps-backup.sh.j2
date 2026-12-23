@@ -73,7 +73,9 @@ cp "$HEADSCALE/config.yaml" "$STAGING/files/" \
 
 restic backup "$STAGING" --tag {{ vps_backup_tag }} \
     || fail "restic backup failed on $(hostname)"
-restic forget {{ vps_backup_retention }} --prune \
+# Group by host and tag, not path: the staging directory's name is random, so
+# with restic's default grouping every snapshot is alone and none ever expires.
+restic forget --group-by host,tags {{ vps_backup_retention }} --prune \
     || fail "restic forget/prune failed on $(hostname)"
 
 rm -rf "$STAGING"
