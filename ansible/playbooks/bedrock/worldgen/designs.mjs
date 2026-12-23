@@ -1,10 +1,11 @@
 // Every design that console commands or the test world can place: its boxes in order, its bounds and the land to load
-import { LANDMARKS, boxes, bounds } from "./landmarks.mjs";
+import { LANDMARKS, Cells, boxes, bounds } from "./landmarks.mjs";
 import { colosseum } from "./colosseum.mjs";
-export const NAMES = [...Object.keys(LANDMARKS), "colosseum"];
+import { ROADS } from "./roads.mjs";
+export const NAMES = [...Object.keys(LANDMARKS), "colosseum", ...Object.keys(ROADS).map((r) => `road-${r}`)];
 export function design(name) {
   if (name === "colosseum") { const c = colosseum(); return { boxes: c.boxes, bounds: c.bounds, areas: areas(c.bounds) }; }
-  const l = LANDMARKS[name]; if (!l) throw new Error(`Pick a design: ${NAMES.join(", ")}`);
+  const way = ROADS[name.replace(/^road-/, "")], l = LANDMARKS[name] ?? (way && { cells: new Cells() }); if (way) way(l.cells); if (!l) throw new Error(`Pick a design: ${NAMES.join(", ")}`);
   const b = bounds(l.cells); return { boxes: boxes(l.cells), bounds: b, areas: areas(b) };
 }
 // Ticking areas of 100 chunks at most that cover the bounds together: [x1, z1, x2, z2]

@@ -5,7 +5,7 @@ import { ranch } from "./ranch.mjs";
 import { TOWER, SHAFT, STOPS, SHAFT_TOP } from "../pack/scripts/tower.js";
 
 const SEA = 62, SEABED = 48;
-class Cells extends Map {
+export class Cells extends Map {
   put(x, y, z, b) { this.set(`${Math.round(x)},${Math.round(y)},${Math.round(z)}`, b); }
   box(x1, y1, z1, x2, y2, z2, b) { for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) this.put(x, y, z, b); }
   column(cx, y1, y2, cz, r, b) { const R = Math.ceil(r); for (let a = -R; a <= R; a++) for (let c = -R; c <= R; c++) if (Math.hypot(a, c) <= r) for (let y = y1; y <= y2; y++) this.put(cx + a, y, cz + c, typeof b === "function" ? b(y) : b); }

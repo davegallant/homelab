@@ -142,7 +142,7 @@ export function startFeatures(isDone) {
     if (here.length && system.currentTick % 8 === 0) {
       const a = system.currentTick / 20;
       for (const [cx, cy, cz, r] of [[88, 12, 80, 2], [38, 27, 80, 1.5], [133, 118, 80, 3]]) for (let k = 0; k < 3; k++)
-        dim().spawnParticle("minecraft:endrod", at(cx + Math.cos(a + k * 2.1) * r, cy, cz + Math.sin(a + k * 2.1) * r));
+        { const spot = at(cx + Math.cos(a + k * 2.1) * r, cy, cz + Math.sin(a + k * 2.1) * r); if (dim().isChunkLoaded(spot)) dim().spawnParticle("minecraft:endrod", spot); }
     }
   }), 4);
 }
