@@ -1,12 +1,12 @@
 // Packs a placed design into short, console-safe text. pack/scripts/wire.js reads it.
-const ATTACHED = /torch|lantern|rail|door|ladder|vine|sign|carpet|button|lever|banner|candle|redstone_wire|repeater|comparator|pressure_plate|flower|tulip|sapling|short_grass|fern|coral_fan|bell|chain/;
+import { isAttached } from "./pack/scripts/wire.js";
 
 export function encode({ cells, from = { x: 0, y: 0, z: 0 } }) {
   const palette = [], ids = new Map(), boxes = [];
   const id = (b) => { if (!ids.has(b)) { ids.set(b, palette.length); palette.push(b); } return ids.get(b); };
   // Attached blocks go last: they drop if what they hang on is not there yet.
   for (const attached of [false, true]) {
-    const part = cells.filter((c) => ATTACHED.test(c.block.split("|")[0]) === attached).sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x);
+    const part = cells.filter((c) => isAttached(c.block.split("|")[0]) === attached).sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x);
     const open = new Map(part.map((c) => [`${c.x},${c.y},${c.z}`, c.block]));
     for (const { x, y, z, block } of part) {
       const same = (a, c) => open.get(`${a},${y},${c}`) === block;

@@ -4,6 +4,9 @@ export function decode(text) {
   const [palette, boxes] = text.split("#");
   return { palette: palette.split(";"), boxes: boxes.split(";").map((b) => b.split(",").map(Number)) };
 }
+const ATTACHED = /torch|lantern|rail|door|ladder|vine|sign|carpet|button|lever|banner|candle|redstone_wire|repeater|comparator|pressure_plate|flower|tulip|sapling|short_grass|fern|coral_fan|bell|chain/;
+// Blocks that drop when what they hang on is missing: placed last, removed first.
+export const isAttached = (id) => ATTACHED.test(id);
 export function checksum(text) {
   let sum = 0;
   for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) >>> 0;
