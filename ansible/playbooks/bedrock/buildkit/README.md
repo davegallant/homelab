@@ -17,7 +17,11 @@ node kit.mjs undo kid1                                     # newest first, up to
 - `--air` builds at a flying player's height instead of on the ground below them.
 - `--force` builds over things that are not natural terrain. Ask Dave first: it may be something a kid made. Undo brings
   the blocks back, but not what was inside a chest.
-- Undo leaves blocks that someone added or changed by hand. If the server stopped mid-build, it puts the whole area back.
+- Undo leaves blocks that someone added or changed by hand, and chests with something in them, even if the server stopped
+  mid-build.
+- Refused without `--force`: logs that are not a tree, named or tamed animals, paintings, armor stands. Plain stone, dirt
+  and sandstone count as terrain, so look before building next to a stone house.
+- "No answer" after an undo does not mean it failed. Check `where` for the last build before undoing again.
 
 ## Designs
 

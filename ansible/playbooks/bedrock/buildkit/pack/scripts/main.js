@@ -1,7 +1,7 @@
 // Places and undoes builds sent by ../kit.mjs. Only the server console can use it. Answers are log lines: [kit] {json}
 import { world, system, BlockPermutation, BlockVolume, StructureSaveMode } from "@minecraft/server";
-import { decode, checksum, isAttached } from "./wire.js";
-import { isNatural } from "./natural.js";
+import { decode, checksum, isAttached, settled } from "./wire.js";
+import { isNatural, isTrunk } from "./natural.js";
 
 const KEEP = 10, BUILD_TICKS = 400, SETTLE_TICKS = 40, READS_PER_TICK = 1500, UNDOS_PER_TICK = 150;
 const dim = () => world.getDimension("overworld");
@@ -24,7 +24,7 @@ function where() {
     const ground = dim().getBlockFromRay({ x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }, { maxDistance: 300, includeLiquidBlocks: true, includePassableBlocks: false });
     return { n: i + 1, x, y, z, g: ground ? ground.block.y + 1 : Math.floor(y), dx: look.x, dz: look.z };
   });
-  return { players, last: loadStack().at(-1)?.anchor };
+  return { players, last: loadStack().at(-1)?.anchor, name: loadStack().at(-1)?.name };
 }
 
 function begin(req, [chunks, sum, box, anchor, flags, name]) {
@@ -60,7 +60,25 @@ function* cellsOf(boxes) {
     for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) yield { x, y, z, b };
 }
 
-async function checkWay({ from, onLast, force }, boxes) {
+function look(x, y, z) {
+  const block = dim().getBlock({ x, y, z });
+  return block && { id: block.typeId, grown: block.typeId.endsWith("_leaves") && block.permutation.getState("persistent_bit") === false };
+}
+
+// Pets and decorations someone would miss. Wild animals move out of the way by themselves.
+const DECOR = /^minecraft:(painting|armor_stand|\w*minecart|\w*boat|\w*raft|leash_knot|ender_crystal)$/;
+const cherished = (e) => DECOR.test(e.typeId) || e.nameTag || ["is_tamed", "is_saddled"].some((c) => e.hasComponent(`minecraft:${c}`)) || e.getComponent("minecraft:leashable")?.isLeashed;
+function belongings(from, to, boxes) {
+  const found = {}, size = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+  for (const e of dim().getEntities({ location: from, volume: size })) {
+    if (e.typeId === "minecraft:player" || !cherished(e)) continue;
+    const x = e.location.x - from.x, y = e.location.y - from.y, z = e.location.z - from.z;
+    if (boxes.some(([x1, y1, z1, x2, y2, z2]) => x + 0.7 > x1 && x - 0.7 < x2 + 1 && y + 2 > y1 && y < y2 + 1 && z + 0.7 > z1 && z - 0.7 < z2 + 1)) { const id = e.typeId.replace("minecraft:", ""); found[id] = (found[id] ?? 0) + 1; }
+  }
+  return found;
+}
+
+async function checkWay({ from, to, onLast, force }, boxes) {
   // Nobody may end up inside a block. Players are 0.6 wide and 1.8 tall.
   const taken = new Set();
   for (const p of world.getAllPlayers()) {
@@ -69,13 +87,13 @@ async function checkWay({ from, onLast, force }, boxes) {
     for (const X of [x - 0.3, x + 0.3]) for (const Z of [z - 0.3, z + 0.3]) for (const Y of [y, y + 0.9, y + 1.8]) taken.add([X - from.x, Y - from.y, Z - from.z].map(Math.floor).join());
   }
   const mine = onLast ? loadStack().filter((e) => e.done).map((e) => ({ from: e.from, to: e.to, blocks: world.structureManager.get(after(e.id)) })) : [];
-  const found = {};
+  const found = force ? {} : belongings(from, to, boxes);
   let reads = 0;
   for (const c of cellsOf(boxes)) {
     if (taken.has(`${c.x},${c.y},${c.z}`)) throw new Refused("someone is standing where it would go");
     if (++reads % READS_PER_TICK === 0) await wait(1);
     const at = add(from, c), id = dim().getBlock(at).typeId;
-    if (force || isNatural(id)) continue;
+    if (force || isNatural(id) || isTrunk(look, at)) continue;
     const placed = mine.some((m) => at.x >= m.from.x && at.y >= m.from.y && at.z >= m.from.z && at.x <= m.to.x && at.y <= m.to.y && at.z <= m.to.z
       && m.blocks?.getBlockPermutation({ x: at.x - m.from.x, y: at.y - m.from.y, z: at.z - m.from.z })?.type.id === id);
     if (!placed) found[id.replace("minecraft:", "")] = (found[id.replace("minecraft:", "")] ?? 0) + 1;
@@ -94,6 +112,11 @@ async function build(req) {
     structures.createFromWorld(before(req), dim(), from, to, options);
     const entry = { id: req, name, from, to, anchor, done: false }, stack = [...loadStack(), entry];
     while (stack.length > KEEP) forget(stack.shift());
+    // Write down what goes where first, so undo can tell the kit's blocks from anyone else's even after a crash.
+    const own = structures.createEmpty(after(req), { x: to.x - from.x + 1, y: to.y - from.y + 1, z: to.z - from.z + 1 }, StructureSaveMode.World);
+    let reads = 0;
+    for (const { b, ...c } of cellsOf(boxes)) { own.setBlockPermutation(c, perms[b]); if (++reads % READS_PER_TICK === 0) await wait(1); }
+    own.saveToWorld();
     saveStack(stack);
 
     world.sendMessage(`§b[Build Kit]§r Building: ${name.replaceAll("-", " ")}...`);
@@ -105,12 +128,9 @@ async function build(req) {
     }
     await wait(SETTLE_TICKS);
 
-    // Remember only this build's own blocks, so undo never touches anything placed around it.
-    const own = structures.createEmpty(after(req), { x: to.x - from.x + 1, y: to.y - from.y + 1, z: to.z - from.z + 1 }, StructureSaveMode.World);
-    let reads = 0;
-    for (const c of cellsOf(boxes)) {
+    for (const { b, ...c } of cellsOf(boxes)) {
       const now = dim().getBlock(add(from, c)).permutation;
-      if (perms[c.b].type.id !== "minecraft:air" || now.type.id === "minecraft:air") own.setBlockPermutation({ x: c.x, y: c.y, z: c.z }, now);
+      if (settled(perms[b].type.id, now.type.id)) own.setBlockPermutation(c, now);
       if (++reads % READS_PER_TICK === 0) await wait(1);
     }
     own.saveToWorld();
@@ -125,11 +145,9 @@ async function undo() {
   const stack = loadStack(), entry = stack.at(-1);
   if (!entry) throw new Refused("there is nothing to undo");
   const { from, to } = entry, old = world.structureManager.get(before(entry.id)), own = world.structureManager.get(after(entry.id));
-  if (!old) throw new Refused("the saved area is missing; restore a backup instead");
+  if (!old || !own) throw new Refused("the saved area is missing; restore a backup instead");
   let kept = 0;
   await withArea(entry, async () => {
-    // A restart cut this build short, so nobody can tell its blocks apart: put the whole area back.
-    if (!entry.done || !own) return world.structureManager.place(old, dim(), from);
     const cells = [];
     for (let y = to.y - from.y; y >= 0; y--) for (let z = 0; z <= to.z - from.z; z++) for (let x = 0; x <= to.x - from.x; x++) {
       const id = own.getBlockPermutation({ x, y, z })?.type.id;
@@ -139,11 +157,11 @@ async function undo() {
     cells.sort((a, b) => isAttached(b.id) - isAttached(a.id));
     let n = 0;
     for (const { id, ...c } of cells) {
-      const block = dim().getBlock(add(from, c));
-      if (block.typeId === id) {
-        block.setPermutation(old.getBlockPermutation(c) ?? BlockPermutation.resolve("minecraft:air"));
+      const block = dim().getBlock(add(from, c)), was = old.getBlockPermutation(c) ?? BlockPermutation.resolve("minecraft:air"), box = block.getComponent("minecraft:inventory")?.container;
+      if (block.typeId === id && !(box && box.emptySlotsCount < box.size)) {
+        block.setPermutation(was);
         if (old.getIsWaterlogged(c)) block.setWaterlogged(true);
-      } else if (!block.isAir) kept++;
+      } else if (!block.isAir && block.typeId !== was.type.id) kept++; // The same as before: a crash came first.
       if (++n % UNDOS_PER_TICK === 0) await wait(1);
     }
   });
@@ -156,9 +174,10 @@ async function undo() {
 async function run(req, work) {
   if (busy) return answer(req, { error: "busy with another build" });
   busy = true;
+  const alive = system.runInterval(() => answer(req, { progress: true }), 200);
   try { answer(req, await work()); } catch (e) {
     answer(req, { error: e instanceof Refused ? e.message : `${e}`, ...e.details });
-  } finally { busy = false; }
+  } finally { system.clearRun(alive); busy = false; }
 }
 
 system.afterEvents.scriptEventReceive.subscribe((e) => {

@@ -23,17 +23,19 @@ function remote(command, input = "", stdio = ["pipe", "ignore", "inherit"]) {
 
 // Sends console commands and waits for the add-on's answer to req.
 async function ask(container, req, commands) {
-  const { child, finished } = remote(`timeout ${Math.ceil(TIMEOUT) + 10} docker logs -f --since 5s ${container}`, "", ["ignore", "pipe", "ignore"]);
+  const { child, finished } = remote(`timeout 900 docker logs -f --since 5s ${container}`, "", ["ignore", "pipe", "ignore"]);
   finished.catch(() => {}); // It ends when we stop it.
   let timer;
   try {
     const reply = new Promise((ok, fail) => {
+      // Long jobs report progress, which starts the wait again.
+      const expect = () => { clearTimeout(timer); timer = setTimeout(() => fail(new Error("no answer from the world; is it running with the build kit? Look with `where` before you build or undo again: it may have worked")), TIMEOUT * 1000); };
       createInterface({ input: child.stdout }).on("line", (line) => {
         const at = line.indexOf("[kit] {");
         if (at < 0) return;
-        try { const body = JSON.parse(line.slice(at + 6)); if (body.req === req) ok(body); } catch { /* not ours */ }
+        try { const body = JSON.parse(line.slice(at + 6)); if (body.req !== req) return; if (body.progress) expect(); else ok(body); } catch { /* not ours */ }
       });
-      timer = setTimeout(() => fail(new Error("no answer from the world; is it running with the build kit?")), TIMEOUT * 1000);
+      expect();
     });
     reply.catch(() => {});
     await remote(`docker exec -i ${container} sh -c 'while IFS= read -r line; do send-command "$line"; done'`, commands.map((c) => `${c}\n`).join("")).finished;
@@ -87,7 +89,10 @@ async function main() {
     await remote(`bedrock-worlds backup ${container} --label session`).finished;
     return `backed up ${world}`;
   }
-  if (command === "where") return (await where(container)).players.map(show).join("\n") || "nobody is in the world";
+  if (command === "where") {
+    const { players, name } = await where(container);
+    return [players.map(show).join("\n") || "nobody is in the world", name && `last build: ${name}`].filter(Boolean).join("\n");
+  }
   if (command === "build" && file) return build(container, file, values);
   if (command === "undo") {
     const req = newId(), { name, kept } = await ask(container, req, [`scriptevent kit:undo ${req}`]);
