@@ -24,8 +24,12 @@ ITEM="${HOMELAB_VAULT_BW_ITEM:-homelab ansible vault}"
 unlock() {
   local BW_PASSWORD
   if { : >/dev/tty; } 2>/dev/null; then
-    read -rsp "Bitwarden master password: " BW_PASSWORD </dev/tty
+    read -rsp "Bitwarden master password: " BW_PASSWORD </dev/tty || BW_PASSWORD=""
     printf '\n' >/dev/tty
+    if [[ -z "$BW_PASSWORD" ]]; then
+      echo "vault-password: Bitwarden unlock cancelled" >&2
+      exit 1
+    fi
   elif [[ "$(uname -s)" == Darwin ]] && command -v osascript >/dev/null; then
     # No terminal on macOS: the built-in dialog, same contract as zenity below.
     if ! BW_PASSWORD="$(osascript \
@@ -46,18 +50,37 @@ unlock() {
     echo "vault-password: Bitwarden is locked and there is no terminal or desktop to unlock it" >&2
     exit 1
   fi
-  BW_PASSWORD="$BW_PASSWORD" bw unlock --raw --passwordenv BW_PASSWORD
+  if ! BW_PASSWORD="$BW_PASSWORD" bw unlock --raw --passwordenv BW_PASSWORD; then
+    echo "vault-password: Bitwarden unlock failed" >&2
+    exit 1
+  fi
 }
 
+# Print the item's password; extra arguments go to bw.
+get_password() {
+  local PASSWORD
+  if ! PASSWORD="$(bw get password "$ITEM" "$@")" || [[ -z "$PASSWORD" ]]; then
+    echo "vault-password: could not read \"$ITEM\" from Bitwarden" >&2
+    exit 1
+  fi
+  printf '%s\n' "$PASSWORD"
+}
+
+# Check failures explicitly here and above: bash turns off `set -e` inside $(...),
+# and --run must never start CMD without a password.
 fetch() {
   if [[ -n "${BW_SESSION:-}" ]]; then
-    bw get password "$ITEM"
+    get_password
     return
   fi
   local SESSION
-  SESSION="$(unlock)"
+  SESSION="$(unlock)" || exit 1
   trap 'bw lock >/dev/null 2>&1 || true' EXIT
-  bw get password "$ITEM" --session "$SESSION"
+  if [[ -z "$SESSION" ]]; then
+    echo "vault-password: Bitwarden unlock failed" >&2
+    exit 1
+  fi
+  get_password --session "$SESSION"
   bw lock >/dev/null 2>&1 || true
   trap - EXIT
 }
