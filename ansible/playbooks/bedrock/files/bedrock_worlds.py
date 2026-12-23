@@ -5,6 +5,7 @@ import argparse
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import fcntl
+import gzip
 import http.client
 import json
 from pathlib import Path, PurePosixPath
@@ -18,6 +19,7 @@ import tempfile
 import time
 from typing import NamedTuple
 import urllib.request
+import zlib
 
 CONFIG = Path("/etc/bedrock-worlds.json")
 BACKUPS = Path("/root/world-backups")
@@ -205,9 +207,20 @@ def backup_all(worlds: list[World], label: str, now: datetime) -> int:
     return int(failed)
 
 
+def check_archive(archive: Path) -> None:
+    """Read to the end: tarfile stops before the gzip checksum."""
+    try:
+        with gzip.open(archive) as stream:
+            while stream.read(1 << 20):
+                pass
+    except (EOFError, gzip.BadGzipFile, zlib.error) as error:
+        raise WorldError(f"{archive} is damaged: {error}") from error
+
+
 def restore(world: World, archive: Path, now: datetime) -> Path:
     """Swap in an archived world and return where the current one was set aside."""
     aside = world.folder.with_name(f"{world.level}.before-restore-{now.strftime(STAMP)}")
+    check_archive(archive)
     with locked(), tarfile.open(archive, "r:gz") as tar:
         names = [PurePosixPath(name) for name in tar.getnames()]
         wrong = any(name.parts[:1] != (world.level,) for name in names)
@@ -217,7 +230,12 @@ def restore(world: World, archive: Path, now: datetime) -> Path:
         # Unpack before stopping, so a damaged archive changes nothing.
         with tempfile.TemporaryDirectory(prefix=".restore-", dir=world.folder.parent) as tmp:
             tar.extractall(tmp, filter="data")
-            docker("stop", "-t", "60", world.container)
+            try:
+                docker("stop", "-t", "60", world.container)
+            except BaseException:
+                # The stop may still be in progress, which "start" would ignore.
+                docker("restart", "-t", "60", world.container)
+                raise
             try:
                 had_world = world.folder.exists()
                 if had_world:
@@ -248,7 +266,12 @@ def wait_until_healthy(worlds: list[World]) -> None:
 
 
 def update(worlds: list[World], attempts: int = 3, wait_seconds: int = 900) -> bool:
-    """Restart every world, which fetches the latest game version, if all are empty."""
+    """Restart every world, which fetches the latest game version, if all are empty.
+
+    Return False if someone kept playing. A world that still gives no answer on
+    the last attempt is an error, so the failed unit gets reported.
+    """
+    silent = []
     for attempt in range(attempts):
         if attempt:
             time.sleep(wait_seconds)
@@ -263,6 +286,9 @@ def update(worlds: list[World], attempts: int = 3, wait_seconds: int = 900) -> b
             f"{name}: {'no answer' if count is None else count}" for name, count in counts.items()
         )
         log(f"not restarting, players online: {busy}")
+        silent = [name for name, count in counts.items() if count is None]
+    if silent:
+        raise WorldError(f"no answer from {', '.join(silent)}")
     return False
 
 
@@ -300,12 +326,17 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         update(worlds)
         return 0
-    except (WorldError, OSError, tarfile.TarError, EOFError) as error:
+    except (WorldError, OSError, tarfile.TarError) as error:
         log(f"{args.command} failed: {error}")
         return 1
 
 
+def handle_signals() -> None:
+    """Turn a systemd stop or a closed terminal into an exception, so cleanup runs."""
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, lambda received, _: sys.exit(128 + received))
+
+
 if __name__ == "__main__":
-    # Turn a systemd stop into an exception, so "save resume" still runs.
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    handle_signals()
     sys.exit(main())

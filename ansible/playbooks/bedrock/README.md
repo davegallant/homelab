@@ -39,6 +39,7 @@ hand when it is no longer needed. Archives hold the world and its pack lists, no
 
 Each container start fetches the latest game version. At 03:15 all worlds restart together if all are empty; if anyone
 is playing, or a world does not answer, it tries again at 03:30 and 03:45, then waits for the next night.
+If a world still does not answer at 03:45, `bedrock-update` fails and the host health check reports it.
 See `journalctl -u bedrock-backup -u bedrock-update`.
 
 ## Player lists

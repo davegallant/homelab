@@ -3,6 +3,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import importlib.util
 import json
 from pathlib import Path
+import signal
+import subprocess
+import sys
 import tarfile
 import tempfile
 import threading
@@ -241,9 +244,37 @@ class RestoreTest(WorldCase):
         archive = self.archive(world)
         archive.write_bytes(archive.read_bytes()[:-40])
         docker = self.use_docker({})
-        with self.assertRaises((tarfile.TarError, EOFError, OSError)):
+        with self.assertRaisesRegex(bw.WorldError, "damaged"):
             bw.restore(world, archive, NOW)
         self.assertEqual(docker.calls, [])
+
+    def test_restore_checksum_mismatch_refused_before_stop(self):
+        world = self.make_world()
+        archive = self.archive(world)
+        content = bytearray(archive.read_bytes())
+        content[-8] ^= 1  # First byte of the gzip checksum.
+        archive.write_bytes(content)
+        docker = self.use_docker({})
+        with self.assertRaisesRegex(bw.WorldError, "damaged"):
+            bw.restore(world, archive, NOW)
+        self.assertEqual(docker.calls, [])
+
+    def test_restore_interrupted_stop_brings_the_world_back(self):
+        world = self.make_world()
+        archive = self.archive(world)
+        calls = []
+
+        def docker(*args):
+            calls.append(args[0])
+            if args[0] == "stop":
+                raise KeyboardInterrupt
+            return ""
+
+        self.patch(bw, "docker", docker)
+        with self.assertRaises(KeyboardInterrupt):
+            bw.restore(world, archive, NOW)
+        self.assertEqual(calls, ["stop", "restart"])
+        self.assertEqual((world.folder / "level.dat").read_bytes(), b"level")
 
     def test_restore_keeps_old_world(self):
         world = self.make_world()
@@ -306,8 +337,14 @@ class UpdateTest(WorldCase):
     def test_update_unknown_count_blocks_restart(self):
         docker = self.use_docker({})
         self.counts(None, 0, None, 0, None, 0)
-        self.assertFalse(bw.update(self.worlds))
+        with self.assertRaisesRegex(bw.WorldError, "no answer from bedrock$"):
+            bw.update(self.worlds)
         self.assertEqual(docker.calls, [])
+
+    def test_update_recovered_world_is_not_a_failure(self):
+        self.use_docker({})
+        self.counts(None, 0, 1, 0, 1, 0)
+        self.assertFalse(bw.update(self.worlds))
 
     def test_update_retries_until_empty(self):
         docker = self.use_docker({})
@@ -320,6 +357,41 @@ class UpdateTest(WorldCase):
         self.counts(0, 0)
         with self.assertRaisesRegex(bw.WorldError, "bedrock, bedrock-kid1"):
             bw.update(self.worlds)
+
+
+class SignalTest(unittest.TestCase):
+    # Runs the script for real, with a stand-in docker that never finishes the save.
+    RUNNER = """
+import importlib.util, pathlib, sys
+spec = importlib.util.spec_from_file_location("bw", sys.argv[1])
+bw = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bw)
+tmp = pathlib.Path(sys.argv[2])
+bw.BACKUPS, bw.LOCK = tmp / "backups", tmp / "lock"
+bw.load_world = lambda name: bw.World(name, tmp, "level", 1)
+def docker(*args):
+    print(*args, flush=True)
+    return ""
+bw.docker = docker
+bw.handle_signals()
+sys.exit(bw.main(["backup", "bedrock"]))
+"""
+
+    def test_stop_and_hangup_still_resume_saves(self):
+        for number in (signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=number.name), tempfile.TemporaryDirectory() as tmp:
+                process = subprocess.Popen(
+                    [sys.executable, "-c", self.RUNNER, str(SCRIPT), tmp],
+                    stdout=subprocess.PIPE, text=True,
+                )
+                for line in process.stdout:
+                    if "save query" in line:
+                        break
+                process.send_signal(number)
+                output, _ = process.communicate(timeout=20)
+                self.assertIn("exec bedrock send-command save resume", output)
+                self.assertNotEqual(process.returncode, 0)
+                self.assertEqual(list(Path(tmp).rglob("*.tar.gz")), [])
 
 
 class CommandTest(WorldCase):
