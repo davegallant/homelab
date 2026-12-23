@@ -242,21 +242,21 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/docker-compose-up.yml
 
+    # Not docker_container: it recreated the kids' containers without their settings.
     - name: Restart bedrock to load pack changes # noqa: no-handler
-      community.docker.docker_container:
-        name: bedrock
-        state: started
-        restart: true
+      community.docker.docker_compose_v2:
+        project_src: .
+        project_name: root
+        state: restarted
+        services: [bedrock]
       when: bedrock_pack.changed or bedrock_pack_config.changed or bedrock_pack_lists.changed
 
     - name: Restart kids' worlds to load pack changes # noqa: no-handler
-      community.docker.docker_container:
-        name: "bedrock-{{ item.id }}"
-        state: started
-        restart: true
-      loop: "{{ bedrock_kids }}"
-      loop_control:
-        label: "{{ item.id }}"
+      community.docker.docker_compose_v2:
+        project_src: .
+        project_name: root
+        state: restarted
+        services: "{{ bedrock_kids | map(attribute='id') | map('regex_replace', '^', 'bedrock-') | list }}"
       when: bedrock_kids_packs.changed or bedrock_kids_config.changed or bedrock_kids_pack_lists.changed
 
     - name: Enable bedrock-travel
