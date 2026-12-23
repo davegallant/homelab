@@ -1,6 +1,7 @@
-// Japanese landmarks around Mount Fuji, in world coordinates. Placed with console commands by place-landmark.mjs.
+// Landmarks around Mount Fuji and the castle, in world coordinates. Placed with console commands by place-landmark.mjs.
 // Each has cells ("x,y,z" -> block), and a spot to stand (view) facing the landmark (look).
 import { PEAK, TRAIL, TREES, treeCells, trailMap, key, cone } from "../pack/scripts/fuji.js";
+import { ranch } from "./ranch.mjs";
 import { TOWER, SHAFT, STOPS, SHAFT_TOP } from "../pack/scripts/tower.js";
 
 const SEA = 62, SEABED = 48;
@@ -140,22 +141,24 @@ function cntower() {
   c.put(X, top, Z, LAMP);
   return { name: "CN Tower", cells: c, view: [X + 20.5, G + 1, Z + 0.5], look: [X, G + 60, Z] };
 }
-export const LANDMARKS = { torii: torii(), pumpkin: pumpkin(), inari: inari(), cntower: cntower() };
+export const LANDMARKS = { torii: torii(), pumpkin: pumpkin(), inari: inari(), cntower: cntower(), ranch: ranch(new Cells()) };
 
 // Greedy merge into boxes a fill command accepts: [x1, y1, z1, x2, y2, z2, block]
 export function boxes(cells) {
   const open = new Map(cells), out = [], keys = [...cells.keys()].map((k) => k.split(",").map(Number)).sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[0] - b[0]);
-  const all = (x1, y1, z1, x2, y2, z2, b) => { for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) if (open.get(`${x},${y},${z}`) !== b) return false; return true; };
-  for (const [x, y, z] of keys) {
-    const b = open.get(`${x},${y},${z}`); if (!b) continue; let x2 = x, y2 = y, z2 = z;
+  // Air goes first, so its boxes may run through blocks that are placed later
+  const fits = (k, b) => (b === "air" ? cells.has(k) : open.get(k) === b);
+  const all = (x1, y1, z1, x2, y2, z2, b) => { for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) if (!fits(`${x},${y},${z}`, b)) return false; return true; };
+  for (const air of [true, false]) for (const [x, y, z] of keys) {
+    const b = open.get(`${x},${y},${z}`); if (!b || (b === "air") !== air) continue; let x2 = x, y2 = y, z2 = z;
     while (all(x2 + 1, y, z, x2 + 1, y, z, b)) x2++;
     while (all(x, y, z2 + 1, x2, y, z2 + 1, b)) z2++;
     while ((x2 - x + 1) * (z2 - z + 1) * (y2 - y + 2) <= 32768 && all(x, y2 + 1, z, x2, y2 + 1, z2, b)) y2++;
-    for (let q = y; q <= y2; q++) for (let w = z; w <= z2; w++) for (let u = x; u <= x2; u++) open.delete(`${u},${q},${w}`);
+    for (let q = y; q <= y2; q++) for (let w = z; w <= z2; w++) for (let u = x; u <= x2; u++) if (open.get(`${u},${q},${w}`) === b) open.delete(`${u},${q},${w}`);
     out.push([x, y, z, x2, y2, z2, b]);
   }
-  // Lanterns last, once there is something to hang from
-  const loose = (q) => /^lantern/.test(q[6]);
+  // Last, once there is something to hang from or stand on
+  const loose = (q) => /^(lantern|ladder|stone_button|short_grass|poppy|dandelion|cornflower)/.test(q[6]);
   return [...out.filter((q) => !loose(q)), ...out.filter(loose)];
 }
 export function bounds(cells) { const p = [...cells.keys()].map((k) => k.split(",").map(Number)), f = (g, i) => p.reduce((m, q) => g(m, q[i]), p[0][i]); return { min: [0, 1, 2].map((i) => f(Math.min, i)), max: [0, 1, 2].map((i) => f(Math.max, i)) }; }

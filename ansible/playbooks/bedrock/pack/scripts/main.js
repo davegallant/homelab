@@ -5,6 +5,7 @@ import { startCrab, resumeCrab } from "./crabbuild.js";
 import { startFeatures } from "./features.js";
 import { startSigns } from "./signs.js";
 import { startElevator } from "./elevator.js";
+import { startRanch } from "./ranchlife.js";
 
 // Console only: scriptevent pimp:build [force], scriptevent pimp:fuji [force], scriptevent pimp:crab [force]
 system.afterEvents.scriptEventReceive.subscribe((e) => {
@@ -16,6 +17,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   startFeatures(isDone);
   startSigns();
   startElevator();
+  startRanch();
   system.runTimeout(resumeBuild, 60);
   system.runTimeout(resumeFuji, 80);
   system.runTimeout(resumeCrab, 100);

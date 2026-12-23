@@ -7,6 +7,7 @@ export const SIGNS = {
   inari: { at: [-74, 67.5, -649], text: "§l§6Thousand Gates of Fushimi Inari\n§rKyoto, shrine founded in 711\nFoxes are the messengers of Inari, god of rice\nClimb to Mount Fuji's trail" },
   cntower: { at: [91, 68, -124], text: "§l§cCN Tower\n§rToronto, Canada, 1976\n553 m: the world's tallest tower until 2009\nStep into the glass elevator to go up" },
   edgewalk: { at: [84, 235.5, -124], text: "§l§cEdgeWalk\n§rOpened in 2011, 356 m up\nNo railing. Mind the edge" },
+  ranch: { at: [142, 68.5, -62], text: "§l§6Lon Lon Ranch\n§rHyrule, home of Talon, Malon and Ingo\nPress the button in the paddock to call Epona\nRide east over the start line to race Ingo" },
   fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
 };
 export function startSigns() {

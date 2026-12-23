@@ -21,4 +21,9 @@ Generates the castle, village, coaster, arena, parkour and redstone placed by th
   build one. Send them to the server in order, waiting a few seconds after `tickingarea add` for the area to load. No
   restart is needed. Labels are in `pack/scripts/signs.js`, the CN Tower elevator in `pack/scripts/elevator.js`; those
   need a deploy. The gates stand on Fuji, so place `inari` again after `pimp:fuji force`. Each build has `pre-` and `post-` snapshots in `/root/world-backups/bedrock`.
+- Lon Lon Ranch (Ocarina of Time): `ranch.mjs` holds the shape, placed like the landmarks (`node place-landmark.mjs ranch`,
+  about 6,000 commands; the server runs 20 a second, so allow 5 minutes). It stands south-east of the CN Tower, x 93..203,
+  z -71..65. `pack/scripts/ranch.js` holds positions, horses and race rules, and `pack/scripts/ranchlife.js` runs them.
+  Missing horses are replaced; one that a player names with a name tag becomes theirs. Placing it again overwrites
+  anything players changed inside the wall.
 - World backup from before the first build: `/root/world-backup-pre-pimp-20261223` on the host.
