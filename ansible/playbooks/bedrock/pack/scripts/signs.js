@@ -1,0 +1,19 @@
+import { world, system, TextPrimitive } from "@minecraft/server";
+
+// Floating labels for the landmarks built from worldgen/landmarks.mjs: what it is, where, when, and one fact
+export const SIGNS = {
+  torii: { at: [-122, 68.5, -647], text: "§l§cFloating Torii of Itsukushima\n§rMiyajima, Hiroshima, 1875\nThe shrine has had a gate in the sea since 1168\nLook out over the water" },
+  pumpkin: { at: [-98, 67.5, -678], text: "§l§eYellow Pumpkin by Yayoi Kusama\n§rNaoshima, Kagawa, 1994\nA typhoon swept it into the sea in 2021. It came back in 2022" },
+  inari: { at: [-74, 67.5, -649], text: "§l§6Thousand Gates of Fushimi Inari\n§rKyoto, shrine founded in 711\nFoxes are the messengers of Inari, god of rice\nClimb to Mount Fuji's trail" },
+  cntower: { at: [91, 68, -124], text: "§l§cCN Tower\n§rToronto, Canada, 1976\n553 m: the world's tallest tower until 2009\nStep into the glass elevator to go up" },
+  edgewalk: { at: [84, 235.5, -124], text: "§l§cEdgeWalk\n§rOpened in 2011, 356 m up\nNo railing. Mind the edge" },
+  fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
+};
+export function startSigns() {
+  system.runTimeout(() => {
+    for (const { at: [x, y, z], text } of Object.values(SIGNS)) {
+      try { const t = new TextPrimitive({ x: x + 0.5, y, z: z + 0.5 }, text); t.scale = 1.5; world.primitiveShapesManager.addText(t, world.getDimension("overworld")); } catch (e) { console.warn(`[pimp] sign: ${e}`); }
+    }
+    console.warn(`[pimp] ${Object.keys(SIGNS).length} landmark signs up`);
+  }, 60);
+}

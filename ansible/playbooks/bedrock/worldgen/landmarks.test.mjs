@@ -2,18 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { LANDMARKS, boxes, bounds } from "./landmarks.mjs";
 import { BOXES } from "../pack/scripts/crab.js";
-import { weight } from "../pack/scripts/fuji.js";
+import { weight, trailMap, key, STRUCTURES } from "../pack/scripts/fuji.js";
 
 const solid = (b) => b && !/^(air|lantern)/.test(b), list = Object.entries(LANDMARKS);
-for (const [id, { cells, view }] of list) {
+for (const [id, { cells, view, onFuji }] of list) {
+  // On the mountain each gate has its own stone footing
   test(`${id}: nothing floats`, () => {
-    const all = new Set([...cells].filter(([, b]) => solid(b)).map(([k]) => k)), low = bounds(cells).min[1], seen = new Set([...all].filter((k) => +k.split(",")[1] === low)), q = [...seen];
+    const all = new Set([...cells].filter(([, b]) => solid(b)).map(([k]) => k)), low = bounds(cells).min[1], seen = new Set([...all].filter((k) => (onFuji ? cells.get(k) === "stone" : +k.split(",")[1] === low))), q = [...seen];
     while (q.length) { const [x, y, z] = q.pop().split(",").map(Number); for (const n of [[x + 1, y, z], [x - 1, y, z], [x, y + 1, z], [x, y - 1, z], [x, y, z + 1], [x, y, z - 1]].map(String)) if (all.has(n) && !seen.has(n)) { seen.add(n); q.push(n); } }
     assert.equal(all.size - seen.size, 0);
   });
   test(`${id}: stays off Mount Fuji, the crab claw and the other landmarks`, () => {
     const crab = (x, z) => BOXES.some(([x1, , z1, x2, , z2]) => x >= x1 && x <= x2 && z >= z1 && z <= z2);
-    for (const k of cells.keys()) { const [x, , z] = k.split(",").map(Number); assert.equal(weight(x, z), 0, k); assert(!crab(x, z), k); for (const [o, l] of list) if (o !== id) assert(!l.cells.has(k), `${k} ${o}`); }
+    for (const k of cells.keys()) { const [x, , z] = k.split(",").map(Number); if (onFuji) { assert((trailMap.get(key(x, z))?.d ?? 9) > 2.1 || cells.get(k) === "air", k); assert(!STRUCTURES.has(k), k); } else assert.equal(weight(x, z), 0, k);
+      assert(!crab(x, z), k); for (const [o, l] of list) if (o !== id) assert(!l.cells.has(k), `${k} ${o}`); }
   });
   test(`${id}: boxes rebuild every block within the fill and ticking area limits`, () => {
     const got = new Map(); for (const [x1, y1, z1, x2, y2, z2, b] of boxes(cells)) { assert((x2 - x1 + 1) * (y2 - y1 + 1) * (z2 - z1 + 1) <= 32768); for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) got.set(`${x},${y},${z}`, b); }
@@ -22,3 +24,11 @@ for (const [id, { cells, view }] of list) {
   });
   test(`${id}: the viewing spot is clear`, () => { const [x, y, z] = view.map(Math.floor); for (const h of [0, 1]) assert(!solid(cells.get(`${x},${y + h},${z}`))); });
 }
+test("inari: the path can be walked from Fuji's trail to the crab claw without jumping", () => {
+  const { cells, path } = LANDMARKS.inari, at = (x, y, z) => cells.get(`${x},${y},${z}`), half = (b) => /slab/.test(b ?? "");
+  const stand = (x, z, near) => { const out = []; for (let y = Math.floor(near) - 3; y <= near + 2; y++) { const b = at(x, y, z); if (solid(b) && !solid(at(x, y + 1, z)) && !solid(at(x, y + 2, z))) out.push(half(b) ? y + 0.5 : y + 1); } return out; };
+  const first = path.findIndex(([x, z]) => stand(Math.round(x), Math.round(z), 146).length), [x0, z0, y0] = path[first]; assert(first <= 5, `starts ${first} blocks from the trail`);
+  const seen = new Set(), q = [[Math.round(x0), Math.round(z0), stand(Math.round(x0), Math.round(z0), y0)[0]]]; let low = 999, north = 999;
+  while (q.length) { const [x, z, h] = q.pop(); if (h < low) low = h; north = Math.min(north, z); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const g of stand(x + a, z + b, h)) { const k = `${x + a},${z + b},${g}`; if (Math.abs(g - h) <= 0.5 && !seen.has(k)) { seen.add(k); q.push([x + a, z + b, g]); } } }
+  assert.equal(low, 64); assert.equal(north, -647);
+});
