@@ -40,25 +40,3 @@ The existing tailnet Gateway serves `arca.tail.davegallant.ca` on port 443 and
 forwards to the `arca` Service on TCP 8099. Gatus checks `/healthz`; Homepage
 already links to the same hostname. The app has no separate login, so keep this
 route tailnet-only.
-
-## Migration, validation and recovery
-
-1. Publish the image and replace the pending tag/digest in
-   `values.production.yaml`.
-2. Apply `namespace.yaml`, provision the external image pull Secret from Vault,
-   verify the Arca Application renders, and review its Argo diff before sync.
-3. Verify the PVC's PV type is `local`, its worker is `k8s-w-1`, and disk/inode
-   headroom is sufficient before copying any archive data.
-4. Keep the existing LXC online while verifying pod readiness, Gateway route
-   acceptance, ordinary DNS/TLS, and `/healthz`.
-5. Stop the source application for a consistent copy. Record a frozen source
-   path/size manifest, copy the files into `/data` as UID 1000, then require an
-   empty manifest diff. Preserve the source data unchanged.
-6. Verify the list and detail views, then require a completed Velero backup
-   with a nonzero data PodVolumeBackup before declaring cutover complete.
-7. For rollback, stop the Kubernetes Deployment, restore the old DNS/route
-   ownership, and start the unchanged source LXC. Do not delete the PVC or
-   source data as part of rollback.
-
-Keep the LXC until the migration has passed the completed-backup gate and Dave
-separately approves retirement.

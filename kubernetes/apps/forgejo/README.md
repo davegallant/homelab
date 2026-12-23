@@ -1,10 +1,7 @@
 # Forgejo production
 
-Public Forgejo runs on Kubernetes following the successful 2026-10-25
-cutover. Forgejo runs one pod, with Newt as a sidecar container in that pod. The LXC
-Forgejo server and Newt connector are stopped; their data is retained.
-Resolve service failures in Kubernetes. Do not restart the LXC services or
-reverse the cutover without Dave's explicit authorization.
+Public Forgejo runs on Kubernetes as one pod, with Newt as a sidecar container
+in that pod.
 
 ## Runtime
 
@@ -48,6 +45,4 @@ reverse the cutover without Dave's explicit authorization.
 Read [the storage rules](../../STORAGE.md) and
 [backup recovery guidance](../../BACKUPS.md) before changing volumes.
 Verify a fresh backup includes a completed data PodVolumeBackup with nonzero
-bytes. Inspect active claims and retained migration objects before cleanup;
-never overwrite newer Kubernetes writes with a historical source copy.
-Do not restart a source service without explicit authorization.
+bytes. Inspect active claims before cleanup.

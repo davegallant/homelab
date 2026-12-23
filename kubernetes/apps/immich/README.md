@@ -2,7 +2,7 @@
 
 Production runs on `k8s-w-2` at the tailnet-only URL
 `https://immich.tail.davegallant.ca`, through the shared tailnet Gateway to the
-`immich` Service on port 2283. The LXC (104 on
+`immich` Service on port 2283.
 Homepage and Gatus use the original hostname.
 
 One Recreate pod contains Immich server, CPU machine learning, Valkey, and
@@ -29,16 +29,5 @@ backup does not prove scheduled or off-site coverage. Verify NAS library
 snapshots, off-site copies and cloud-sync success separately; library data is
 excluded from Velero.
 
-The staging manifests `production-nfs-check.yaml` and
-`production-nfs-permission-check.yaml` performed the NFS checks. The completed
-`production-restore-pod.yaml` was used for the database restore. Do not start
-that restore pod against the production claim while the application is running:
-it would start a second PostgreSQL on the same data. Use an isolated claim for
-future restore rehearsals.
-
-The stopped LXC database is a pre-cutover copy and becomes stale as soon as
-Kubernetes accepts changes. Do not restart its writers against the shared
-library without an explicitly approved recovery plan and a current database
-handoff. Preserve the LXC, PVCs, snapshots, and backup evidence. If a recovery
-gate fails, freeze that step and wait for direction; do not reverse the writer
-handoff without explicit approval.
+Never start a second PostgreSQL on the production claim; use an isolated claim
+for restore rehearsals.

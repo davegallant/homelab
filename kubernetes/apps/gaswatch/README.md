@@ -36,30 +36,6 @@ the runtime Secret with:
 just run talos-cluster/gitops-secrets --tags gaswatch-secrets
 ```
 
-## Cutover
-
-1. Confirm the Vault settings match the current Forgejo Actions configuration.
-2. Stop the Forgejo hourly schedule and wait for any active run to finish.
-3. Provision the runtime Secret and sync the Gaswatch Argo CD Application while
-   its CronWorkflow remains suspended.
-4. Copy the final `gaswatch-state.json` from the Gaswatch repo into the
-   `gaswatch-state` PVC, preserving it byte-for-byte. Do not remove the tracked
-   copy until a successful Argo run and a Velero backup are verified.
-5. Unsuspend the CronWorkflow, verify one successful run and the state/cache
-   files, then verify that a Velero backup contains the PVC data.
-6. Verify `gaswatch-state-keeper` is Ready and the first daily Velero backup
-   contains a completed, nonzero-byte `PodVolumeBackup` for the PVC.
-7. Remove the tracked state file from the Gaswatch repository after cutover is
-   accepted.
-8. Delete the Gaswatch Forgejo repository after confirming the homelab copy
-   contains the required source and tests and the Argo schedule is healthy.
-
-To roll back before deleting the Forgejo repo, suspend Argo first, copy the PVC
-state back to the repository, then restore the Forgejo schedule. Do not run both
-schedulers against the same state concurrently. After repository deletion,
-restore the script and requirements from homelab Git and recover state from the
-PVC or Velero backup; the old Forgejo scheduler is no longer available.
-
 ## Development
 
 The original Gaswatch test suite is kept with this app. Run it from the homelab

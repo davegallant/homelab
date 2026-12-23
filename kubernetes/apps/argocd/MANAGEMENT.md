@@ -156,37 +156,6 @@ failed sync is diagnosed instead of retried blindly.
     Ansible-managed outside Argo CD, so an Argo sync alone never adds
     the link.
 
-## Repository path cutover
-
-When moving this tree from its former location under Ansible, publish the
-complete move and all updated Application definitions in the same commit.
-Existing cluster Applications retain their old source paths until explicitly
-updated and may report comparison errors after the move reaches remote `main`.
-Running workloads continue serving while those references are corrected.
-
-After confirming the move is present on remote `main`, apply the restricted
-monitoring, Velero, and Tailnet Gateway projects first. Then sync the Argo CD
-Application definitions. Its source directory includes every Application,
-including Argo CD itself. Once `victoriametrics`, `forgejo-backup`,
-`velero-schedules`, and `tailnet-gateway` report their restricted projects, run
-`argocd-project.yml`. It applies the narrowed platform project and ordinary
-homelab project only after those Application project assignments pass its
-assertions.
-
-Use the intended context:
-
-```sh
-kubectl --context "$CTX" apply -f kubernetes/apps/argocd/project-monitoring.yaml
-kubectl --context "$CTX" apply -f kubernetes/apps/argocd/project-velero-backup.yaml
-kubectl --context "$CTX" apply -f kubernetes/apps/argocd/project-tailnet-gateway.yaml
-kubectl --context "$CTX" apply -f kubernetes/apps/argocd/project-qbittorrent-egress-monitor.yaml
-kubectl --context "$CTX" apply -f kubernetes/apps/argocd/applications/argocd.yaml
-```
-
-After this one-time bootstrap, syncing `argocd` reconciles the Application
-definitions. Review each Application comparison, then approve any workload
-sync without prune or force.
-
 ## External resources
 
 Secrets stay in Ansible Vault, never in Git values. From the repo root:

@@ -17,6 +17,5 @@ See the [VictoriaMetrics chart](../victoriametrics/chart/) for its configuration
 
 The daily Velero schedule backs up the data PVC and excludes Secrets. A
 filesystem backup of a live Loki store is not an application-consistent
-snapshot; recovery must be tested and can lose recent logs. The stopped LXC
-source is retained for rollback during cutover. Verify the backup phase and a
+snapshot; recovery must be tested and can lose recent logs. Verify the backup phase and a
 nonzero PodVolumeBackup, and verify the first scheduled run separately.

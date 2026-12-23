@@ -222,22 +222,3 @@ Record the source and target claim/PV names, file-manifest diff, ownership and
 mode checks, cutover result, Argo operation phase and health, backup/PVB byte
 counts and warnings, exact commands, and every unresolved item in a local
 receipt outside Git.
-
-## Beszel W1-to-W2 example
-
-The 2026-11-01 pilot used new `local-path` claims named
-`beszel-data-w2`, `beszel-caddy-state-w2`, and
-`beszel-tailscale-state-w2`, each annotated `volumeType: local` and verified
-with W2 node affinity before copy. The app was frozen on W1; the Beszel data
-and Caddy trees had exact path/size matches on W2. Caddy's root-owned mode
-`0700` tree was read using Talos `copy` and extracted by the non-root target
-helper. Tailscale identity was not copied; the new Tailscale claim is empty
-and the existing Gateway route was preserved.
-
-After cutover, the app ran Ready on W2 and the existing route returned HTTP
-200. Fresh backup `beszel-pilot-post-w2-20261101` completed with nonzero PVBs
-for `data` (31,435,036 bytes) and `caddy-state` (6,527 bytes). It had one
-warning because Velero skipped the completed pre-migration Caddy proof Pod;
-the live W2 app Pod's two PVBs both completed. The original W1 PVCs remain
-Bound as rollback material. The final values commit is
-[669cf78a](https://github.com/davegallant/homelab/commit/669cf78ad997324b55c6681baf82d8dfd24825b6).
