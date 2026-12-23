@@ -5,9 +5,9 @@ import { SITE, CORRAL, SONG, HORSES, HERDS, INGO, Race, inRanch } from "./ranch.
 const TAG = "ranch", BEST = "pimp:ranch", HORSE = "minecraft:horse", WAIT = 200, HERD_WAIT = 12000;
 const dim = () => world.getDimension("overworld"), at = (id) => `ranch_${id}`;
 const guard = (f) => (...a) => { try { return f(...a); } catch (e) { console.warn(`[pimp] ranch: ${e}`); } };
-const corners = [SITE.x1, SITE.x2].flatMap((x) => [SITE.z1, SITE.z2].map((z) => ({ x, y: SITE.y1, z })));
-let known = false;
-export const ranchBuilt = () => (known ||= dim().isChunkLoaded(corners[0]) && dim().getBlock(corners[0])?.typeId === "minecraft:stone_bricks");
+const corners = () => [SITE.x1, SITE.x2].flatMap((x) => [SITE.z1, SITE.z2].map((z) => ({ x, y: SITE.y1, z })));
+let known = false, open = () => true;
+export const ranchBuilt = () => open() && (known ||= dim().isChunkLoaded(corners()[0]) && dim().getBlock(corners()[0])?.typeId === "minecraft:stone_bricks");
 const visitors = () => world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld" && Math.hypot(p.location.x - CORRAL.x, p.location.z - CORRAL.z) < 120);
 const ridden = (h) => (h.getComponent("minecraft:rideable")?.getRiders().length ?? 0) > 0;
 const speed = (horse) => (horse.name ? 0.3 : 0.24);
@@ -52,7 +52,7 @@ function tendHerd([type, x, y, z, n], i) {
   for (let k = dim().getEntities({ tags: [at(`herd${i}`)] }).length; k < n; k++) { const e = dim().spawnEntity(`minecraft:${type}`, { x: x + (k % 3) - 1, y, z: z + (k % 2) }); e.addTag(TAG); e.addTag(at(`herd${i}`)); }
 }
 function tend() {
-  if (!visitors().length || !corners.every((c) => dim().isChunkLoaded(c)) || !ranchBuilt()) { missing.clear(); herds.forEach((h) => { h.since = 0; }); return; }
+  if (!visitors().length || !corners().every((c) => dim().isChunkLoaded(c)) || !ranchBuilt()) { missing.clear(); herds.forEach((h) => { h.since = 0; }); return; }
   HORSES.forEach(guard(tendHorse)); HERDS.forEach(guard(tendHerd));
 }
 
@@ -97,7 +97,9 @@ export function playSong(p) {
   for (const [t, pitch] of TUNE) system.runTimeout(guard(() => dim().playSound("note.flute", { x: SONG.x + 0.5, y: SONG.y, z: SONG.z + 0.5 }, { pitch, volume: 2 })), t + 1);
   system.runTimeout(guard(() => { playing = false; if (p.isValid && inRanch(p.location)) callEpona(p); }), 76);
 }
-export function startRanch() {
+// isOpen lets ranchpack pause the ranch while it is being built or taken away
+export function startRanch(isOpen = open) {
+  open = isOpen;
   system.runInterval(guard(tend), 40); system.runInterval(guard(tickRaces), 2);
   world.afterEvents.buttonPush.subscribe(guard(({ source, block }) => { if (source?.typeId === "minecraft:player" && block.x === SONG.x && block.y === SONG.y && block.z === SONG.z && ranchBuilt()) playSong(source); }));
   world.afterEvents.playerLeave.subscribe(({ playerId }) => races.delete(playerId));

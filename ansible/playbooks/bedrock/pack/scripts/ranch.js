@@ -1,9 +1,9 @@
 // Lon Lon Ranch: positions and race rules shared by ranchlife.js and worldgen/ranch.mjs. Pure: no Minecraft imports.
 // People stand at y = GROUND + 1. The entrance faces north, towards the CN Tower.
-export const GROUND = 64;
+export let GROUND = 64;
 export const SITE = { x1: 93, x2: 203, z1: -66, z2: 65, y1: 50, y2: 92 };
 export const CORRAL = { x: 148, z: 13, a: 50, b: 38, r: 26, track: 10 };
-export const LINE = 156; // the start line crosses the north straight at this x; riders head east
+export let LINE = 156; // the start line crosses the north straight at this x; riders head east
 export const SONG = { x: CORRAL.x, y: GROUND + 2, z: CORRAL.z }; // the button that calls Epona
 export const SILO = { x: 193, z: 55, r: 7 };
 export const inRanch = (p) => p.x >= SITE.x1 && p.x < SITE.x2 + 1 && p.z >= SITE.z1 && p.z < SITE.z2 + 1 && p.y > SITE.y1 && p.y < SITE.y2;
@@ -52,3 +52,12 @@ export const HERDS = [
   ["cow", 118.5, Y, 58.5, 4], ["cow", 160.5, Y, 58.5, 4], ["cow", SILO.x + 0.5, Y, SILO.z + 0.5, 2],
   ["chicken", 168.5, Y, -50.5, 5], ["chicken", 142.5, Y, -38.5, 3],
 ];
+
+// ranchpack builds the ranch elsewhere. Moves every position above; importers see the new values.
+export function moveRanch(dx, dy, dz) {
+  GROUND += dy; LINE += dx;
+  SITE.x1 += dx; SITE.x2 += dx; SITE.z1 += dz; SITE.z2 += dz; SITE.y1 += dy; SITE.y2 += dy;
+  CORRAL.x += dx; CORRAL.z += dz; SONG.x += dx; SONG.y += dy; SONG.z += dz; SILO.x += dx; SILO.z += dz;
+  for (const { at } of HORSES) { at[0] += dx; at[1] += dy; at[2] += dz; }
+  for (const h of HERDS) { h[1] += dx; h[2] += dy; h[3] += dz; }
+}
