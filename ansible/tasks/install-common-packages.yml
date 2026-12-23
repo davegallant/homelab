@@ -15,6 +15,18 @@
     name: en_CA.UTF-8
     state: present
 
+# The package only creates this file through debconf, and some hosts lack it.
+# Without it, apt-daily-upgrade.timer runs but installs nothing.
+- name: Turn on daily unattended upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Enable unattended-upgrades
   ansible.builtin.systemd_service:
     name: unattended-upgrades
