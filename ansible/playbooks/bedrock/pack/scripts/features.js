@@ -33,19 +33,23 @@ function giveStar(p) {
   for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.nameTag === STAR_NAME) return;
   const s = new ItemStack(STAR, 1); s.nameTag = STAR_NAME; s.keepOnDeath = true; inv.addItem(s);
 }
-async function menu(p) {
-  const names = Object.keys(PLACES).filter((n) => (n !== TRAILHEAD || fujiDone()) && (n !== TOP || (fujiDone() && p.getDynamicProperty(HIKED))) && (n !== CRAB || crabDone())), f = new ActionFormData().title("World Menu");
-  f.button("§9Visit another world");
-  names.forEach((n) => f.button(n));
-  f.button("§4Fight in the arena").button("§5Launch fireworks").button("§2Claim a plot").button("Back to world spawn");
-  const { canceled, selection: s } = await f.show(p);
-  if (canceled || s === undefined || !p.isValid) return;
-  if (s === 0) return travelMenu(p);
-  if (s <= names.length) return go(p, names[s - 1]);
-  [() => startArena(p), () => fireworks(), () => claim(p), () => {
-    const q = p.getSpawnPoint(), w = world.getDefaultSpawnLocation(), y = w.y > 319 ? dim().getTopmostBlock({ x: w.x, z: w.z })?.y : w.y;
-    if (q) p.teleport(q, { dimension: q.dimension }); else if (y !== undefined) p.teleport({ x: w.x, y: y + 1, z: w.z }, { dimension: dim() }); else p.sendMessage("Sleep in a bed first to set your way home.");
-  }][s - names.length - 1]();
+async function choose(p, title, entries) {
+  const f = new ActionFormData().title(title);
+  for (const [text] of entries) f.button(text);
+  const { selection } = await f.show(p);
+  if (selection !== undefined && p.isValid) await entries[selection][1]();
+}
+const menu = (p) => choose(p, "World Menu", [
+  ["§9Visit another world", () => travelMenu(p)], ["§3Teleport", () => teleportMenu(p)],
+  ["§4Fight in the arena", () => startArena(p)], ["§5Launch fireworks", () => fireworks()], ["§2Claim a plot", () => claim(p)],
+]);
+function teleportMenu(p) {
+  const names = Object.keys(PLACES).filter((n) => (n !== TRAILHEAD || fujiDone()) && (n !== TOP || (fujiDone() && p.getDynamicProperty(HIKED))) && (n !== CRAB || crabDone()));
+  return choose(p, "Teleport", [...names.map((n) => [n, () => go(p, n)]), ["Back to world spawn", () => goToSpawn(p)]]);
+}
+function goToSpawn(p) {
+  const q = p.getSpawnPoint(), w = world.getDefaultSpawnLocation(), y = w.y > 319 ? dim().getTopmostBlock({ x: w.x, z: w.z })?.y : w.y;
+  if (q) p.teleport(q, { dimension: q.dimension }); else if (y !== undefined) p.teleport({ x: w.x, y: y + 1, z: w.z }, { dimension: dim() }); else p.sendMessage("Sleep in a bed first to set your way home.");
 }
 function claim(p) {
   const mine = PLOTS.findIndex((_, i) => world.getDynamicProperty(`pimp:plot${i}`) === p.name);
