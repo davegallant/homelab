@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Lab",
+    "description": "Test world helper. Never install on a live world.",
+    "uuid": "5d0c7f1e-0b7e-4a35-8f8e-2c1f6f0a9b01",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    { "type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "5d0c7f1e-0b7e-4a35-8f8e-2c1f6f0a9b02", "version": [1, 0, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.12.0" },
+    { "module_name": "@minecraft/server-gametest", "version": "1.0.0-beta" }
+  ]
+}
