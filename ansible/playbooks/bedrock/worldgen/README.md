@@ -7,5 +7,9 @@ Generates the castle, village, coaster, arena, parkour and redstone placed by th
 - The playbook installs the pack. Building is manual and happens once, on the host:
   `docker exec bedrock send-command "scriptevent pimp:build"`. It resumes after a restart. Rebuild over the
   top with `scriptevent pimp:build force`, which overwrites anything players changed on the site.
-- Site: x -176..-17, z -176..-17, ground y 67. Nothing outside it is touched.
+- Castle site: x -176..-17, z -176..-17, ground y 67. Nothing outside it is touched.
+- Mount Fuji: `pack/scripts/fuji.js` holds the shape, trail and animals; preview with `node preview-fuji.mjs out.png 25 15`.
+  Build once with `scriptevent pimp:fuji` (resumes, `force` rebuilds). Region x -176..271, z -672..-177. It also opens
+  the castle's north gate, so run `pimp:fuji force` again after a forced castle rebuild. Backup from before it:
+  `/root/world-backup-pre-fuji-20261223`.
 - World backup from before the first build: `/root/world-backup-pre-pimp-20261223` on the host.

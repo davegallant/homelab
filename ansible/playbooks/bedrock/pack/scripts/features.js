@@ -2,6 +2,8 @@ import { world, system, ItemStack, GameMode, TextPrimitive, BlockPermutation } f
 import { ActionFormData } from "@minecraft/server-ui";
 import { ORIGIN as O, SIZE, ARENA, PARKOUR, LAUNCHER, PORTALS } from "./data.js";
 import { loadLauncher } from "./builder.js";
+import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
+import { fujiDone } from "./fujibuild.js";
 
 const dim = () => world.getDimension("overworld");
 // Design coordinates face west; the placed site is turned to face south.
@@ -10,8 +12,11 @@ const PLACES = {
   "Village square": at(24, 0, 80), "Castle courtyard": at(81, 6, 80), "Throne room": at(106, 6, 80), "Keep gallery": at(124, 65, 80),
   Coaster: at(50, 1, 137), Arena: at(51, 0, 26), Parkour: at(34, 0, 142), "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
 };
+const TRAILHEAD = "Mount Fuji trail", TOP = "Mount Fuji summit", HIKED = "pimp:fuji";
+PLACES[TRAILHEAD] = { x: -152.5, y: 68, z: -173.5 }; PLACES[TOP] = { x: SUMMIT.x + 0.5, y: SUMMIT.y + 0.5, z: SUMMIT.z + 0.5 };
 const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;
+const onFuji = (p) => p.x >= REGION.x && p.x < REGION.x + REGION.w && p.z >= REGION.z && p.z < REGION.z + REGION.d && p.y > 50;
 const near = (p, q, r) => Math.hypot(p.x - q.x, p.z - q.z) <= r && Math.abs(p.y - q.y) < 3;
 const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim() }); p.playSound("mob.endermen.portal"); };
 const safely = (f) => () => { try { f(); } catch (e) { console.warn(`[pimp] ${e}`); } };
@@ -26,7 +31,7 @@ function giveStar(p) {
   const s = new ItemStack(STAR, 1); s.nameTag = STAR_NAME; s.keepOnDeath = true; inv.addItem(s);
 }
 async function menu(p) {
-  const names = Object.keys(PLACES), f = new ActionFormData().title("World Menu");
+  const names = Object.keys(PLACES).filter((n) => (n !== TRAILHEAD || fujiDone()) && (n !== TOP || (fujiDone() && p.getDynamicProperty(HIKED)))), f = new ActionFormData().title("World Menu");
   names.forEach((n) => f.button(n));
   f.button("§4Fight in the arena").button("§5Launch fireworks").button("§2Claim a plot").button("Back to world spawn");
   const { canceled, selection: s } = await f.show(p);
@@ -56,6 +61,7 @@ function labels() {
   PLOTS.forEach((x, i) => add(at(x + 8.5, 4, 21), world.getDynamicProperty(`pimp:plot${i}`) ? `§l§e${world.getDynamicProperty(`pimp:plot${i}`)}` : "§lFree plot", 2));
   add(at(56, 11, 80), "§l§bSchloss Himmelblau", 3); add(at(52, 5, 134), "§lCastle Coaster\n§rPlace a minecart and hop in", 1.5);
   add(at(50, 7, 26), "§l§cArena\n§rStart it from the World Menu", 1.5); add(at(33, 3, 142), "§lParkour\n§rStep on the plate to start", 1.5);
+  if (fujiDone()) { add({ x: -152.5, y: 72, z: -174 }, "§l§fMount Fuji trail\n§rFollow the lanterns to the summit", 1.5); add({ x: SUMMIT.x + 0.5, y: SUMMIT.y + 6, z: SUMMIT.z + 0.5 }, "§l§fMount Fuji", 2); }
 }
 
 /* Arena: players borrow survival mode and are pulled out before they can die */
@@ -136,6 +142,27 @@ function fireworks() {
   }, 8);
 }
 
+/* Mount Fuji: summit unlock and animals. Herds are topped up when somebody is near. */
+const herds = ANIMALS.map(() => ({ since: 0, next: 0 }));
+function tickFuji() {
+  const here = world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld" && onFuji(p.location));
+  for (const p of here) if (!p.getDynamicProperty(HIKED) && Math.hypot(p.location.x - SUMMIT.x, p.location.z - SUMMIT.z) < 10 && Math.abs(p.location.y - SUMMIT.y) < 5) {
+    p.setDynamicProperty(HIKED, true); p.onScreenDisplay.setTitle("§fMount Fuji", { subtitle: "§eSummit reached", fadeInDuration: 10, stayDuration: 70, fadeOutDuration: 20 });
+    p.playSound("random.levelup"); world.sendMessage(`§f[Fuji]§r ${p.name} reached the summit. The summit teleport is now in their World Menu.`);
+  }
+  const now = system.currentTick;
+  if (!here.length || dim().getEntities({ tags: ["fuji"] }).length > 130) return;
+  ANIMALS.forEach(([type, x, y, z, n], i) => {
+    const h = herds[i], pos = { x: x + 0.5, y, z: z + 0.5 };
+    if (!here.some((p) => Math.hypot(p.location.x - x, p.location.z - z) < 90) || !dim().isChunkLoaded(pos)) { h.since = 0; return; }
+    h.since ||= now;
+    if (now - h.since < 200 || now < h.next) return;
+    h.next = now + 12000;
+    const have = dim().getEntities({ tags: [`fuji_${i}`], location: pos, maxDistance: 80 }).length;
+    for (let k = have; k < n; k++) { const e = dim().spawnEntity(`minecraft:${type}`, { ...pos, x: pos.x + (type === "cat" ? 0 : (k % 3) - 1) }); e.addTag("fuji"); e.addTag(`fuji_${i}`); }
+  });
+}
+
 export function startFeatures(isDone) {
   done = isDone;
   let labelled = false, lastTime = world.getTimeOfDay();
@@ -143,8 +170,10 @@ export function startFeatures(isDone) {
   world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(safely(() => { if (player.isValid) { leave(player); if (done()) giveStar(player); } }), 20));
   world.afterEvents.playerLeave.subscribe(({ playerId }) => runs.delete(playerId));
   world.afterEvents.entitySpawn.subscribe(({ entity }) => system.runTimeout(safely(() => {
-    if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && inSite(entity.location) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
+    if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location))) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
   }), 2));
+  let signed = false;
+  system.runInterval(safely(() => { if (!fujiDone()) return; if (!signed) { signed = true; labels(); } tickFuji(); }), 40);
   system.runInterval(safely(() => {
     if (!done()) return;
     if (!labelled) { labelled = true; labels(); world.getAllPlayers().forEach(giveStar); mobs().forEach((m) => m.remove()); }
