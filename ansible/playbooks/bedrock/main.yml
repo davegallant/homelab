@@ -35,6 +35,35 @@
         dest: "~/docker-compose.yml"
         mode: "0640"
 
+    # Castle add-on. The pack only offers features until the console runs
+    # "scriptevent pimp:build". See worldgen/README.md.
+    - name: Create world and pack directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - ~/data/development_behavior_packs/castle
+        - ~/data/worlds/Bedrock level
+
+    - name: Copy castle behavior pack
+      ansible.builtin.copy:
+        src: pack/
+        dest: "~/data/development_behavior_packs/castle/"
+        mode: "0644"
+        directory_mode: "0755"
+      register: bedrock_pack
+
+    - name: Copy world pack lists
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "~/data/worlds/Bedrock level/{{ item }}"
+        mode: "0644"
+      loop:
+        - world_behavior_packs.json
+        - world_resource_packs.json
+      register: bedrock_pack_lists
+
     - name: Enable UFW
       community.general.ufw:
         state: enabled
@@ -42,3 +71,10 @@
 
     - ansible.builtin.include_tasks:
         file: ../../tasks/docker-compose-up.yml
+
+    - name: Restart bedrock to load pack changes # noqa: no-handler
+      community.docker.docker_container:
+        name: bedrock
+        state: started
+        restart: true
+      when: bedrock_pack.changed or bedrock_pack_lists.changed

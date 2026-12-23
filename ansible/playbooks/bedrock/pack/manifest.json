@@ -1,0 +1,18 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Castle Upgrade",
+    "description": "Castle, village, rides, arena and world menu",
+    "uuid": "6a1c1d0e-5f0b-4a53-9f0e-3b6f7b0f9d11",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    { "type": "data", "uuid": "6a1c1d0e-5f0b-4a53-9f0e-3b6f7b0f9d12", "version": [1, 0, 0] },
+    { "type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "6a1c1d0e-5f0b-4a53-9f0e-3b6f7b0f9d13", "version": [1, 0, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.12.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.4.0" }
+  ]
+}
