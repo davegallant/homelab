@@ -6,6 +6,7 @@
     # only on the host (README.md).
     bedrock_kids:
       - { id: kid1, tcp: "19133", udp: "19160-19175", server_name: "Kid 1 world" }
+      - { id: kid2, tcp: "19134", udp: "19180-19195", server_name: "Kid 2 world" }
     bedrock_timers:
       - name: bedrock-backup
         description: Back up each Bedrock world
