@@ -12,6 +12,8 @@
   read only = no
   guest ok = no
   valid users = {{ cinema_samba_username }}
-  force user = root
+  # uid 1000 owns the pool; the Kubernetes media apps write to it over NFS as
+  # the same uid.
+  force user = dave
   create mask = 0664
   directory mask = 0775
