@@ -177,6 +177,50 @@ endpoints:
     alerts:
       - type: gotify
 
+  # Minecraft worlds, over the LAN like the iPads. Five minutes of failures, so
+  # the nightly update restart (03:15) and its download do not alert.
+  - name: shared-world
+    group: bedrock
+    url: "http://192.168.1.141:19132/v1/join"
+    interval: 1m
+    client:
+      timeout: 10s
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].level == Bedrock level"
+    alerts:
+      - type: gotify
+        description: "This Minecraft world is down"
+        failure-threshold: 5
+
+  - name: kid1-world
+    group: bedrock
+    url: "http://192.168.1.141:19133/v1/join"
+    interval: 1m
+    client:
+      timeout: 10s
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].level == kid1"
+    alerts:
+      - type: gotify
+        description: "This Minecraft world is down"
+        failure-threshold: 5
+
+  - name: kid2-world
+    group: bedrock
+    url: "http://192.168.1.141:19134/v1/join"
+    interval: 1m
+    client:
+      timeout: 10s
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].level == kid2"
+    alerts:
+      - type: gotify
+        description: "This Minecraft world is down"
+        failure-threshold: 5
+
   # Internet reachability from the LAN, by IP so DNS is not involved. Gatus
   # egresses through the plain WAN, not a Mullvad policy route. Both failing
   # together means an ISP or WAN outage; one alone is that provider. Gotify is
