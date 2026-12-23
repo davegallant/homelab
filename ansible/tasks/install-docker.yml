@@ -73,6 +73,41 @@
     state: restarted
   when: docker_daemon_config is changed
 
+# Docker copies /etc/resolv.conf into each container as it starts. At boot that
+# can happen before Tailscale writes its resolver there, which leaves containers
+# on the router's DNS, unable to resolve tailnet names, until they restart.
+# The wait is bounded and ignored on failure, so Docker still starts if Tailscale
+# is down. Hosts without Tailscale (vps) skip it.
+- name: Ensure Docker service override directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Wait for Tailscale DNS before starting Docker
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/docker.service.d/wait-for-tailscale-dns.conf
+    content: |
+      # Managed by Ansible (tasks/install-docker.yml)
+      [Unit]
+      After=tailscaled.service
+
+      [Service]
+      ExecStartPre=-/usr/bin/timeout 60 /bin/sh -c 'systemctl is-enabled --quiet tailscaled || exit 0; \
+        until grep -qF "nameserver 100.100.100.100" /etc/resolv.conf; do sleep 1; done'
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_dns_wait
+
+- name: Load the Docker service override # noqa: no-handler
+  # Takes effect at the next Docker start; running containers are left alone.
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: docker_dns_wait is changed
+
 - name: Ensure ufw is installed
   ansible.builtin.apt:
     name: ufw
