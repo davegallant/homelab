@@ -77,5 +77,9 @@ restic backup "$STAGING" --tag {{ vps_backup_tag }} \
 # with restic's default grouping every snapshot is alone and none ever expires.
 restic forget --group-by host,tags {{ vps_backup_retention }} --prune \
     || fail "restic forget/prune failed on $(hostname)"
+SNAPSHOTS="$(restic snapshots --json --tag {{ vps_backup_tag }} | python3 -c 'import json, sys; print(len(json.load(sys.stdin)))')" \
+    || fail "counting restic snapshots failed on $(hostname)"
+[ "$SNAPSHOTS" -le {{ vps_backup_max_snapshots }} ] \
+    || fail "$SNAPSHOTS restic snapshots remain after pruning on $(hostname); retention is not working"
 
 rm -rf "$STAGING"

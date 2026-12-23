@@ -29,6 +29,10 @@ vps_backup_on_calendar: "*-*-* 03:00:00"
 # Retention passed to `restic forget` after each backup.
 vps_backup_retention: "--keep-daily 7 --keep-weekly 4 --keep-monthly 6"
 
+# Alert when more snapshots than this remain after pruning: the retention above
+# keeps at most 17, so more means pruning has stopped working.
+vps_backup_max_snapshots: 20
+
 # Tag applied to every snapshot.
 vps_backup_tag: "vps-nightly"
 
