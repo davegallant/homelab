@@ -10,7 +10,8 @@ configs:
     accounts.admin: apiKey
     accounts.muse: apiKey
     # Foreman (ansible/playbooks/foreman) syncs apps after auto-merging
-    # low-risk Renovate PRs. It may read and sync any app, nothing else.
+    # low-risk Renovate PRs. It may read any app and sync any but Cilium
+    # (manual runbook), nothing else.
     accounts.foreman: apiKey
   rbac:
     policy.default: ""
@@ -19,6 +20,7 @@ configs:
       g, muse, role:readonly
       p, role:foreman, applications, get, */*, allow
       p, role:foreman, applications, sync, */*, allow
+      p, role:foreman, applications, sync, */cilium, deny
       g, foreman, role:foreman
 dex:
   enabled: false

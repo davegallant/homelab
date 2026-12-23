@@ -47,6 +47,10 @@ Foreman merges a PR without Dave only when every one of these holds:
 - Every status check on the head has passed. `renovate.json` opens minor and
   patch PRs only once the release is 3 days old (a supply-chain cooldown);
   if `renovate/stability-days` is still pending, Foreman waits for Dave.
+- A digest PR's head commit is at least `foreman_digest_min_age_days` old.
+  Until then it waits unreviewed; a newer digest restarts the wait. Renovate's
+  cooldown does not cover digests. `/foreman review` followed by
+  `/foreman merge` skips the wait.
 - Every changed file is under `ansible/` or `kubernetes/apps/`.
 - Each changed file maps to an Argo CD app:
   - a file in `kubernetes/apps/<dir>/` maps to the Applications whose
@@ -55,10 +59,10 @@ Foreman merges a PR without Dave only when every one of these holds:
     applies it, and to the Application itself;
   - any other file under `kubernetes/apps/argocd/` maps to `argocd`.
 - No affected app is in `foreman_argocd_excluded_apps` (empty by default).
-- The PR is not a Talos or Kubernetes update. Those touch
+- The PR is not a Talos, Kubernetes or Cilium update. Those touch
   `foreman_protected_paths` or match `foreman_protected_pattern` (in the
   title or branch). Foreman reviews them and notifies Dave, but never merges
-  them, even on `/foreman merge`; they follow the manual upgrade runbook.
+  them, even on `/foreman merge`; they follow the manual upgrade runbooks.
 - Each affected app is Synced and Healthy before the merge. A sync deploys
   everything pending for an app, so Dave's own unsynced changes never ride
   along.
@@ -84,7 +88,7 @@ Ansible changes are merged, never applied. Dave runs the playbooks, and the
 digest lists them.
 
 The `foreman` Argo CD account (`role:foreman` in
-`kubernetes/apps/argocd/values.yaml`) can get and sync any app. It cannot
+`kubernetes/apps/argocd/values.yaml`) can get any app and sync any app except `cilium`. It cannot
 change, override, or delete an app.
 
 ## Notifications
