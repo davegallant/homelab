@@ -51,6 +51,9 @@ CHECK_USER="${FOREMAN_CHECK_USER:-}"
 # them, auto-merge authors' PRs wait unreviewed, so a bad sync never lands
 # while Dave sleeps.
 MERGE_HOURS="${FOREMAN_MERGE_HOURS:-}"
+# Days a digest PR's head commit must age before Foreman reviews (and so may
+# auto-merge) it. A newer digest is a new commit and restarts the wait.
+DIGEST_MIN_AGE_DAYS="${FOREMAN_DIGEST_MIN_AGE_DAYS:-3}"
 # Problems in this run that mean Foreman itself is broken (reported to Gatus).
 ERRORS="$WORK_ROOT/errors"
 GITHUB_APP_KEY="$CREDENTIALS_DIRECTORY/github-app-key"
@@ -316,7 +319,7 @@ plan_automerge() {
   plan_deploy "$REPO_DIR" "$PR_JSON" "$SHA"
 }
 
-# Whether a PR is one Foreman never merges (Talos, Kubernetes). Sets
+# Whether a PR is one Foreman never merges (Talos, Kubernetes, Cilium). Sets
 # PLAN_REASON when it is.
 is_protected() {
   local PR_JSON="$1" FILE PREFIX NAMES
@@ -332,7 +335,7 @@ is_protected() {
   done < <(jq -r '.files[].path' "$PR_JSON")
   NAMES="$(jq -r '"\(.title // "") \(.headRefName // "")"' "$PR_JSON")"
   if [[ -n "$PROTECTED_PATTERN" ]] && grep -qiE "$PROTECTED_PATTERN" <<<"$NAMES"; then
-    PLAN_REASON="it updates Talos or Kubernetes, which Foreman never merges"
+    PLAN_REASON="it updates Talos, Kubernetes or Cilium, which Foreman never merges"
     return 0
   fi
   return 1
@@ -604,9 +607,19 @@ review_one() {
   rm -rf "$DIR"
 }
 
+# Whether commit $1 is at least DIGEST_MIN_AGE_DAYS old. Fails closed: a commit
+# whose date cannot be read counts as too new.
+digest_cooled_down() {
+  local SHA="$1" DATE COMMITTED
+  DATE="$(gh api "repos/$FOREMAN_REPO/commits/$SHA" --jq .commit.committer.date)" || return 1
+  [[ -n "$DATE" ]] || return 1
+  COMMITTED="$(date -d "$DATE" +%s)" || return 1
+  (($(date +%s) - COMMITTED >= DIGEST_MIN_AGE_DAYS * 86400))
+}
+
 review_all() {
-  local COUNT=0 PR SHA AUTHOR
-  while read -r PR SHA AUTHOR; do
+  local COUNT=0 PR SHA AUTHOR IS_DIGEST
+  while read -r PR SHA AUTHOR IS_DIGEST; do
     if [[ -n "$AUTHORS" && ",$AUTHORS," != *",$AUTHOR,"* ]]; then
       continue
     fi
@@ -615,6 +628,11 @@ review_all() {
       continue
     fi
     if already_reviewed "$PR" "$SHA"; then
+      continue
+    fi
+    if [[ "$IS_DIGEST" == true && ",$AUTOMERGE_AUTHORS," == *",$AUTHOR,"* ]] &&
+      ! digest_cooled_down "$SHA"; then
+      echo "PR #$PR waits until its digest is $DIGEST_MIN_AGE_DAYS days old"
       continue
     fi
     if ((COUNT >= MAX_PRS)); then
@@ -637,8 +655,8 @@ review_all() {
     fi
   done < <(
     gh pr list --repo "$FOREMAN_REPO" --state open --limit 100 \
-      --json number,headRefOid,author,isDraft \
-      --jq '.[] | select(.isDraft | not) | "\(.number) \(.headRefOid) \(.author.login)"'
+      --json number,headRefOid,author,isDraft,labels \
+      --jq '.[] | select(.isDraft | not) | "\(.number) \(.headRefOid) \(.author.login) \(any(.labels[]; .name == "update:digest"))"'
   )
 }
 

@@ -36,7 +36,7 @@
     # Auto-merge: low-risk PRs from these authors that touch only ansible/ or
     # kubernetes/apps/. Foreman syncs every affected Argo CD app except the
     # excluded ones; its Argo CD account (kubernetes/apps/argocd/values.yaml)
-    # can get and sync any app.
+    # can get any app and sync any but cilium.
     foreman_automerge_authors:
       - app/renovate
     # ...and only these Renovate update types, read from the PR's update:<type>
@@ -53,11 +53,16 @@
     foreman_argocd_url: https://argocd.tail.davegallant.ca
     foreman_argocd_excluded_apps: []
     # Reviewed and notified, never merged (not even by /foreman merge):
-    # Talos and Kubernetes upgrades follow the manual runbook.
+    # Talos, Kubernetes and Cilium upgrades follow manual runbooks.
     foreman_protected_paths:
       - kubernetes/cluster/
       - ansible/playbooks/talos-cluster/
-    foreman_protected_pattern: "talos|kubernetes/kubernetes|kubernetes-kubernetes"
+      - kubernetes/apps/cilium/
+      - kubernetes/apps/argocd/applications/cilium.yaml
+    foreman_protected_pattern: "talos|kubernetes/kubernetes|kubernetes-kubernetes|cilium"
+    # Digest PRs wait unreviewed until their head commit is this old: Renovate's
+    # release-age cooldown covers only minor and patch updates.
+    foreman_digest_min_age_days: 3
     foreman_sync_timeout: 600
     # Auto-merge only between these hours (foreman_timezone, end exclusive);
     # Renovate PRs that arrive outside them wait unreviewed until morning.
