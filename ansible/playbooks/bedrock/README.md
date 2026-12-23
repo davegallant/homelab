@@ -10,7 +10,7 @@ World Menu with trips between the worlds (`worldmenu/README.md`).
 | H World | `bedrock-kid1` | 19133 | 19160-19175 | `~/worlds/kid1/data` |
 | E World | `bedrock-kid2` | 19134 | 19180-19195 | `~/worlds/kid2/data` |
 
-A kid's world exists once it is listed in `bedrock_kids` (`main.yml`). All ports are open to the home LAN only.
+A kid's world exists once it is listed in `bedrock_kids` (`main.yml`). The game ports are open to the home LAN and Wi-Fi only.
 
 On an iPad: Play, Servers, Add Server, address `192.168.1.141`, and the world's TCP port.
 
