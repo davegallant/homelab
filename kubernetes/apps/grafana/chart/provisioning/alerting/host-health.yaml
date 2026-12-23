@@ -148,3 +148,72 @@ groups:
       severity: warning
       service: host-health
     isPaused: false
+  - uid: gatus_silent
+    title: Gatus has stopped
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      # Grafana derives this uid from the name "Loki" (see vaultwarden.yaml).
+      datasourceUid: P8E80F9AEF21F6940
+      model:
+        datasource:
+          type: loki
+          uid: P8E80F9AEF21F6940
+        editorMode: code
+        expr: >-
+          sum(count_over_time({host="gatus", container="gatus"} [10m]))
+        queryType: instant
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 1
+            type: lt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    # A stopped Gatus has no series.
+    noDataState: Alerting
+    execErrState: Error
+    for: 5m
+    annotations:
+      summary: Gatus has logged nothing for 10 minutes, so nothing is checking the other services.
+      description: Gatus logs every check. Look at the gatus LXC on pve-g3-2 first, then its Alloy and Loki. The gatus host
+        is also the secondary DNS server.
+    labels:
+      severity: warning
+      service: host-health
+    isPaused: false
