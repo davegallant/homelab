@@ -1,7 +1,8 @@
 # Bedrock worlds
 
 One shared Minecraft Bedrock world and one creative, peaceful world per kid, all on the `bedrock` LXC.
-The castle add-on for the shared world is described in `worldgen/README.md`.
+Add-ons: the shared world's castle (`worldgen/README.md`), the kids' worlds' build kit (`buildkit/README.md`), and the
+World Menu with portals between the worlds (`worldmenu/README.md`).
 
 | World | Container | TCP | UDP | Data on host |
 |---|---|---|---|---|
@@ -63,7 +64,7 @@ For a new kid's world, on the host:
 
 ## Adding or removing a world
 
-To add one, append it to `bedrock_kids` with a free TCP port and UDP range, add both to
+To add one, append it to `bedrock_kids` with a free TCP port, UDP range and portal colour, add both to
 `ufw_docker_allowed_source_ports`, deploy, then set up its player lists.
 
 To remove one, take it out of `bedrock_kids`, deploy, then run `docker rm -f bedrock-<id>`, because Compose leaves

@@ -5,6 +5,8 @@ services:
     environment:
       EULA: "TRUE"
       LEVEL_NAME: "Bedrock level"
+      # Portals ask bedrock-travel for a trip through the log.
+      CONTENT_LOG_CONSOLE_OUTPUT_ENABLED: "true"
       SERVER_UDP_PORTS: "{{ ansible_default_ipv4.address }}:19140-19155:19140-19155"
     ports:
       - "19132:19132/tcp"
@@ -34,6 +36,8 @@ services:
       ALLOW_CHEATS: "true"
       ALLOW_LIST: "true"
       DEFAULT_PLAYER_PERMISSION_LEVEL: visitor
+      # The build kit and the portals talk through the log.
+      CONTENT_LOG_CONSOLE_OUTPUT_ENABLED: "true"
     ports:
       - "{{ kid.tcp }}:{{ kid.tcp }}/tcp"
       - "{{ kid.udp }}:{{ kid.udp }}/udp"

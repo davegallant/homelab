@@ -1,0 +1,1 @@
+../../worldmenu/pack/scripts/rules.js

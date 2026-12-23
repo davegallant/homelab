@@ -6,6 +6,7 @@ import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
 import { fujiDone } from "./fujibuild.js";
 import { CLAW, VIEW, LOOK } from "./crab.js";
 import { crabDone } from "./crabbuild.js";
+import { startTravel, travelMenu } from "./travel.js";
 
 const dim = () => world.getDimension("overworld");
 // Design coordinates face west; the placed site is turned to face south.
@@ -35,14 +36,14 @@ function giveStar(p) {
 async function menu(p) {
   const names = Object.keys(PLACES).filter((n) => (n !== TRAILHEAD || fujiDone()) && (n !== TOP || (fujiDone() && p.getDynamicProperty(HIKED))) && (n !== CRAB || crabDone())), f = new ActionFormData().title("World Menu");
   names.forEach((n) => f.button(n));
-  f.button("§4Fight in the arena").button("§5Launch fireworks").button("§2Claim a plot").button("Back to world spawn");
+  f.button("§4Fight in the arena").button("§5Launch fireworks").button("§2Claim a plot").button("Back to world spawn").button("§9Visit another world");
   const { canceled, selection: s } = await f.show(p);
   if (canceled || s === undefined || !p.isValid) return;
   if (s < names.length) return go(p, names[s]);
   [() => startArena(p), () => fireworks(), () => claim(p), () => {
     const q = p.getSpawnPoint(), w = world.getDefaultSpawnLocation(), y = w.y > 319 ? dim().getTopmostBlock({ x: w.x, z: w.z })?.y : w.y;
     if (q) p.teleport(q, { dimension: q.dimension }); else if (y !== undefined) p.teleport({ x: w.x, y: y + 1, z: w.z }, { dimension: dim() }); else p.sendMessage("Sleep in a bed first to set your way home.");
-  }][s - names.length]();
+  }, () => travelMenu(p)][s - names.length]();
 }
 function claim(p) {
   const mine = PLOTS.findIndex((_, i) => world.getDynamicProperty(`pimp:plot${i}`) === p.name);
@@ -167,7 +168,7 @@ function tickFuji() {
 }
 
 export function startFeatures(isDone) {
-  done = isDone;
+  done = isDone; startTravel();
   let labelled = false, lastTime = world.getTimeOfDay();
   world.afterEvents.itemUse.subscribe(({ source, itemStack }) => { if (done() && itemStack.typeId === STAR) menu(source).catch((e) => console.warn(`[pimp] ${e}`)); });
   world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(safely(() => { if (player.isValid) { leave(player); if (done()) giveStar(player); } }), 20));

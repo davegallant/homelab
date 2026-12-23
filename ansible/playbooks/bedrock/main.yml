@@ -5,8 +5,10 @@
     # Kids' worlds. The shared world is the "bedrock" service. Player lists live
     # only on the host (README.md).
     bedrock_kids:
-      - { id: kid1, tcp: "19133", udp: "19160-19175", server_name: "Kid 1 world" }
-      - { id: kid2, tcp: "19134", udp: "19180-19195", server_name: "Kid 2 world" }
+      - { id: kid1, tcp: "19133", udp: "19160-19175", server_name: "Kid 1 world", color: pink }
+      - { id: kid2, tcp: "19134", udp: "19180-19195", server_name: "Kid 2 world", color: light_blue }
+    # The portals between the worlds (worldmenu/README.md) list this one and the kids'.
+    bedrock_shared: { id: shared, tcp: "19132", server_name: "Shared world", color: yellow }
     bedrock_timers:
       - name: bedrock-backup
         description: Back up each Bedrock world
@@ -87,6 +89,15 @@
         directory_mode: "0755"
       register: bedrock_pack
 
+    - name: Tell the castle pack about the other worlds
+      ansible.builtin.template:
+        src: world-config.js.j2
+        dest: ~/data/development_behavior_packs/castle/scripts/config.js
+        mode: "0644"
+      vars:
+        item: "{{ bedrock_shared }}"
+      register: bedrock_pack_config
+
     - name: Copy world pack lists
       ansible.builtin.copy:
         src: "{{ item }}"
@@ -106,6 +117,47 @@
         group: root
         mode: "0755"
       loop: "{{ bedrock_kids }}"
+
+    # Build kit (buildkit/README.md) and World Menu (worldmenu/README.md).
+    - name: Create kids' world and pack directories
+      ansible.builtin.file:
+        path: "~/worlds/{{ item[0].id }}/data/{{ item[1] if item[1] != 'level' else 'worlds/' ~ item[0].id }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ bedrock_kids | product(['development_behavior_packs/buildkit', 'development_behavior_packs/worldmenu', 'level']) | list }}"
+      loop_control:
+        label: "{{ item[0].id }} {{ item[1] }}"
+
+    - name: Copy kids' behavior packs
+      ansible.builtin.copy:
+        src: "{{ item[1] }}/pack/"
+        dest: "~/worlds/{{ item[0].id }}/data/development_behavior_packs/{{ item[1] }}/"
+        mode: "0644"
+        directory_mode: "0755"
+      loop: "{{ bedrock_kids | product(['buildkit', 'worldmenu']) | list }}"
+      loop_control:
+        label: "{{ item[0].id }} {{ item[1] }}"
+      register: bedrock_kids_packs
+
+    - name: Tell each kid's World Menu about the other worlds
+      ansible.builtin.template:
+        src: world-config.js.j2
+        dest: "~/worlds/{{ item.id }}/data/development_behavior_packs/worldmenu/scripts/config.js"
+        mode: "0644"
+      loop: "{{ bedrock_kids }}"
+      loop_control:
+        label: "{{ item.id }}"
+      register: bedrock_kids_config
+
+    - name: Copy kids' world pack lists
+      ansible.builtin.copy:
+        src: kids_behavior_packs.json
+        dest: "~/worlds/{{ item.id }}/data/worlds/{{ item.id }}/world_behavior_packs.json"
+        mode: "0644"
+      loop: "{{ bedrock_kids }}"
+      loop_control:
+        label: "{{ item.id }}"
+      register: bedrock_kids_pack_lists
 
     - name: Create world backup directory
       ansible.builtin.file:
@@ -130,6 +182,34 @@
         owner: root
         group: root
         mode: "0644"
+
+    # Only the server console may move players, so the portals ask this service.
+    - name: Install bedrock-travel
+      ansible.builtin.copy:
+        src: bedrock_travel.py
+        dest: /usr/local/bin/bedrock-travel
+        owner: root
+        group: root
+        mode: "0755"
+      register: bedrock_travel_script
+
+    - name: Configure bedrock-travel
+      ansible.builtin.template:
+        src: bedrock-travel.json.j2
+        dest: /etc/bedrock-travel.json
+        owner: root
+        group: root
+        mode: "0644"
+      register: bedrock_travel_config
+
+    - name: Install bedrock-travel service
+      ansible.builtin.template:
+        src: bedrock-travel.service.j2
+        dest: /etc/systemd/system/bedrock-travel.service
+        owner: root
+        group: root
+        mode: "0644"
+      register: bedrock_travel_unit
 
     - name: Install bedrock-worlds services
       ansible.builtin.template:
@@ -167,7 +247,25 @@
         name: bedrock
         state: started
         restart: true
-      when: bedrock_pack.changed or bedrock_pack_lists.changed
+      when: bedrock_pack.changed or bedrock_pack_config.changed or bedrock_pack_lists.changed
+
+    - name: Restart kids' worlds to load pack changes # noqa: no-handler
+      community.docker.docker_container:
+        name: "bedrock-{{ item.id }}"
+        state: started
+        restart: true
+      loop: "{{ bedrock_kids }}"
+      loop_control:
+        label: "{{ item.id }}"
+      when: bedrock_kids_packs.changed or bedrock_kids_config.changed or bedrock_kids_pack_lists.changed
+
+    - name: Enable bedrock-travel
+      ansible.builtin.systemd_service:
+        name: bedrock-travel.service
+        enabled: true
+        state: "{{ 'restarted' if bedrock_travel_script is changed or bedrock_travel_config is changed or bedrock_travel_unit is changed else 'started' }}"
+        daemon_reload: true
+      when: not ansible_check_mode
 
     # The timers only exist after the templates install; check mode cannot see them.
     - name: Enable bedrock-worlds timers

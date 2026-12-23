@@ -1,0 +1,13 @@
+# Managed by Ansible (playbooks/bedrock).
+[Unit]
+Description=Move players between the Bedrock worlds when they use a portal
+Requires=docker.service
+After=docker.service
+
+[Service]
+ExecStart=/usr/local/bin/bedrock-travel
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

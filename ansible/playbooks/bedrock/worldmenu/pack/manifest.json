@@ -1,0 +1,50 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "World Menu",
+    "description": "Places, weather, animals, fireworks and portals",
+    "uuid": "c845bed9-290e-4448-86ad-1f5e6de8318f",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "c27655e9-c06e-40b3-b547-56762d43048b",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "b5ec8ef9-8429-4f7f-8718-47a69bf77b76",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.12.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.4.0"
+    }
+  ]
+}
