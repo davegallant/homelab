@@ -35,15 +35,17 @@ function giveStar(p) {
 }
 async function menu(p) {
   const names = Object.keys(PLACES).filter((n) => (n !== TRAILHEAD || fujiDone()) && (n !== TOP || (fujiDone() && p.getDynamicProperty(HIKED))) && (n !== CRAB || crabDone())), f = new ActionFormData().title("World Menu");
+  f.button("§9Visit another world");
   names.forEach((n) => f.button(n));
-  f.button("§4Fight in the arena").button("§5Launch fireworks").button("§2Claim a plot").button("Back to world spawn").button("§9Visit another world");
+  f.button("§4Fight in the arena").button("§5Launch fireworks").button("§2Claim a plot").button("Back to world spawn");
   const { canceled, selection: s } = await f.show(p);
   if (canceled || s === undefined || !p.isValid) return;
-  if (s < names.length) return go(p, names[s]);
+  if (s === 0) return travelMenu(p);
+  if (s <= names.length) return go(p, names[s - 1]);
   [() => startArena(p), () => fireworks(), () => claim(p), () => {
     const q = p.getSpawnPoint(), w = world.getDefaultSpawnLocation(), y = w.y > 319 ? dim().getTopmostBlock({ x: w.x, z: w.z })?.y : w.y;
     if (q) p.teleport(q, { dimension: q.dimension }); else if (y !== undefined) p.teleport({ x: w.x, y: y + 1, z: w.z }, { dimension: dim() }); else p.sendMessage("Sleep in a bed first to set your way home.");
-  }, () => travelMenu(p)][s - names.length]();
+  }][s - names.length - 1]();
 }
 function claim(p) {
   const mine = PLOTS.findIndex((_, i) => world.getDynamicProperty(`pimp:plot${i}`) === p.name);

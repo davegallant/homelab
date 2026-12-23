@@ -19,12 +19,13 @@ async function choose(p, title, entries) {
   if (selection !== undefined && p.isValid) await entries[selection][1]();
 }
 export const menu = (p) => choose(p, "World Menu", isBuilder(p) ? [
+  ["§9Visit another world", () => travelMenu(p)],
   ["Fly to a place", () => flyMenu(p)], ["Save this spot", () => savePlace(p)],
   ["Time of day", () => choose(p, "Time of day", Object.entries({ Morning: TimeOfDay.Day, Noon: TimeOfDay.Noon, Sunset: TimeOfDay.Sunset, Night: TimeOfDay.Night }).map(([n, t]) => [n, () => world.setTimeOfDay(t)]))],
   ["Weather", () => choose(p, "Weather", Object.entries({ Sunny: WeatherType.Clear, Rain: WeatherType.Rain, Thunderstorm: WeatherType.Thunder }).map(([n, w]) => [n, () => dim().setWeather(w)]))],
   ["Animals", () => choose(p, "Animals", [...Object.entries(ANIMALS).map(([n, type]) => [n, () => herd(p, type)]), ["§4Send the nearby ones home", () => sendHome(p)]])],
-  ["§5Fireworks!", () => fireworks(p)], ["§9Visit another world", () => travelMenu(p)],
-] : [["§5Fireworks!", () => fireworks(p)], ["§9Visit another world", () => travelMenu(p)]]);
+  ["§5Fireworks!", () => fireworks(p)],
+] : [["§9Visit another world", () => travelMenu(p)], ["§5Fireworks!", () => fireworks(p)]]);
 
 /* Places */
 async function savePlace(p) {
