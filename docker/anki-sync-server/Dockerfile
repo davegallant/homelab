@@ -6,6 +6,9 @@ ARG ANKI_VERSION=26.11
 FROM docker.io/library/rust:1.97.1-alpine3.23@sha256:c4a364ddbf684fe038e6fa6a4f25b30c8dc85247423e0e660676ece0d17be4a2 AS builder
 ARG ANKI_VERSION
 RUN apk add --no-cache build-base protobuf
+# Newer Cargo nests build output per package, which breaks the relative path
+# Anki's crates use to share this file under cargo install.
+ENV DESCRIPTORS_BIN=/tmp/anki_descriptors.bin
 RUN cargo install --locked --root /out \
     --git https://github.com/ankitects/anki.git --tag "${ANKI_VERSION}" \
     anki-sync-server
