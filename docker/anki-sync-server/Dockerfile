@@ -10,7 +10,7 @@ RUN cargo install --locked --root /out \
     --git https://github.com/ankitects/anki.git --tag "${ANKI_VERSION}" \
     anki-sync-server
 
-FROM docker.io/library/alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+FROM docker.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 COPY --from=builder /out/bin/anki-sync-server /usr/local/bin/anki-sync-server
 USER 1000:1000
 EXPOSE 8080
