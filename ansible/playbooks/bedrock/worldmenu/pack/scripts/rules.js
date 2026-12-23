@@ -1,12 +1,7 @@
 // No Minecraft imports, so ../../rules.test.mjs can run it.
-const AHEAD = 4, LONGEST = 24;
+const LONGEST = 24;
 
-// at is the lower left corner of the doorway; axis is the direction the doorway spans.
-export function portalAhead(feet, look) {
-  const alongX = Math.abs(look.x) > Math.abs(look.z), s = Math.sign(alongX ? look.x : look.z) || 1;
-  const x = Math.floor(feet.x), y = Math.floor(feet.y), z = Math.floor(feet.z);
-  return alongX ? { x: x + s * AHEAD, y, z, axis: "z" } : { x, y, z: z + s * AHEAD, axis: "x" };
-}
+// A portal is the lower left corner of its doorway, and axis, the direction the doorway spans.
 export function frame({ x, y, z, axis }) {
   const edge = [], hole = [];
   for (let u = -1; u <= 2; u++) for (let h = -1; h <= 3; h++)

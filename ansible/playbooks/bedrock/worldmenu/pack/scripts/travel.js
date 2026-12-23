@@ -2,9 +2,9 @@
 import { world, system, BlockPermutation, PlayerPermissionLevel, TextPrimitive } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { HERE, WORLDS } from "./config.js";
-import { portalAhead, frame, frameBlock, inside, Doorman, others } from "./rules.js";
+import { frame, frameBlock, inside, Doorman, others } from "./rules.js";
 
-const KEY = "travel:portals", MOST = 6, SOFT = /^minecraft:(air|short_grass|tall_grass|fern|large_fern|snow_layer|dandelion|poppy|leaf_litter|pink_petals|wildflowers)$/;
+const KEY = "travel:portals";
 const dim = () => world.getDimension("overworld");
 let known;
 const load = () => (known ??= JSON.parse(world.getDynamicProperty(KEY) ?? "[]"));
@@ -18,22 +18,6 @@ function save(portals) { known = portals; world.setDynamicProperty(KEY, JSON.str
 export function visit(p, to) {
   p.sendMessage(`§d[Portal]§r Off to ${to.label}!`); p.playSound("portal.travel", { volume: 0.4 });
   console.warn(`[travel] ${JSON.stringify({ player: p.name, to: to.id })}`);
-}
-
-export function putPortal(p, to) {
-  const portals = load();
-  if (p.dimension.id !== "minecraft:overworld") return p.sendMessage("Portals only work in the overworld.");
-  if (portals.length >= MOST) return p.sendMessage(`This world already has ${MOST} portals. Remove one first.`);
-  const spot = portalAhead(p.location, p.getViewDirection()), { edge, hole } = frame(spot), block = (c) => dim().getBlock(c);
-  // The bottom row replaces the ground; everything above it must be free.
-  if ([...edge, ...hole].some((c) => c.y >= spot.y && !SOFT.test(block(c)?.typeId ?? "none"))) return p.sendMessage("Not enough room there. Find a flat, open spot.");
-  const floor = edge.filter((c) => c.y < spot.y).map(block);
-  if (floor.some((b) => !b || b.isAir || b.isLiquid || SOFT.test(b.typeId) || b.getComponent("minecraft:inventory") || /bed$|door$|sign$|shulker/.test(b.typeId))) return p.sendMessage("The ground there is not flat and solid. Find another spot.");
-  const under = floor.map(({ typeId, permutation }) => ({ id: typeId, states: permutation.getAllStates() }));
-  for (const c of edge) block(c).setType(frameBlock(spot, c, to.color));
-  for (const c of hole) block(c).setType("minecraft:air");
-  save([...portals, { ...spot, to: to.id, under, color: to.color }]);
-  p.playSound("random.levelup");
 }
 
 export function removeNearest(p) {
@@ -53,10 +37,8 @@ export async function travelMenu(p) {
   const f = new ActionFormData().title("Visit another world"), actions = [];
   const add = (text, act) => { f.button(text); actions.push(act); };
   for (const to of targets) add(`Go to ${to.label}`, () => visit(p, to));
-  if (isBuilder(p)) {
-    for (const to of targets) add(`§5Put a portal to ${to.label} here`, () => putPortal(p, to));
-    add("§4Remove the nearest portal", () => removeNearest(p));
-  }
+  // The menu no longer makes portals. Ones made before keep working until someone removes them.
+  if (isBuilder(p) && load().length) add("§4Remove the nearest portal", () => removeNearest(p));
   const { selection } = await f.show(p);
   if (selection !== undefined && p.isValid) actions[selection]();
 }
