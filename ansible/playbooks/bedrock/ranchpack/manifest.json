@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Lon Lon Ranch",
+    "description": "Builds a horse ranch where you stand. Use the Lon Lon Ranch star.",
+    "uuid": "f2f6c1de-6f5c-4b0e-9a55-0d6f0a7c3e01",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    { "type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "f2f6c1de-6f5c-4b0e-9a55-0d6f0a7c3e02", "version": [1, 0, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.12.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.4.0" }
+  ]
+}

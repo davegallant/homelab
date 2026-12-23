@@ -26,4 +26,7 @@ Generates the castle, village, coaster, arena, parkour and redstone placed by th
   z -71..65. `pack/scripts/ranch.js` holds positions, horses and race rules, and `pack/scripts/ranchlife.js` runs them.
   Missing horses are replaced; one that a player names with a name tag becomes theirs. Placing it again overwrites
   anything players changed inside the wall.
+- The ranch as an add-on for another world, such as one on an iPad: `node pack-ranch.mjs <empty folder>`, then zip the
+  folder's contents as `LonLonRanch.mcpack`. `ranchpack/` holds its menu, which builds the ranch around the player and can
+  put the land back. Raise both versions in its `manifest.json` before giving out a changed file.
 - World backup from before the first build: `/root/world-backup-pre-pimp-20261223` on the host.

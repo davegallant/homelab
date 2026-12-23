@@ -51,8 +51,16 @@ function tendHerd([type, x, y, z, n], i) {
   h.next = now + HERD_WAIT;
   for (let k = dim().getEntities({ tags: [at(`herd${i}`)] }).length; k < n; k++) { const e = dim().spawnEntity(`minecraft:${type}`, { x: x + (k % 3) - 1, y, z: z + (k % 2) }); e.addTag(TAG); e.addTag(at(`herd${i}`)); }
 }
+// The ranch is wider than the land the game loads around one player, so keep all of it loaded while somebody is there
+let held;
+function hold(on) {
+  if (on === held) return;
+  held = on;
+  try { dim().runCommand(on ? `tickingarea add ${SITE.x1} 0 ${SITE.z1} ${SITE.x2} 0 ${SITE.z2} ranch true` : "tickingarea remove ranch"); } catch {} // already so
+}
 function tend() {
-  if (!visitors().length || !corners().every((c) => dim().isChunkLoaded(c)) || !ranchBuilt()) { missing.clear(); herds.forEach((h) => { h.since = 0; }); return; }
+  const near = open() && visitors().length > 0; hold(near);
+  if (!near || !corners().every((c) => dim().isChunkLoaded(c)) || !ranchBuilt()) { missing.clear(); herds.forEach((h) => { h.since = 0; }); return; }
   HORSES.forEach(guard(tendHorse)); HERDS.forEach(guard(tendHerd));
 }
 
