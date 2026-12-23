@@ -62,7 +62,7 @@ const NUM = {
   weirdo_direction: { 0: 3, 1: 2, 2: 0, 3: 1 }, facing_direction: { 0: 0, 1: 1, 2: 4, 3: 5, 4: 3, 5: 2 },
   rail_direction: { 0: 1, 1: 0, 2: 4, 3: 5, 4: 3, 5: 2, 6: 9, 7: 6, 8: 7, 9: 8 },
 };
-function turnBlock(b) {
+export function turnBlock(b) {
   const [id, st] = b.split("|");
   if (!st) return b;
   return id + "|" + st.split(",").map((kv) => {
