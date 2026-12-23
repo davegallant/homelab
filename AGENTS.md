@@ -26,8 +26,13 @@ just lint                               # yamllint + ansible-lint + shellcheck
 
 This checkout has no CI workflows or Git hooks. Run `just lint` locally to
 check YAML, Ansible, shell scripts, Kubernetes pod security, backup coverage,
-and Renovate configuration. Deployment playbooks are run explicitly with
-`just run`; they are not automatically applied by this repository.
+and Renovate configuration.
+
+**Pushing to `main` deploys**: every night at 05:30 Semaphore applies `main` to
+`semaphore_managed_hosts` (`group_vars/all/vars.yaml`), unattended. Finish and
+check a change to those hosts, or to shared `tasks/` and `roles/`, before pushing
+it. Deploy every other host explicitly with `just run`. To change, pause or debug
+the nightly run, read `ansible/playbooks/semaphore/README.md`.
 
 Keep all repository work on local `main`: edit, review, and commit there. Create
 another branch or worktree only when Dave explicitly asks. Push only on explicit
