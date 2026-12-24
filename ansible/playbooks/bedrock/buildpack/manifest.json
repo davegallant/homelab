@@ -1,0 +1,19 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "World Builds",
+    "description": "Builds famous places around you. Use the World Builds star.",
+    "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e401",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    { "type": "data", "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e402", "version": [1, 0, 0] },
+    { "type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e403", "version": [1, 0, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.12.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.4.0" },
+    { "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e404", "version": [1, 0, 0] }
+  ]
+}

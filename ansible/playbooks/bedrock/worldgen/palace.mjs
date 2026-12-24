@@ -16,7 +16,8 @@ export const FLOORS = [{ f: 1, top: 6 }, { f: 8, top: 14 }, { f: 16, top: 19 }],
 const bayX = (x) => { const k = (across(x) + 3) % 5; return k === 0 ? "p" : k === 2 || k === 3 ? "g" : "w"; }, bayZ = (z) => { const k = along(z) % 5; return k === 2 ? "p" : k === 4 || k === 0 ? "g" : "w"; };
 const QUAD = { x1: 52, x2: 129, z1: 161, z2: 216 };
 
-export function palace() {
+// alone: the grounds by themselves on a level foundation, for a world without our hill (pack-builds.mjs)
+export function palace({ alone = false } = {}) {
   const grid = new Uint8Array(W * D * H), names = ["", "air"], ids = new Map([["air", 1]]), inside = (x, f, z) => x >= X0 && x < X0 + W && z >= Z0 && z < Z0 + D && f >= LOW && f <= HIGH;
   const put = (x, f, z, b) => { if (!inside(x, f, z)) throw new Error(`outside the site: ${x} ${f} ${z}`); if (!ids.has(b)) { ids.set(b, names.length); names.push(b); } grid[((f - LOW) * D + z - Z0) * W + x - X0] = ids.get(b); };
   const get = (x, f, z) => (inside(x, f, z) ? names[grid[((f - LOW) * D + z - Z0) * W + x - X0]] : "");
@@ -27,7 +28,8 @@ export function palace() {
   // A pond on the hill reaches into the graded strip: a bank as high as its shore keeps the water out
   const shore = (x, z) => { let y = -99; for (let a = -7; a <= 7; a++) for (let b = -7; b <= 7; b++) { const g = ground(x + a, z + b); if (g && !g.wet && Math.hypot(a, b) <= 7) y = Math.max(y, g.y); } return y; };
   // Land: level inside the grounds, then graded into the hills and shores around them
-  for (let z = Z0; z < Z0 + D; z++) for (let x = X0; x < X0 + W; x++) {
+  if (alone) { box(S.x1, LOW, S.z1, S.x2, -1, S.z2, "dirt"); box(S.x1, 0, S.z1, S.x2, 0, S.z2, "grass_block"); box(S.x1, 1, S.z1, S.x2, HIGH, S.z2, "air"); }
+  else for (let z = Z0; z < Z0 + D; z++) for (let x = X0; x < X0 + W; x++) {
     const m = Math.max(S.x1 - x, x - S.x2, S.z1 - z, z - S.z2, 0), g = ground(x, z); if ((x >= RANCH.x1 && z <= RANCH.z2) || !g || (m && g.built)) continue;
     const pond = m && g.wet; if (pond && z > 235) continue;
     const t = pond ? Math.min(HIGH - 13, Math.max(0, shore(x, z) - G)) : m ? Math.round(G + ((g.y - G) * m) / (EDGE + 1)) - G : 0, up = Math.max(HIGH - 20, 0); if (t < LOW || t > HIGH - 12) continue;

@@ -1,0 +1,13 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "World Builds looks",
+    "description": "What the people in World Builds look like. Switched on together with World Builds.",
+    "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e404",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    { "type": "resources", "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e405", "version": [1, 0, 0] }
+  ]
+}
