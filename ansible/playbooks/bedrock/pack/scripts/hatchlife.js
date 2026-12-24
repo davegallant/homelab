@@ -2,7 +2,7 @@ import { world, system } from "@minecraft/server";
 import { FLOOR, HATCHES } from "./hatches.js";
 import { hatch } from "./hatchrules.js";
 
-// The hidden hatches above the Shinkansen's stations. They are on no menu and have no floating labels: finding them is the fun.
+// The hatches above the Shinkansen's stations. stationsignlife.js labels them and leads people there.
 const NEAR = 48, OPEN = 80, EVERY = 2;
 const dim = () => world.getDimension("overworld"), here = () => world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld");
 const key = ({ x, y, z }) => `${x},${y},${z}`, away = (p, q) => Math.max(Math.abs(p.location.x - q.x), Math.abs(p.location.z - q.z));

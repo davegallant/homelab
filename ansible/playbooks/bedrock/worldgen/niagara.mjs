@@ -59,7 +59,7 @@ export function niagara() {
   // Fallen rocks below the American Falls, clear of the water that comes down
   for (let i = 0; i < 26; i++) { const x = Math.round(-616 + 7 * hash(i, 1, 21)), z = Math.round(605 + 21 * hash(i, 2, 21)), r = 1 + 1.4 * hash(i, 3, 21); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let y = BED + 1; y <= POOL + 3; y++) if (Math.hypot(a, b, Math.max(0, y - POOL) * 1.2) <= r && deep.has(key(x + a, z + b)) && x + a <= smallEdge(z + b) - 5) put(x + a, y, z + b, hash(x + a, z + b, y) < 0.3 ? "mossy_cobblestone" : "cobblestone"); }
 
-  tableRock(); promenade(); flightAndPier(); bridge(); for (const h of HOUSES) house(h); skylon(); behind(); trees();
+  tableRock(); promenade(); flightAndPier(); bridge(); for (const h of HOUSES) house(h); skylon(); behind(); trees(); railings();
   const out = done(), falls = [];
   // The lake's boxes hold nothing but water: they come last, when every wall stands, and must not run through rocks and signs
   { const wat = new Set(), k = (x, y, z) => (y * 4096 + z) * 4096 + x + 2048; for (let y = LOW; y <= HIGH; y++) all((x, z) => { if (get(x, y, z) === "water") wat.add(k(x, y, z)); }); out.boxes = out.boxes.filter((q) => q[6] !== "water");
@@ -146,6 +146,29 @@ export function niagara() {
     for (const a of [-1, 1]) for (const y of [P + 1, P + 2]) put(X + a, y, Z, "air"); for (let y = P + 6; y <= P + 16; y++) put(X, y, Z, y < P + 10 ? "white_concrete" : y === P + 16 ? "redstone_block" : RAIL);
     for (const [a, b] of [[4, 4], [-4, 4], [4, -4], [-4, -4]]) for (let y = G + 1; y <= G + 3; y++) put(X + a, y, Z + b, y === G + 3 ? STAND : "stone_brick_wall");
     for (let z = 716; z < Z - 6; z++) for (let x = X - 1; x <= X + 1; x++) if (get(x, G, z) === "grass_block") put(x, G, z, "smooth_stone");
+  }
+  // Wherever somebody on foot could step off into a long fall there is a rail, two blocks high: nobody jumps over it. Corners are
+  // filled too, as a child slips between two posts that only touch diagonally
+  function railings() {
+    const at = (x, y, z) => { const b = get(x, y, z); if (b) return b; const g = ground(x, z); return g === undefined || y > g ? "air" : wet(x, z) && y > BED ? "water" : "stone"; };
+    const open = (b) => /^(air|lantern|poppy|.*tulip|oxeye|allium|.*_carpet|wall_sign)/.test(b), thin = (b) => b === RAIL || /fence|_wall$/.test(b), hard = (b) => !open(b) && b !== "water" && !thin(b), SAFE = 3;
+    // How far down somebody falls who steps to x, z with feet at y; 0 when there is no room for them
+    const falls = (x, y, z) => { if (!open(at(x, y, z)) || !open(at(x, y + 1, z))) return 0; let d = 0; while (open(at(x, y - 1 - d, z)) && d < 60) d++; return thin(at(x, y - 1 - d, z)) ? 0 : d; };
+    for (let round = 0; round < 6; round++) {
+      const start = [-690, G + 1, 706], seen = new Set([start.join()]), queue = [[...start, 0]], leaks = new Map();
+      while (queue.length) {
+        const [x, y, z, wild] = queue.shift(); // wild: blocks away from what was built here
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+          if (!i && !j) continue; const u = x + i, w = z + j; if (u < SITE.x1 || u > SITE.x2 || w < SITE.z1 || w > SITE.z2) continue;
+          if (i && j && (hard(at(u, y, z)) || hard(at(x, y, w)))) continue; // no way round a full corner
+          let f = y; if (hard(at(u, y, w))) { f = y + 1; if (!open(at(u, f, w)) || !open(at(u, f + 1, w)) || !open(at(x, y + 2, z))) continue; } else { const d = falls(u, y, w); if (!open(at(u, y, w)) || !open(at(u, y + 1, w)) || thin(at(u, y - 1, w))) continue; if (d > SAFE) { leaks.set(`${x},${y},${z}`, [x, y, z]); continue; } f = y - d; if (at(u, f - 1, w) === "water") continue; }
+          const k = `${u},${f},${w}`; const far = get(u, f - 1, w) ? 0 : wild + 1; if (far <= 3 && !seen.has(k)) { seen.add(k); queue.push([u, f, w, far]); }
+        }
+      }
+      if (!leaks.size) break;
+      for (const [x, y, z] of leaks.values()) for (const q of [y, y + 1]) if (at(x, q, z) === "air" || /tulip|poppy|daisy|allium/.test(at(x, q, z))) put(x, q, z, RAIL);
+    }
+    all((x, z) => { if (get(x, G + 1, z) === RAIL && get(x, G + 2, z) !== RAIL && open(at(x, G + 2, z)) && !/lantern/.test(at(x, G + 2, z))) put(x, G + 2, z, RAIL); if (get(x, LEDGE.y + 1, z) === RAIL && shelf(x, z) && open(at(x, LEDGE.y + 2, z))) put(x, LEDGE.y + 2, z, RAIL); });
   }
   function trees() {
     const grow = (x, z, kind, tall) => { if (get(x, G - 1, z) === "" && !get(x, G, z)) return; let y = G + 3; while (y > G - 3 && !/grass_block/.test(get(x, y, z))) y--; if (get(x, y, z) !== "grass_block") return; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = tall - 3; k <= tall + 1; k++) { const r = kind === "spruce" ? (tall + 2 - k) * 0.55 : k > tall - 1 ? 1.5 : 2.4; const q = get(x + i, y + k, z + j); if (Math.hypot(i, j) <= r && (q === "air" || q === "")) put(x + i, y + k, z + j, leaf(kind)); } for (let k = 1; k <= tall; k++) put(x, y + k, z, `${kind}_log|pillar_axis=y`); };

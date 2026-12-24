@@ -42,3 +42,11 @@ test("what hangs or stands is held", () => { const bad = []; each(design, (n, x,
 test("nothing floats", () => assert.deepEqual(floating(design).slice(0, 8), []));
 test("fits the site and the server", () => assert(bounds.min[0] >= SITE.x1 && bounds.max[0] <= SITE.x2 && bounds.min[2] >= SITE.z1 && bounds.max[2] <= SITE.z2 && boxes.length < 20000, boxes.length));
 test("boxes rebuild every block but the falling water", () => assert(rebuilds({ ...design, boxes: boxes.filter((q) => q[6] !== FALL) })));
+test("the railings are two high and have no gaps at their corners", () => {
+  const bad = [], RAIL = "iron_bars", H = G + 1; for (let x = SITE.x1 + 1; x < SITE.x2; x++) for (let z = 680; z < 726; z++) {
+    if (get(x, H, z) === RAIL && x < -579 && !/iron_bars|lantern/.test(get(x, H + 1, z))) bad.push(`low ${x} ${z}`);
+    if (!seen.has(`${x},${H},${z}`) || !design.get(x, G, z)) continue; // from each walk, straight or round a corner, the next step is firm ground or a rail
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (!open(get(x + i, H, z + j)) || (i && j && (solid(get(x + i, H, z)) || solid(get(x, H, z + j))))) continue; let d = 0; while (open(get(x + i, G - d, z + j)) && d < 9) d++; if (d > 3 && !/wall_sign/.test(get(x + i, H, z + j))) bad.push(`open ${x} ${z}`); }
+  }
+  assert.deepEqual(bad.slice(0, 8), []);
+});

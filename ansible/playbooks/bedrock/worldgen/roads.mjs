@@ -4,6 +4,7 @@ import { hash } from "../pack/scripts/fuji.js";
 
 const GROUND = new Map(); // "x,z" -> { y, wet, built }
 for (const file of ["palace.json", "roads.json", "chateau.json"]) for (const [x1, z, row] of JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"))) row.split(";").forEach((v, i) => { const [y, built] = v.replace("~", "").split("!"); GROUND.set(`${x1 + i},${z}`, { y: +y, wet: v[0] === "~", built }); });
+for (const [x1, z, row] of JSON.parse(readFileSync(new URL("paths-ground.json", import.meta.url), "utf8"))) row.split(";").forEach((v, i) => { const k = `${x1 + i},${z}`, [y, built] = v.replace("~", "").split("!"); if (!GROUND.has(k)) GROUND.set(k, { y: +y, wet: v[0] === "~", built }); }); // paths.mjs: surveyed later, with the roads there
 export const ground = (x, z) => GROUND.get(`${x},${z}`);
 const slab = (id) => `${id}_slab|minecraft:vertical_half=bottom`, lamp = (hanging) => `lantern|hanging=${hanging}`, pick = (list, x, z) => list[Math.floor(hash(x, z, 7) * list.length)];
 const RISE = { e: 0, w: 1, s: 2, n: 3 }, stair = (id, d) => `${id}_stairs|weirdo_direction=${RISE[d]},upside_down_bit=false`;
@@ -21,20 +22,23 @@ function curve(corners) {
   out.push(corners.at(-1)); return out;
 }
 // A road from floor height y1 to y2. spans: [from, to, rise] in blocks along the way, arched bridges over water.
-export function road(c, { corners, from, to, wide, style, spans = [] }) {
+// kerb: rails stand beside the way and not on it, for narrow paths
+export function road(c, { corners, from, to, wide, style, spans = [], kerb = 0, climb = 0.25 }) {
   const s = STYLES[style], pts = curve(corners), n = pts.length, half = wide / 2, inside = (i) => spans.find(([a, b]) => i >= a && i <= b);
   // Even out the ground, then allow at most half a block every two steps
   const raw = pts.map(([x, z], i) => { const g = []; for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const q = ground(Math.round(x) + u, Math.round(z) + v); if (q && !q.wet && !q.built) g.push(q.y); } return i === 0 ? from : i === n - 1 ? to : g.length ? g.sort((a, b) => a - b)[g.length >> 1] : null; });
   for (let i = 0; i < n; i++) if (raw[i] === null || inside(i)) { const a = raw.findLastIndex((v, k) => k < i && v !== null && !inside(k)), b = raw.findIndex((v, k) => k > i && v !== null && !inside(k)), span = inside(i), t = (i - a) / (b - a); raw[i] = raw[a] + (raw[b] - raw[a]) * t + (span ? span[2] * Math.sin((Math.PI * (i - span[0])) / (span[1] - span[0])) : 0); }
   let h = raw.map((_, i) => { let t = 0, w = 0; for (let k = Math.max(0, i - 9); k <= Math.min(n - 1, i + 9); k++) { t += raw[k]; w++; } return t / w; });
   // Never below the ice, and level at both ends
-  h = h.map((v, i) => (ground(Math.round(pts[i][0]), Math.round(pts[i][1]))?.wet ? Math.max(v, 64) : v));
-  const LIMIT = 0.25; h[0] = from; h[n - 1] = to; for (let r = 0; r < 60; r++) { for (let i = 1; i < n - 1; i++) h[i] = Math.max(h[i - 1] - LIMIT, Math.min(h[i - 1] + LIMIT, h[i])); for (let i = n - 2; i > 0; i--) h[i] = Math.max(h[i + 1] - LIMIT, Math.min(h[i + 1] + LIMIT, h[i])); }
+  h = h.map((v, i) => (ground(Math.round(pts[i][0]), Math.round(pts[i][1]))?.wet ? Math.max(v, 64, ground(Math.round(pts[i][0]), Math.round(pts[i][1])).y + 1) : v));
+  const LIMIT = climb; // blocks up or down in a step
+   h[0] = from; h[n - 1] = to; for (let r = 0; r < 60; r++) { for (let i = 1; i < n - 1; i++) h[i] = Math.max(h[i - 1] - LIMIT, Math.min(h[i - 1] + LIMIT, h[i])); for (let i = n - 2; i > 0; i--) h[i] = Math.max(h[i + 1] - LIMIT, Math.min(h[i + 1] + LIMIT, h[i])); }
   { let last = from; h = h.map((v, i) => (last = i === n - 1 ? to : Math.abs(v - last) >= 0.45 ? Math.round(v * 2) / 2 : last)); }
   const near = new Map();
-  pts.forEach(([x, z], i) => { for (let a = Math.floor(x - half - 1); a <= x + half + 1; a++) for (let b = Math.floor(z - half - 1); b <= z + half + 1; b++) { const d = Math.hypot(a - x, b - z), k = `${a},${b}`, q = near.get(k); if (d <= half && (!q || d < q.d)) near.set(k, { d, i, a, b }); } });
-  for (const { a, b, i } of near.values()) {
-    const g = ground(a, b), y = Math.floor(h[i]), low = !g || g.wet || g.y < y - 2, rim = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => !near.has(`${a + p},${b + q}`)), end = i < 2 || i > n - 3;
+  pts.forEach(([x, z], i) => { for (let a = Math.floor(x - half - 1 - kerb); a <= x + half + 1 + kerb; a++) for (let b = Math.floor(z - half - 1 - kerb); b <= z + half + 1 + kerb; b++) { const d = Math.hypot(a - x, b - z), k = `${a},${b}`, q = near.get(k); if (d <= half + kerb && (!q || d < q.d)) near.set(k, { d, i, a, b }); } });
+  for (const { a, b, i, d } of near.values()) {
+    const g = ground(a, b), y = Math.floor(h[i]), low = !g || g.wet || g.y < y - 2, rim = kerb ? d > half : [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => !near.has(`${a + p},${b + q}`)), end = i < 2 || i > n - 3;
+    if (kerb && rim && (!low || end)) continue;
     if (g?.built && Math.abs(g.y - h[i]) <= 1) continue; // keep the paving of the place it leads to
     c.box(a, y + 1, b, a, y + (inside(i) ? 4 : 7), b, "air"); c.put(a, y, b, pick(s.deck, a, b)); if (h[i] % 1) c.put(a, y + 1, b, slab(s.slab));
     if (low) { if (rim && !end) c.put(a, y + 1, b, s.rail); if (rim && h[i] % 1 && !end) c.put(a, y + 2, b, s.rail); c.put(a, y - 1, b, s.deck[0]); }
@@ -43,7 +47,7 @@ export function road(c, { corners, from, to, wide, style, spans = [] }) {
   // Lamps on both sides, and piers down to the lake bed
   const side = (i, o) => { const [x, z] = pts[i], [p, q] = [pts[Math.max(0, i - 1)], pts[Math.min(n - 1, i + 1)]], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [Math.round(x - ((q[1] - p[1]) / l) * o), Math.round(z + ((q[0] - p[0]) / l) * o)]; };
   for (let i = 5; i < n - 4; i += 9) for (const e of [-1, 1]) {
-    const [x, z] = side(i, e * (half + 0.9)), g = ground(x, z);
+    const [x, z] = side(i, e * (half + kerb + 0.9)), g = ground(x, z);
     if (near.has(`${x},${z}`)) continue;
     if (g && !g.wet && g.y >= h[i] - 2) { if (g.built || (i / 9) % 2 < 1 !== e > 0) continue; const y = Math.max(g.y, Math.floor(h[i])); for (let q = g.y; q <= y; q++) c.put(x, q, z, s.deck[0]); c.box(x, y + 1, z, x, y + 2, z, s.post); c.put(x, y + 3, z, lamp(false)); }
     else { const y = Math.floor(h[i]); c.box(x, 48, z, x, y + 1, z, s.pier); c.put(x, y + 2, z, s.rail); c.put(x, y + 3, z, lamp(false)); }

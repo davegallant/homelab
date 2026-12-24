@@ -556,6 +556,123 @@
           "volume": 0.8
         }
       ]
+    },
+    "pimp.concert.blockstar": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/blockstar",
+          "volume": 0.7,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.concert.pixelheart": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/pixelheart",
+          "volume": 0.7,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.concert.cheer": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/cheer",
+          "volume": 0.4,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.concert.say0": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/say0",
+          "volume": 0.9,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.concert.say1": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/say1",
+          "volume": 0.9,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.concert.say2": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/say2",
+          "volume": 0.9,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.concert.say3": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/say3",
+          "volume": 0.9,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.concert.say4": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/say4",
+          "volume": 0.9,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.concert.say5": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/concert/say5",
+          "volume": 0.9,
+          "is3D": false,
+          "stream": true
+        }
+      ]
     }
   }
 }

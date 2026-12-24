@@ -3,6 +3,7 @@ import { startBuild, resumeBuild, isDone } from "./builder.js";
 import { startFuji, resumeFuji } from "./fujibuild.js";
 import { startCrab, resumeCrab } from "./crabbuild.js";
 import { startFeatures } from "./features.js";
+import { startStationSigns } from "./stationsignlife.js";
 import { startSigns } from "./signs.js";
 import { startElevator } from "./elevator.js";
 import { startRanch } from "./ranchlife.js";
@@ -12,6 +13,7 @@ import { startMummies } from "./mummylife.js";
 import { startHatches } from "./hatchlife.js";
 import { startShinkansen } from "./shinkansenlife.js";
 import { startNorthpole } from "./northpolelife.js";
+import { startConcert } from "./concertlife.js";
 import { startBigBen } from "./bigbenlife.js";
 import { startNiagara } from "./niagaralife.js";
 import { startAdventures } from "./adventures.js";
@@ -31,6 +33,7 @@ system.afterEvents.scriptEventReceive.subscribe((e) => {
 world.afterEvents.worldLoad.subscribe(() => {
   startFeatures(isDone);
   startSigns();
+  startStationSigns();
   startElevator();
   startRanch();
   startGuards();
@@ -38,6 +41,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   startHatches();
   startShinkansen();
   startNorthpole();
+  startConcert();
   startBigBen();
   startNiagara();
   startAdventures();

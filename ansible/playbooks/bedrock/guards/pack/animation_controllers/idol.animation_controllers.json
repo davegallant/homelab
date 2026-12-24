@@ -1,0 +1,1572 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.pimp.idol": {
+      "initial_state": "s0",
+      "states": {
+        "s0": {
+          "animations": [
+            "d0"
+          ],
+          "transitions": [
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s1": {
+          "animations": [
+            "d1"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s2": {
+          "animations": [
+            "d2"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s3": {
+          "animations": [
+            "d3"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s4": {
+          "animations": [
+            "d4"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s5": {
+          "animations": [
+            "d5"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s6": {
+          "animations": [
+            "d6"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s7": {
+          "animations": [
+            "d7"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s8": {
+          "animations": [
+            "d8"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s9": {
+          "animations": [
+            "d9"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s10": {
+          "animations": [
+            "d10"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s11": {
+          "animations": [
+            "d11"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s12": {
+          "animations": [
+            "d12"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s13": {
+          "animations": [
+            "d13"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s14": {
+          "animations": [
+            "d14"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s15": {
+          "animations": [
+            "d15"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s16": {
+          "animations": [
+            "d16"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s17": {
+          "animations": [
+            "d17"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s18": {
+          "animations": [
+            "d18"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s19": {
+          "animations": [
+            "d19"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s20": {
+          "animations": [
+            "d20"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s21": "q.property('pimp:move') == 21"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "s21": {
+          "animations": [
+            "d21"
+          ],
+          "transitions": [
+            {
+              "s0": "q.property('pimp:move') == 0"
+            },
+            {
+              "s1": "q.property('pimp:move') == 1"
+            },
+            {
+              "s2": "q.property('pimp:move') == 2"
+            },
+            {
+              "s3": "q.property('pimp:move') == 3"
+            },
+            {
+              "s4": "q.property('pimp:move') == 4"
+            },
+            {
+              "s5": "q.property('pimp:move') == 5"
+            },
+            {
+              "s6": "q.property('pimp:move') == 6"
+            },
+            {
+              "s7": "q.property('pimp:move') == 7"
+            },
+            {
+              "s8": "q.property('pimp:move') == 8"
+            },
+            {
+              "s9": "q.property('pimp:move') == 9"
+            },
+            {
+              "s10": "q.property('pimp:move') == 10"
+            },
+            {
+              "s11": "q.property('pimp:move') == 11"
+            },
+            {
+              "s12": "q.property('pimp:move') == 12"
+            },
+            {
+              "s13": "q.property('pimp:move') == 13"
+            },
+            {
+              "s14": "q.property('pimp:move') == 14"
+            },
+            {
+              "s15": "q.property('pimp:move') == 15"
+            },
+            {
+              "s16": "q.property('pimp:move') == 16"
+            },
+            {
+              "s17": "q.property('pimp:move') == 17"
+            },
+            {
+              "s18": "q.property('pimp:move') == 18"
+            },
+            {
+              "s19": "q.property('pimp:move') == 19"
+            },
+            {
+              "s20": "q.property('pimp:move') == 20"
+            }
+          ],
+          "blend_transition": 0.25
+        }
+      }
+    }
+  }
+}

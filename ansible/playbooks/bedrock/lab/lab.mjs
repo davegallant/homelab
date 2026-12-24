@@ -30,13 +30,13 @@ async function run(job, act) {
   const dir = mkdtempSync(join(tmpdir(), "lab-"));
   try {
     for (const p of packs()) { const to = join(dir, p.replace("/", "-")); execFileSync("cp", ["-rL", join(ROOT, p), to]); /* cpSync leaves nested links broken */ if (p === "pack") writeFileSync(join(to, "scripts/config.js"), 'export const HERE = "shared";\nexport const WORLDS = [{ id: "shared", label: "Test world", host: "127.0.0.1", port: 19132 }];\n'); }
-    cpSync(join(ROOT, "lab/pack"), join(dir, "lab"), { recursive: true }); writeFileSync(join(dir, "lab/scripts/job.js"), `export const JOB = ${JSON.stringify(job)};\n`); if (act) cpSync(act, join(dir, "lab/scripts/act.js")); for (const s of ["hatches.js", "shinkansen.js", "northpole.js", "bigben.js", "niagara.js", "passport.js", "races.js", "hunts.js", "data.js", "pads.js", "secrets.js", "zones.js", "guides.js"].filter((q) => existsSync(join(ROOT, "pack/scripts", q)))) cpSync(join(ROOT, "pack/scripts", s), join(dir, "lab/scripts", s));
+    cpSync(join(ROOT, "lab/pack"), join(dir, "lab"), { recursive: true }); writeFileSync(join(dir, "lab/scripts/job.js"), `export const JOB = ${JSON.stringify(job)};\n`); if (act) cpSync(act, join(dir, "lab/scripts/act.js")); for (const s of ["hatches.js", "shinkansen.js", "northpole.js", "concert.js", "bigben.js", "niagara.js", "passport.js", "races.js", "hunts.js", "data.js", "pads.js", "secrets.js", "zones.js", "guides.js"].filter((q) => existsSync(join(ROOT, "pack/scripts", q)))) cpSync(join(ROOT, "pack/scripts", s), join(dir, "lab/scripts", s));
     docker("stop", "-t", "30", NAME);
     docker("run", "--rm", "-v", `${NAME}:/data`, "-v", `${dir}:/src:ro`, "--entrypoint", "sh", IMAGE, "-c", `rm -rf ${PACKS}/* && cp -r /src/. ${PACKS}/ && chown -R 0:0 /data`);
   } finally { rmSync(dir, { recursive: true }); }
   const since = now(); docker("start", NAME);
   const lines = (t) => [...t.matchAll(/\[lab\] (\{.*\})/g)].map((m) => JSON.parse(m[1]));
-  const out = await until(since, (t) => { if (/\[Lab[^\]]*\].*rror/.test(t)) fail(t.split("\n").filter((l) => /rror/.test(l)).join("\n")); const l = lines(t); return l.some((q) => /^(done|error)$/.test(q.kind)) && l; }, 170, job.name);
+  const out = await until(since, (t) => { if (/\[Lab[^\]]*\].*rror/.test(t)) fail(t.split("\n").filter((l) => /rror/.test(l)).join("\n")); const l = lines(t); return l.some((q) => /^(done|error)$/.test(q.kind)) && l; }, +(process.env.LAB_WAIT ?? 170), job.name);
   const scripts = [...new Set(logs(since).split("\n").filter((l) => /\[Scripting\].*rror/.test(l) && !l.includes("[lab]")).map((l) => l.replace(/^\[[^\]]*\] /, "").slice(0, 200)))];
   if (scripts.length) console.log(`Add-on errors (${scripts.length} kinds):\n  ${scripts.slice(0, 5).join("\n  ")}`);
   const error = out.find((q) => q.kind === "error"); if (error) fail(error.data); return out;

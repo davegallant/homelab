@@ -1,0 +1,22 @@
+// A whole show, on foot from the gate: the shop, the button, the dance on the stage, and everything as before at the end. About four minutes.
+//   LAB_WAIT=420 lab.mjs act acts/concert.mjs -17.5 69 -8.5
+import { CX, G, START, MERCH, STAGE, MEMBERS, SCENES, COLOURS, EDGE, wallCells, sideCells, graph, edge, plan } from "./concert.js";
+export default async ({ player, world, dim, wait, check }) => {
+  const l = () => player.location, go = async (x, z, ticks = 300) => { for (; ticks > 0; ticks -= 2) { const dx = x - l().x, dz = z - l().z, d = Math.hypot(dx, dz); if (d < 0.5) break; player.move(dx / d, dz / d, 1); await wait(2); } player.stopMoving(); return ticks > 0; };
+  const idols = () => dim.getEntities({ type: "pimp:idol" }), wrong = (cells, f) => cells.filter((q) => dim.getBlock(q)?.typeId !== `minecraft:${COLOURS[f(q)]}`).length, logo = () => wrong(wallCells, (q) => SCENES.logo(q.c, q.r));
+  const sticks = () => { const c = player.getComponent("inventory").container; let n = 0; for (let i = 0; i < c.size; i++) if (c.getItem(i)?.typeId === "minecraft:breeze_rod") n++; return n; }, moves = () => new Set(idols().map((e) => e.getProperty("pimp:move")));
+  const hurt = []; world.afterEvents.entityHurt.subscribe(({ hurtEntity: e, damageSource: d, damage }) => { if (e.typeId === "minecraft:player") hurt.push(`${d.cause} ${d.damagingEntity?.typeId ?? ""} ${damage} at ${Object.values(e.location).map(Math.round).join(" ")}`); });
+  dim.runCommand("difficulty peaceful"); world.gameRules.doDayLightCycle = false; world.setTimeOfDay(13500); player.setGameMode("Survival"); dim.runCommand("tickingarea add -52 0 -40 14 0 44 concert true"); await wait(200);
+  check("five members, once each, in their row", idols().length === 5 && MEMBERS.every((m) => idols().some((e) => e.hasTag(`idol:${m.id}`) && Math.hypot(e.location.x - CX - m.u - 0.5, e.location.z - 29.5) < 0.3)), idols().map((e) => `${e.nameTag} ${e.location.x.toFixed(1)} ${e.location.y.toFixed(1)} ${e.location.z.toFixed(1)} ${e.getRotation().y}`).join("; "));
+  await go(MERCH.x + 0.5, -10.5); player.interactWithBlock(MERCH, "Up"); await wait(20); check("a light stick from the shop", sticks() === 1, sticks()); await wait(40); player.interactWithBlock(MERCH, "Up"); await wait(20); check("only one", sticks() === 1, sticks());
+  await go(CX + 0.5, START.z - 1.2); player.interactWithBlock(START, "Up"); await wait(10);
+  await wait(130 + 10 * 4 * 5); check("they dance, all the same", moves().size === 1 && ![...moves()].includes(0), [...moves()].join()); check("the screen has changed", logo() > 60, logo());
+  // Up the stairs onto the stage, while they sing
+  await go(CX + 16.5, -2); await go(CX + 14.5, 3); await go(CX + 14.5, 18); await go(CX + 16.5, 20.5); await go(CX + 16.5, 26); check("up on the stage", l().y > G + 2.9, Object.values(l()).map((v) => v.toFixed(1)).join(" "));
+  const end = plan().at(-1).t; let forms = new Set(), dances = new Set(), slow = 0, last = Date.now(); for (let t = 0; t < end; t += 40) { await wait(40); const n = Date.now(); slow = Math.max(slow, n - last); last = n; for (const e of idols()) { forms.add(`${e.getProperty("pimp:dx").toFixed(1)} ${e.getProperty("pimp:dz").toFixed(1)}`); dances.add(e.getProperty("pimp:move")); } if (moves().size === 1 && moves().has(0) && logo() === 0 && t > 3000) break; }
+  check("many moves and places", dances.size > 14 && forms.size > 20, `${dances.size} moves, ${forms.size} places`); check("the server kept up", slow < 2600, `${slow} ms for 40 ticks at most`);
+  await wait(120); check("the screens and lamps are as before", logo() + wrong(sideCells, (q) => graph(q.side, q.c, q.r, 0)) + wrong(edge, () => EDGE) === 0, `${logo()} ${wrong(edge, () => EDGE)}`); check("they stand in their row", idols().every((e) => e.getProperty("pimp:dx") === 0 && e.getProperty("pimp:dz") === 0)); check("still five", idols().length === 5); check("nobody was hurt", !hurt.length, hurt.join("; "));
+  // A second show, cut off when everybody leaves
+  await wait(300); await go(CX + 16.5, 21); await go(CX + 14.5, 18); await go(CX + 14.5, 2); await go(CX + 0.5, START.z - 1.2); player.interactWithBlock(START, "Up"); await wait(600); const on = logo() > 60; player.teleport({ x: -100.5, y: 74, z: -112.5 }); await wait(420); player.teleport({ x: CX + 0.5, y: G + 1, z: -8.5 }); await wait(160);
+  check("a show nobody watches ends and leaves the stage tidy", on && logo() === 0 && world.getDynamicProperty("pimp:concert_dirty") === undefined, `${on} ${logo()}`); dim.runCommand("tickingarea remove concert");
+};

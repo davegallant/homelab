@@ -1,0 +1,59 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.pimp.idol": {
+      "arrays": {
+        "textures": {
+          "Array.idols": [
+            "Texture.azure",
+            "Texture.amber",
+            "Texture.coral",
+            "Texture.jade",
+            "Texture.violet"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.idols[q.property('pimp:who')]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "bob": "q.property('pimp:who') == 0 || q.property('pimp:who') == 1"
+        },
+        {
+          "twintails": "q.property('pimp:who') == 1"
+        },
+        {
+          "long": "q.property('pimp:who') == 2"
+        },
+        {
+          "bow": "q.property('pimp:who') == 2"
+        },
+        {
+          "spikes": "q.property('pimp:who') == 3"
+        },
+        {
+          "cap": "q.property('pimp:who') == 4"
+        },
+        {
+          "skirt": "q.property('pimp:who') == 1 || q.property('pimp:who') == 2"
+        },
+        {
+          "jacket": "q.property('pimp:who') == 3 || q.property('pimp:who') == 4"
+        },
+        {
+          "shoulders": "q.property('pimp:who') == 0"
+        }
+      ]
+    }
+  }
+}

@@ -46,7 +46,7 @@ function burst(n) {
 export function show(count = 45) { let n = 0; const id = system.runInterval(() => { safe(() => burst(n)); if (++n >= count) system.clearRun(id); }, 14); console.warn("[pimp] snow village: the show starts"); }
 const safe = (f) => { try { f(); } catch (e) { console.warn(`[pimp] snow village: ${e}`); } };
 export function startNorthpole() {
-  world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => safe(() => { if (target.typeId === PERSON && target.hasTag(`${POST}santa`)) greet(player, true); }));
+  world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => safe(() => { if (target?.isValid && target.typeId === PERSON && target.hasTag(`${POST}santa`)) greet(player, true); }));
   world.afterEvents.playerLeave.subscribe(({ playerId }) => { song.delete(playerId); greeted.delete(playerId); });
   let now = -4; // counted here: the server's own tick is not always a multiple of four
   system.runInterval(() => {

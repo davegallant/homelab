@@ -4,15 +4,16 @@ import { ORIGIN as O, SIZE, LAUNCHER } from "./data.js";
 import { loadLauncher } from "./builder.js";
 import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
 import { fujiDone } from "./fujibuild.js";
-import { CLAW, VIEW, LOOK } from "./crab.js";
+import { CLAW } from "./crab.js";
 import { crabDone } from "./crabbuild.js";
 import { ARCHES } from "./arches.js";
-import { SPOTS } from "./spots.js";
+import { stop } from "./shinkansen.js";
+import { leadToStation } from "./stationsignlife.js";
 import { inRanch } from "./ranch.js";
 import { inPalace } from "./palace.js";
 import { inPyramid } from "./pyramid.js";
-import { SEAT, inColosseum } from "./colosseum.js";
-import { TAG, MIDDLE, leave, startArena, tickArena, clearMobs, onWin } from "./arena.js";
+import { inColosseum } from "./colosseum.js";
+import { TAG, leave, startArena, tickArena, clearMobs, onWin } from "./arena.js";
 import { ranchBuilt } from "./ranchlife.js";
 import { startTravel, travelMenu, isBuilder } from "./travel.js";
 import { adventureMenu } from "./adventures.js";
@@ -21,14 +22,14 @@ import { protectMenu } from "./protectlife.js";
 const dim = () => world.getDimension("overworld");
 // Design coordinates face west; the placed site is turned to face south.
 const at = (x, y, z) => ({ x: O.x + z + 0.5, y: O.y + y, z: O.z + SIZE - 1 - x + 0.5 });
+// The castle's own land and the trains. Every other place is reached by train or on foot
+const TRAINS = "§bShinkansen station (Bunker Central)", HIKED = "pimp:fuji";
 const PLACES = {
+  [TRAINS]: stop("bunker", 6),
   "Village square": at(24, 0, 80), "Castle courtyard": at(81, 6, 80), "Throne room": at(106, 6, 80), "Keep gallery": at(124, 65, 80),
-  Coaster: at(50, 1, 137), Arena: SEAT, "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
+  Coaster: at(50, 1, 137), "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
 };
-const TRAILHEAD = "Mount Fuji trail", TOP = "Mount Fuji summit", HIKED = "pimp:fuji", CRAB = "Crab claw";
-PLACES[TRAILHEAD] = { x: -152.5, y: 68, z: -173.5 }; PLACES[TOP] = { x: SUMMIT.x + 0.5, y: SUMMIT.y + 0.5, z: SUMMIT.z + 0.5 }; PLACES[CRAB] = VIEW;
-const FACING = { [CRAB]: LOOK, Arena: MIDDLE };
-for (const { name, at, look } of Object.values(SPOTS)) { PLACES[name] = at; FACING[name] = look; }
+const FACING = { [TRAINS]: stop("bunker") };
 const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;
 const onFuji = (p) => p.x >= REGION.x && p.x < REGION.x + REGION.w && p.z >= REGION.z && p.z < REGION.z + REGION.d && p.y > 50;
@@ -51,13 +52,12 @@ async function choose(p, title, entries) {
   if (selection !== undefined && p.isValid) await entries[selection][1]();
 }
 const menu = (p) => choose(p, "World Menu", [
-  ["§9Visit another world", () => travelMenu(p)], ["§3Teleport", () => teleportMenu(p)], ["§6Adventures", () => adventureMenu(p)],
+  ["§9Visit another world", () => travelMenu(p)], ["§3Teleport", () => teleportMenu(p)], ["§bFind the nearest train", () => leadToStation(p)], ["§6Adventures", () => adventureMenu(p)],
   ["§4Fight in the arena", () => startArena(p)], ["§5Launch fireworks", () => fireworks()], ["§2Claim a plot", () => claim(p)],
   ...(isBuilder(p) ? [["§8Landmark protection", () => protectMenu(p)]] : []),
 ]);
 function teleportMenu(p) {
-  const names = Object.keys(PLACES).filter((n) => (n !== TRAILHEAD || fujiDone()) && (n !== TOP || (fujiDone() && p.getDynamicProperty(HIKED))) && (n !== CRAB || crabDone()));
-  return choose(p, "Teleport", [...names.map((n) => [n, () => go(p, n)]), ["Back to world spawn", () => goToSpawn(p)]]);
+  return choose(p, "Teleport", [...Object.keys(PLACES).map((n) => [n, () => go(p, n)]), ["Back to world spawn", () => goToSpawn(p)]]);
 }
 function goToSpawn(p) {
   const q = p.getSpawnPoint(), w = world.getDefaultSpawnLocation(), y = w.y > 319 ? dim().getTopmostBlock({ x: w.x, z: w.z })?.y : w.y;

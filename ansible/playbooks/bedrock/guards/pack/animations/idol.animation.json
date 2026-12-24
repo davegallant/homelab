@@ -1,0 +1,1041 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.pimp.idol.idle.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2)) * 45) * 3",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2)) * 45) * 4",
+            0,
+            5
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2)) * 45) * -4",
+            0,
+            -5
+          ]
+        },
+        "head": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2)) * 30) * 12",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.step.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2)) * 90) * 3",
+            0,
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.max(0, math.sin(((q.anim_time * 2)) * 90)) * -14"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.min(0, math.sin(((q.anim_time * 2)) * 90)) * -14"
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2)) * 90) * 12",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-35 + math.sin(((q.anim_time * 2)) * 180) * 25",
+            0,
+            12
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-35 - math.sin(((q.anim_time * 2)) * 180) * 25",
+            0,
+            -12
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 6",
+            "math.sin(((q.anim_time * 2)) * 90) * 10",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.point.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 1",
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2)) * 90) * 16",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            0,
+            0,
+            "70 + math.sin(((q.anim_time * 2)) * 90) * 75"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            0,
+            0,
+            "-70 + math.sin(((q.anim_time * 2)) * 90) * 75"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            "4 + math.max(0, math.sin(((q.anim_time * 2)) * 90)) * 12"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            "-4 + math.min(0, math.sin(((q.anim_time * 2)) * 90)) * 12"
+          ]
+        },
+        "head": {
+          "rotation": [
+            -8,
+            "math.sin(((q.anim_time * 2)) * 90) * 18",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.wave.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2)) * 90) * 2",
+            0,
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(((q.anim_time * 2)) * 90) * 5"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            0,
+            0,
+            "158 + math.sin(((q.anim_time * 2)) * 90) * 20"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            0,
+            0,
+            "-158 + math.sin(((q.anim_time * 2)) * 90) * 20"
+          ]
+        },
+        "head": {
+          "rotation": [
+            -6,
+            0,
+            "math.sin(((q.anim_time * 2)) * 90) * 8"
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.jump.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 6",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-20 - math.abs(math.sin(((q.anim_time * 2)) * 180)) * 40",
+            0,
+            "40 + math.abs(math.sin(((q.anim_time * 2)) * 180)) * 110"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-20 - math.abs(math.sin(((q.anim_time * 2)) * 180)) * 40",
+            0,
+            "-40 - math.abs(math.sin(((q.anim_time * 2)) * 180)) * 110"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 22",
+            0,
+            5
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * -22",
+            0,
+            -5
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.heart.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2)) * 90) * 3",
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 0.8",
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(((q.anim_time * 2)) * 90) * 7"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -12,
+            0,
+            "172 + math.abs(math.sin(((q.anim_time * 2)) * 180)) * 8"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -12,
+            0,
+            "-172 - math.abs(math.sin(((q.anim_time * 2)) * 180)) * 8"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.max(0, math.sin(((q.anim_time * 2)) * 90)) * -10"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.min(0, math.sin(((q.anim_time * 2)) * 90)) * -10"
+          ]
+        },
+        "head": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(((q.anim_time * 2)) * 90) * 12"
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.spin.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "rotation": [
+            0,
+            "math.hermite_blend(math.min(1, math.mod((q.anim_time * 2), 4) / 2)) * 360",
+            0
+          ],
+          "position": [
+            0,
+            "math.abs(math.sin(((q.anim_time * 2)) * 90)) * 2",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            0,
+            0,
+            "85 + math.sin(((q.anim_time * 2)) * 180) * 15"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            0,
+            0,
+            "-85 + math.sin(((q.anim_time * 2)) * 180) * 15"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2)) * 180) * 14",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2)) * 180) * -14",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.sway.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2)) * 90) * 2.5",
+            0,
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2)) * 90) * 20",
+            "math.sin(((q.anim_time * 2)) * 90) * 4"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-70 + math.sin(((q.anim_time * 2)) * 90) * 30",
+            0,
+            -18
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-70 - math.sin(((q.anim_time * 2)) * 90) * 30",
+            0,
+            18
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            4
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            -4
+          ]
+        },
+        "head": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2)) * 90) * -20",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.march.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 1",
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.max(0, math.sin(((q.anim_time * 2)) * 180)) * -42",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.max(0, 0 - math.sin(((q.anim_time * 2)) * 180)) * -42",
+            0,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2)) * 180) * 45 - 15",
+            0,
+            8
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2)) * 180) * -45 - 15",
+            0,
+            -8
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 5",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.clap.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2)) * 90) * 2",
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 0.8",
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.max(0, math.sin(((q.anim_time * 2)) * 90)) * -14"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.min(0, math.sin(((q.anim_time * 2)) * 90)) * -14"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -82,
+            "-38 + math.abs(math.sin(((q.anim_time * 2)) * 180)) * 30",
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -82,
+            "38 - math.abs(math.sin(((q.anim_time * 2)) * 180)) * 30",
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2)) * 180)) * 8",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.bow.0": {
+      "loop": true,
+      "animation_length": 8,
+      "bones": {
+        "body": {
+          "rotation": [
+            "math.min(1, (q.anim_time * 2) / 2) * 38",
+            0,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "math.min(1, (q.anim_time * 2) / 2) * -30",
+            0,
+            "math.min(1, (q.anim_time * 2) / 2) * 35"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            20,
+            0,
+            -8
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.min(1, (q.anim_time * 2) / 2) * 14",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.idle.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 45) * 3",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2.22222)) * 45) * 4",
+            0,
+            5
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2.22222)) * 45) * -4",
+            0,
+            -5
+          ]
+        },
+        "head": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 30) * 12",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.step.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 3",
+            0,
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.max(0, math.sin(((q.anim_time * 2.22222)) * 90)) * -14"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.min(0, math.sin(((q.anim_time * 2.22222)) * 90)) * -14"
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 12",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-35 + math.sin(((q.anim_time * 2.22222)) * 180) * 25",
+            0,
+            12
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-35 - math.sin(((q.anim_time * 2.22222)) * 180) * 25",
+            0,
+            -12
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 6",
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 10",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.point.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 1",
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 16",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            0,
+            0,
+            "70 + math.sin(((q.anim_time * 2.22222)) * 90) * 75"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            0,
+            0,
+            "-70 + math.sin(((q.anim_time * 2.22222)) * 90) * 75"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            "4 + math.max(0, math.sin(((q.anim_time * 2.22222)) * 90)) * 12"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            "-4 + math.min(0, math.sin(((q.anim_time * 2.22222)) * 90)) * 12"
+          ]
+        },
+        "head": {
+          "rotation": [
+            -8,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 18",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.wave.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 2",
+            0,
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 5"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            0,
+            0,
+            "158 + math.sin(((q.anim_time * 2.22222)) * 90) * 20"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            0,
+            0,
+            "-158 + math.sin(((q.anim_time * 2.22222)) * 90) * 20"
+          ]
+        },
+        "head": {
+          "rotation": [
+            -6,
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 8"
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.jump.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 6",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-20 - math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 40",
+            0,
+            "40 + math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 110"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-20 - math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 40",
+            0,
+            "-40 - math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 110"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 22",
+            0,
+            5
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * -22",
+            0,
+            -5
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.heart.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 3",
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 0.8",
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 7"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -12,
+            0,
+            "172 + math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 8"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -12,
+            0,
+            "-172 - math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 8"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.max(0, math.sin(((q.anim_time * 2.22222)) * 90)) * -10"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.min(0, math.sin(((q.anim_time * 2.22222)) * 90)) * -10"
+          ]
+        },
+        "head": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 12"
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.spin.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "rotation": [
+            0,
+            "math.hermite_blend(math.min(1, math.mod((q.anim_time * 2.22222), 4) / 2)) * 360",
+            0
+          ],
+          "position": [
+            0,
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 90)) * 2",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            0,
+            0,
+            "85 + math.sin(((q.anim_time * 2.22222)) * 180) * 15"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            0,
+            0,
+            "-85 + math.sin(((q.anim_time * 2.22222)) * 180) * 15"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2.22222)) * 180) * 14",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2.22222)) * 180) * -14",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.sway.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 2.5",
+            0,
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 20",
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 4"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-70 + math.sin(((q.anim_time * 2.22222)) * 90) * 30",
+            0,
+            -18
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-70 - math.sin(((q.anim_time * 2.22222)) * 90) * 30",
+            0,
+            18
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            4
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            -4
+          ]
+        },
+        "head": {
+          "rotation": [
+            0,
+            "math.sin(((q.anim_time * 2.22222)) * 90) * -20",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.march.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 1",
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.max(0, math.sin(((q.anim_time * 2.22222)) * 180)) * -42",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.max(0, 0 - math.sin(((q.anim_time * 2.22222)) * 180)) * -42",
+            0,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2.22222)) * 180) * 45 - 15",
+            0,
+            8
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.sin(((q.anim_time * 2.22222)) * 180) * -45 - 15",
+            0,
+            -8
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 5",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.clap.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "root": {
+          "position": [
+            "math.sin(((q.anim_time * 2.22222)) * 90) * 2",
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 0.8",
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.max(0, math.sin(((q.anim_time * 2.22222)) * 90)) * -14"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            0,
+            0,
+            "math.min(0, math.sin(((q.anim_time * 2.22222)) * 90)) * -14"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -82,
+            "-38 + math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 30",
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -82,
+            "38 - math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 30",
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.abs(math.sin(((q.anim_time * 2.22222)) * 180)) * 8",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.bow.1": {
+      "loop": true,
+      "animation_length": 7.2,
+      "bones": {
+        "body": {
+          "rotation": [
+            "math.min(1, (q.anim_time * 2.22222) / 2) * 38",
+            0,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "math.min(1, (q.anim_time * 2.22222) / 2) * -30",
+            0,
+            "math.min(1, (q.anim_time * 2.22222) / 2) * 35"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            20,
+            0,
+            -8
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.min(1, (q.anim_time * 2.22222) / 2) * 14",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.idol.place": {
+      "loop": true,
+      "bones": {
+        "place": {
+          "position": [
+            "variable.dx * -16",
+            0,
+            "variable.dz * -16"
+          ]
+        }
+      }
+    }
+  }
+}

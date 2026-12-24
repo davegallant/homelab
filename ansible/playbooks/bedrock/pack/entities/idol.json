@@ -1,0 +1,82 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "pimp:idol",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "pimp:who": {
+          "type": "int",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "pimp:move": {
+          "type": "int",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "pimp:dx": {
+          "type": "float", "range": [-32.0, 32.0], "default": 0.0,
+          "client_sync": true
+        },
+        "pimp:dz": {
+          "type": "float", "range": [-32.0, 32.0], "default": 0.0,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "idol"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 1.9
+      },
+      "minecraft:health": {
+        "value": 20,
+        "max": 20,
+        "min": 1
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:movement": {
+        "value": 0
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:persistent": {},
+      "minecraft:interact": {
+        "interactions": [
+          {
+            "interact_text": "Talk",
+            "swing": true
+          }
+        ]
+      }
+    }
+  }
+}

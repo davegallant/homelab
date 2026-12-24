@@ -6,7 +6,7 @@ import { SPOTS } from "../pack/scripts/spots.js";
 // The castle inside its lawn, in the plan's coordinates: the village, the plots and the coaster outside stay free
 export const CASTLE = { x1: 64, x2: 151, z1: 26, z2: 133, low: -14, high: 115 };
 const EXTRA = new Set(["coffins", "pads", "secrets"]), under = (n) => /^(bunker|exit-|express-[a-z])/.test(n), flat = ({ min, max }) => [...min, ...max]; // the tunnel to the pyramid runs across the grid: zones.js measures it
-const whole = NAMES.filter((n) => !EXTRA.has(n) && !under(n) && !/^(road-|express-)/.test(n));
+const whole = NAMES.filter((n) => !EXTRA.has(n) && !under(n) && !/^(road-|path-|express-)/.test(n));
 export function zones() {
   const ys = [...[...CELLS.keys()].map((k) => +k.split(",")[1]), ...BOXES.flatMap((b) => [b[1], b[4]])];
   return [

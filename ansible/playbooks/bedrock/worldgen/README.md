@@ -19,7 +19,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
 - Landmarks (floating torii, Kusama's pumpkin, Fushimi Inari gates, CN Tower): `landmarks.mjs` holds the shapes; preview with
   `node preview-landmark.mjs torii out.png 285 12`. `node place-landmark.mjs torii` prints the console commands that
   build one. Send them to the server in order, waiting a few seconds after `tickingarea add` for the area to load. No
-  restart is needed. Labels are in `pack/scripts/signs.js`, the CN Tower elevator in `pack/scripts/elevator.js`; those
+  restart is needed. Labels are in `pack/scripts/signpoints.js`, the CN Tower elevator in `pack/scripts/elevator.js`; those
   need a deploy. The gates stand on Fuji, so place `inari` again after `pimp:fuji force`. Each build has `pre-` and `post-` snapshots in `/root/world-backups/bedrock`.
 - Lon Lon Ranch (Ocarina of Time): `ranch.mjs` holds the shape, placed like the landmarks (`node place-landmark.mjs ranch`,
   about 6,000 commands; the server runs 20 a second, so allow 5 minutes). It stands south-east of the CN Tower, x 93..203,
@@ -46,7 +46,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
 - Great Pyramid of Giza at full size, as it stands today: `pyramid.mjs`, placed like the landmarks as `pyramid` (about 25,000
   commands, 25 minutes); preview with `node preview-pyramid.mjs out.png 150 18`. It stands in a natural desert 4,300 blocks
   south-west of the castle, x -3333..-3031, z 2742..3065, because only the game's own deserts have desert weather and mobs.
-  There is no road: use the World Menu. Inside are the passages and three chambers; outside, a stair winds from the entrance side to
+  A path leads to Petra; the train goes everywhere else. Inside are the passages and three chambers; outside, a stair winds from the entrance side to
   the top. `pyramid.json` is the ground from before. The desert temple north-west of it is the game's own.
   Five coffins hold mummies, King Khufu among them, that wake when someone comes close and never hurt anybody:
   `pack/scripts/mummies.js` (coffins and behaviour), `mummylife.js`, and their looks in `guards/make-mummy.mjs`, in the same resource
@@ -54,7 +54,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
 - Statue of Liberty at one and a half times full size, on its own island in a lake: `liberty.mjs`, placed like the landmarks as
   `liberty` (about 10,100 commands, 10 minutes); preview with `node preview-site.mjs liberty out.png 0 10 135 300 135 -1280`. It stands north of the
   plains, x 224..375, z -1356..-1188. `liberty.json` is the lake bed from before. Inside are a museum, a bubble lift up the
-  pedestal, winding stairs to the crown and a ladder to the torch. There is no road or station: use the World Menu.
+  pedestal, winding stairs to the crown and a ladder to the torch. There is no station: a path leads there.
 - A new large design starts from `grid.mjs` (the site, the ground surveyed before, noise, and the fills), its tests from
   `gridcheck.mjs`, which finds floating blocks and walks the design on foot.
 - Six more far landmarks, each with a `.json` of the ground from before, a hidden way down to its own Shinkansen station, and
@@ -72,6 +72,11 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   - `bigben.mjs`: Big Ben with the Palace of Westminster on a river of its own, x -332..-212, z 598..750 (7,900 commands), with
     a stair to the belfry. The dials follow the game's time and strike the hour (`pack/scripts/bigben.js`, `bigbenlife.js`,
     tried by `lab/acts/bigben.mjs`), which needs `dodaylightcycle` on. The way down is in the Victoria Tower.
+- Concert ground: `concert.mjs`, x -52..9, z -39..44 (1,100 commands), south of the castle road by the lake. Place it as `concert`; it
+  has no station: a path leads through the castle's outer wall to the castle road (rebuilding the castle closes it: place this again), and the bunker's hatch is in the castle. `pack/scripts/concert.js` holds the stage, the
+  songs' parts, the dances' order and `plan()`, the whole show as a list; `concertlife.js` runs it. VOXELLE and its songs are made up
+  here. `guards/make-idols.mjs` draws the five (`pimp:idol`), their dances and the show's particles, `make-kpop.mjs` makes the music.
+  A formation is only drawn, by the players' own games: the members' entities stay in their row. `lab/acts/concert.mjs` tries a show.
 - Snow village: `northpole.mjs`, x -25..57, z 286..369 (3,000 commands), a Christmas tree with six cottages, a rink and a sleigh.
   Place it as `northpole`; it has no station. `pack/scripts/northpole.js` says where people stand and what Santa gives, and
   `northpolelife.js` runs him (one present each a day), the elves, the snow, the carols and the fireworks at night. The people come
@@ -87,7 +92,14 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch), `road-coast`, and
   `road-chateau` (ranch gate along the lake and up the grand staircase to Terrasse Dufferin; its ground is in
   `chateau.json`). They follow the ground in `roads.json`, recorded before they were built. `pimp:build force` closes both gates; place the roads again.
-- Secret bunker, on purpose on no menu and without labels: `bunker.mjs` has its rooms and the hidden ways down to every station,
+- Footpaths from the roads to every other landmark: `paths.mjs`, designs `path-<name>` (27,000 commands together, 30 minutes). `PLAN`
+  names each path's look, `paths.json` its line and `paths-ground.json` the ground from before. They leave blocks alone that a landmark
+  put there. `paths.test.mjs` walks them, and fails for a landmark without a path. The pyramid and Petra have a path between them, but
+  only the train goes from there to the others.
+- Station signs: `pack/scripts/stationsigns.js` finds the nearest way down to a train, `stationsignlife.js` hangs a label over every
+  one and adds the distance to each landmark's sign; "Find the nearest train" in the World Menu leads there with a trail of sparks.
+- The World Menu teleports only to Bunker Central and to places in the first build (`features.js`): everything else is reached by train or on foot.
+- Secret bunker: `bunker.mjs` has its rooms and the hidden ways down to every station,
   `pack/scripts/hatches.js` their positions, `hatchlife.js` the hatches that open and close. Floors are at y 12. Preview with
   `node preview-bunker.mjs out.png`. At the very end send the `bunker` design's `farmland`, `wheat` and `carrots` fills once more:
   crops pop off until the light settles. After placing a landmark again, or `pimp:build force`, place its `exit-` again.

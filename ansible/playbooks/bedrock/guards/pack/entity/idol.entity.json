@@ -1,0 +1,64 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:idol",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "azure": "textures/entity/idols/azure",
+        "amber": "textures/entity/idols/amber",
+        "coral": "textures/entity/idols/coral",
+        "jade": "textures/entity/idols/jade",
+        "violet": "textures/entity/idols/violet"
+      },
+      "geometry": {
+        "default": "geometry.pimp.idol"
+      },
+      "animations": {
+        "dance": "controller.animation.pimp.idol",
+        "place": "animation.pimp.idol.place",
+        "d0": "animation.pimp.idol.idle.0",
+        "d1": "animation.pimp.idol.step.0",
+        "d2": "animation.pimp.idol.point.0",
+        "d3": "animation.pimp.idol.wave.0",
+        "d4": "animation.pimp.idol.jump.0",
+        "d5": "animation.pimp.idol.heart.0",
+        "d6": "animation.pimp.idol.spin.0",
+        "d7": "animation.pimp.idol.sway.0",
+        "d8": "animation.pimp.idol.march.0",
+        "d9": "animation.pimp.idol.clap.0",
+        "d10": "animation.pimp.idol.bow.0",
+        "d11": "animation.pimp.idol.idle.1",
+        "d12": "animation.pimp.idol.step.1",
+        "d13": "animation.pimp.idol.point.1",
+        "d14": "animation.pimp.idol.wave.1",
+        "d15": "animation.pimp.idol.jump.1",
+        "d16": "animation.pimp.idol.heart.1",
+        "d17": "animation.pimp.idol.spin.1",
+        "d18": "animation.pimp.idol.sway.1",
+        "d19": "animation.pimp.idol.march.1",
+        "d20": "animation.pimp.idol.clap.1",
+        "d21": "animation.pimp.idol.bow.1"
+      },
+      "scripts": {
+        "initialize": [
+          "variable.dx = q.property('pimp:dx');",
+          "variable.dz = q.property('pimp:dz');"
+        ],
+        "pre_animation": [
+          "variable.dx = variable.dx + (q.property('pimp:dx') - variable.dx) * math.min(1, q.delta_time * 2.6);",
+          "variable.dz = variable.dz + (q.property('pimp:dz') - variable.dz) * math.min(1, q.delta_time * 2.6);"
+        ],
+        "animate": [
+          "place",
+          "dance"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pimp.idol"
+      ]
+    }
+  }
+}

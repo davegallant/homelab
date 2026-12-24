@@ -1,4 +1,4 @@
-// Where the World Menu's Teleport puts people for each landmark in signs.js, and what they face. The viewing spots come
+// Where people arrive at each landmark in signs.js, and what they see first. No menu brings them there: they take the train or walk. The viewing spots come
 // from worldgen/landmarks.mjs; its tests keep them in step. Pure: no Minecraft imports.
 export const SPOTS = {
   torii: { name: "Floating torii", at: { x: -120.5, y: 65, z: -650.5 }, look: { x: -166, y: 78, z: -651 } },
@@ -16,6 +16,7 @@ export const SPOTS = {
   tajmahal: { name: "Taj Mahal", at: { x: -924.5, y: 65, z: -79.5 }, look: { x: -930, y: 98, z: -198 } },
   greatwall: { name: "Great Wall of China", at: { x: -563.5, y: 130, z: -48.5 }, look: { x: -626, y: 125, z: -98 } },
   himeji: { name: "Himeji Castle", at: { x: -599.5, y: 65, z: 208.5 }, look: { x: -608, y: 112, z: 300 } },
+  concert: { name: "Concert", at: { x: -17.5, y: 69, z: -8.5 }, look: { x: -18, y: 78, z: 36 } },
   northpole: { name: "Snow village", at: { x: 16.5, y: 69, z: 298.5 }, look: { x: 16, y: 96, z: 328 } },
   bigben: { name: "Big Ben", at: { x: -225.5, y: 108, z: 645.5 }, look: { x: -262, y: 173, z: 624 } },
   eiffel: { name: "Eiffel Tower", at: { x: 343.5, y: 89, z: 824.5 }, look: { x: 262, y: 170, z: 824 } },

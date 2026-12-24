@@ -24,6 +24,7 @@ export const GOALS = [
   { id: "petra", name: "Petra", hint: "Find the back room of the Treasury in the rock.", at: [-2640, 71, 3200], r: 3, up: 2 },
   { id: "northpole", name: "Snow village", hint: "Visit the elf in the post office.", at: [42, 69, 330], r: 3, up: 2 },
   { id: "niagara", name: "Niagara Falls", hint: "Find the tunnel behind the falling water.", at: [-568, 67, 667], r: 4, up: 2 },
+  { id: "concert", name: "Concert", hint: "Walk down the runway to the golden block on the small stage.", at: [-18, 71, 4], r: 3, up: 2 },
   { id: "colosseum", name: "Colosseum", hint: "Sit in the emperor's box, in the first row.", at: [-264, 71, -95], r: 3, up: 2 },
 ];
 const spots = ({ at }) => (Array.isArray(at[0]) ? at : [at]);
