@@ -58,7 +58,7 @@ export const WON = { item: "minecraft:golden_helmet", name: "§6§lCrown of the 
 export const BUDDIES = [
   { id: "howie", name: "§9Howie the Wolf", at: [-612.5, G + 1, 528.5], yaw: -90, lines: ["Awoooo! Welcome to the lodge! Press the button beside me for the great howl.", "The slides are through the doors behind the fireplace. Hold on to your tail!", "Have you been in the hot tub yet? It is right under the stars."] },
   { id: "rosie", name: "§dRosie the Raccoon", at: [-608.5, G + 1, 549.5], yaw: 180, lines: ["Psst! Press the button for a magic wand. Eight magic things hide in the lodge.", "Use the wand while you look at something magic. The Fire Crystal is the easiest one.", "Whoever finds all eight gets a crown. A real one!"] },
-  { id: "bruno", name: "§6Bruno the Bear", at: [-655.5, G + 1, 517.5], yaw: -90, lines: ["I am the lifeguard. Walk, do not run!", "Four slides, up the stairs or by the lift. The yellow one spins you round and round in the tornado!", "When the bell rings, run under the big bucket. You will see why."] },
+  { id: "bruno", name: "§6Bruno the Bear", at: [-655.5, G + 1, 517.5], yaw: -90, lines: ["Bruno loves water! If you need help, ask a lifeguard. They wear yellow and red.", "Four slides, up the stairs or by the lift. The yellow one spins you round and round in the tornado!", "When the bell rings, run under the big bucket. You will see why."] },
 ];
 export const COLOURS = [[1, 0.35, 0.4], [1, 0.8, 0.3], [0.4, 1, 0.55], [0.35, 0.7, 1], [0.8, 0.45, 1]];
 export const SIGNS = [

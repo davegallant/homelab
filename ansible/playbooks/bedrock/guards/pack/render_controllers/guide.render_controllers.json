@@ -10,7 +10,9 @@
             "Texture.tourist",
             "Texture.samurai",
             "Texture.farmer",
-            "Texture.ranger"
+            "Texture.ranger",
+            "Texture.lifeguard",
+            "Texture.lifeguardess"
           ]
         }
       },
@@ -31,7 +33,7 @@
           "robe": "q.property('pimp:look') == 0 || q.property('pimp:look') == 1 || q.property('pimp:look') == 3 || q.property('pimp:look') == 4"
         },
         {
-          "brim": "q.property('pimp:look') == 2 || q.property('pimp:look') == 4 || q.property('pimp:look') == 5"
+          "brim": "q.property('pimp:look') == 2 || q.property('pimp:look') == 4 || q.property('pimp:look') == 5 || q.property('pimp:look') == 6"
         },
         {
           "helmet": "q.property('pimp:look') == 1 || q.property('pimp:look') == 3"

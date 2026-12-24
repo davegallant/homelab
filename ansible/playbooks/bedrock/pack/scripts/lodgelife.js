@@ -93,6 +93,12 @@ function greatHowl(p, now) { if (now < howl) return say(p, "§9The pack takes a 
 const named = new Set(), lifted = new Map();
 function name(players) { for (const g of SIGNS) { const [x, y, z] = g.at; if (named.has(g) || !players.some((p) => far(p.location, { x, z }) < 48) || !loaded({ x, y, z })) continue; const c = dim().getBlock({ x, y, z })?.getComponent("sign"); if (c) { c.setText(g.text); c.setWaxed(true); named.add(g); } } }
 function lift(players, now) { for (const p of players) { const l = p.location; if (Math.abs(l.x - LIFT.x - 0.5) > 0.8 || Math.abs(l.z - LIFT.z - 0.5) > 0.8 || Math.abs(l.y - G - 1) > 0.6) { lifted.delete(p.id); continue; } if (!lifted.has(p.id)) { lifted.set(p.id, now); say(p, "§aGoing up!"); } else if (now - lifted.get(p.id) > 12) { lifted.delete(p.id); p.teleport(LIFT.to, { dimension: dim(), rotation: { x: 0, y: 90 } }); p.playSound("random.orb", { pitch: 0.8 }); } } }
+// Whoever comes near a pad or the lift is told what to do there
+const PADS = { tornado: "yellow", drop: "red", rapids: "light blue", cub: "orange", river: "green" };
+function guide(players) {
+  for (const p of players) { if (p.getComponent("riding")) continue; const l = p.location, id = IDS.filter((q) => Math.abs(l.y - floorOf(q)) < 2 && far(l, { x: RIDES[q].pad[0] + 0.5, z: RIDES[q].pad[1] + 0.5 }) < 5).sort((a, b) => far(l, { x: RIDES[a].pad[0], z: RIDES[a].pad[1] }) - far(l, { x: RIDES[b].pad[0], z: RIDES[b].pad[1] }))[0];
+    if (id && !onPad(l, id)) say(p, `${RIDES[id].colour}${RIDES[id].name}§r: stand on the ${PADS[id]} block`); else if (!id && Math.abs(l.y - G - 1) < 2 && far(l, LIFT) < 9) say(p, "§aSlides:§r stand on the lime green block to go up"); }
+}
 const same = (b, q) => b.x === q.x && b.y === q.y && b.z === q.z;
 export function startLodge() {
   system.run(() => { FALL = BlockPermutation.resolve("minecraft:water", { liquid_depth: 9 }); AIR = BlockPermutation.resolve("minecraft:air"); SHOWER = volume(BUCKET.x1, G + 1, BUCKET.z1, BUCKET.x2, BUCKET.y - 1, BUCKET.z2); ROUND = volume(BUCKET.x1 - 6, G + 1, BUCKET.z1 - 6, BUCKET.x2 + 6, BUCKET.y - 1, BUCKET.z2 + 5); SURF = volume(WAVES.x1 - 1, G + 1, WAVES.z1 - 1, WAVES.x2 + 4, G + 3, WAVES.z2 + 1); });
@@ -105,7 +111,7 @@ export function startLodge() {
     if (!SURF) return;
     now++; for (let i = runs.length - 1; i >= 0; i--) { let on = false; safe(() => { on = run(runs[i], now); }); if (!on) runs.splice(i, 1); }
     if (now % 40 === 0) safe(() => { const all = here(40); up = all.length > 0 && built(); if (!up) return; muster(); name(all); if (world.getDynamicProperty(DIRTY) && !wave?.on && !(bucket && bucket.at <= now)) tidy(); for (const e of dim().getEntities({ families: ["monster"], location: { x: -635, y: G, z: 526 }, maxDistance: 60 })) if (!e.nameTag) e.remove(); });
-    if (!up) { if (waiting.size) safe(() => rest(now, [])); return; } const players = here(); safe(() => tip(now, players)); safe(() => surf(now, players)); if (now % 4 === 0) { safe(() => rest(now, players)); safe(() => lift(players, now)); } if (now % 10 === 0) { safe(() => soak(players)); if (game) safe(() => score(system.currentTick)); }
+    if (!up) { if (waiting.size) safe(() => rest(now, [])); return; } const players = here(); safe(() => tip(now, players)); safe(() => surf(now, players)); if (now % 4 === 0) { safe(() => rest(now, players)); safe(() => lift(players, now)); } if (now % 10 === 0) { safe(() => guide(players)); safe(() => soak(players)); if (game) safe(() => score(system.currentTick)); }
     if (now % 40 === 20 && system.currentTick > howl) safe(() => { for (const b of BUDDIES) { const e = who.get(b.id); if (!e?.isValid) continue; const m = players.some((p) => far(p.location, { x: b.at[0], z: b.at[2] }) < 9) ? 1 : 0; if (e.getProperty("pimp:mood") !== m) e.setProperty("pimp:mood", m); } });
   }, 1);
 }

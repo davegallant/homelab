@@ -12,7 +12,9 @@
         "tourist": "textures/entity/guides/tourist",
         "samurai": "textures/entity/guides/samurai",
         "farmer": "textures/entity/guides/farmer",
-        "ranger": "textures/entity/guides/ranger"
+        "ranger": "textures/entity/guides/ranger",
+        "lifeguard": "textures/entity/guides/lifeguard",
+        "lifeguardess": "textures/entity/guides/lifeguardess"
       },
       "geometry": {
         "default": "geometry.pimp.guide"

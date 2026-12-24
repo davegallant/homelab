@@ -28,6 +28,8 @@ const LOOKS = {
   samurai: { skin: [230, 186, 146], hair: [20, 18, 22], top: [36, 48, 92], trim: [200, 40, 44], legs: [44, 44, 56], shoe: [30, 26, 28], hat: [34, 36, 46], wear: ["robe", "helmet", "spear"], scales: true },
   farmer: { skin: [172, 116, 78], hair: [26, 20, 18], top: [196, 44, 52], trim: [250, 200, 60], legs: [40, 60, 110], shoe: [110, 74, 44], hat: [206, 60, 70], wear: ["robe", "brim"], stripes: true },
   ranger: { skin: [124, 82, 58], hair: [28, 20, 18], top: [168, 164, 140], trim: GOLD, legs: [60, 76, 52], shoe: [70, 46, 30], hat: [138, 106, 62], wear: ["brim"] },
+  lifeguard: { skin: [206, 150, 108], hair: [58, 38, 26], top: [252, 214, 48], trim: [214, 34, 40], legs: [214, 34, 40], shoe: [240, 240, 236], hat: [214, 34, 40], wear: ["brim"], shorts: true },
+  lifeguardess: { skin: [242, 200, 168], hair: [214, 164, 84], top: [252, 214, 48], trim: [214, 34, 40], legs: [214, 34, 40], shoe: [240, 240, 236], hat: [214, 34, 40], wear: [], shorts: true, long: true },
 };
 const IDS = Object.keys(LOOKS); if (IDS.join() !== [...new Set(PEOPLE.map((p) => p.look))].sort((a, b) => IDS.indexOf(a) - IDS.indexOf(b)).join()) throw new Error("guides.js and the looks differ");
 function texture(id) {
@@ -36,7 +38,7 @@ function texture(id) {
   const DRAW = {
     top: (f, x, y) => (f === "top" ? L.trim : y === 11 ? L.trim : f === "front" && (x === 3 || x === 4) && y < 3 ? L.skin : f === "front" && !L.scales && !L.stripes && (x === 3 || x === 4) ? dim(L.top, 0.86) : cloth(x, y)),
     robe: (f, x, y, w, h) => (y >= h - 2 ? L.trim : f === "front" && (x === 3 || x === 4) ? dim(L.top, 0.8) : cloth(x, y + 3)),
-    head: (f, x, y) => { if (f === "bottom") return L.skin; if (f === "top") return L.hair; if (f !== "front") return y < (f === "back" ? 7 : 4) ? L.hair : L.skin; if (y < 2) return L.hair;
+    head: (f, x, y) => { if (f === "bottom") return L.skin; if (f === "top") return L.hair; if (f !== "front") return y < (L.long ? 8 : f === "back" ? 7 : 4) ? L.hair : L.skin; if (y < 2) return L.hair;
       if (y === 4 && (x === 1 || x === 6)) return [250, 250, 250]; if (y === 4 && (x === 2 || x === 5)) return [46, 34, 28]; if (y === 3 && [1, 2, 5, 6].includes(x)) return L.hair; if (L.beard && (y === 7 || (y === 6 && (x < 2 || x > 5)))) return L.hair; if (y === 6 && x > 1 && x < 6) return [186, 78, 72]; return L.skin; },
     hat: () => L.hat, band: (f, x, y) => (y === 3 && f !== "top" ? L.trim : L.hat), helmet: (f, x, y) => (y === 4 && f !== "top" ? L.trim : f === "front" && (x === 3 || x === 4) && y > 1 ? L.trim : L.hat), plume: () => L.trim, turban: (f, x, y) => (f === "front" && (x === 3 || x === 4) && y < 2 ? GOLD : (x + y) % 3 ? L.hat : dim(L.hat, 0.82)),
     arm: (f, x, y) => (f === "bottom" || y > 9 ? L.skin : y === 9 ? L.trim : L.shorts && y > 4 ? L.skin : cloth(x, y)), leg: (f, x, y) => (f === "bottom" || y > 9 ? L.shoe : L.shorts && y > 5 ? L.skin : L.legs), wood: () => WOOD, blade: () => STEEL,

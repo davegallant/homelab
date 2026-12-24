@@ -5,6 +5,7 @@ import { survey } from "./grid.mjs";
 import { lodge, trail, SITE, FLOORS } from "./lodge.mjs";
 import { G, TOP, RIDES, WAVES, depth, TUBS, BUCKET, LIFT, RANGE, WAND, HOWL, QUEST, BUDDIES, SIGNS, inLodge, inHall } from "../pack/scripts/lodge.js";
 import { path } from "./paths.mjs";
+import { PEOPLE, beat } from "../pack/scripts/guides.js";
 import { HATCHES } from "../pack/scripts/hatches.js";
 import { SPOTS } from "../pack/scripts/spots.js";
 const design = lodge(), { get, bounds, boxes, water, view, land } = design, { ground } = survey("lodge");
@@ -43,3 +44,4 @@ test("no hole in the ground round it", () => { const bad = []; for (let x = SITE
 test("the viewing spot is on the porch", () => { assert.deepEqual(SPOTS.lodge.at, { x: view[0], y: view[1], z: view[2] }); assert(inLodge(SPOTS.lodge.at, 10) && !inHall(SPOTS.lodge.at)); });
 test("fits the site and the server", () => assert(bounds.min[0] >= SITE.x1 && bounds.max[0] <= SITE.x2 && bounds.min[2] >= SITE.z1 && bounds.max[2] <= SITE.z2 && boxes.length < 20000));
 test("boxes rebuild every block", () => assert(rebuilds(design)));
+test("the lifeguards keep dry feet and are in nobody's way", () => { const us = PEOPLE.filter((p) => p.site === "lodge"); assert.equal(us.length, 4); for (const p of us) for (let t = 0; t < 1200; t += 5) { const q = beat(p, t), [x, y, z] = [q.x, q.y, q.z].map(Math.floor); assert.equal(block(x, y, z), "air", `${p.id} ${x} ${y} ${z}`); assert.equal(block(x, y + 1, z), "air"); assert(solid(block(x, y - 1, z)), `${p.id} on ${block(x, y - 1, z)}`); from(p.id, x, y, z); for (const r of Object.values(RIDES)) assert(Math.hypot(r.pad[0] - x, r.pad[1] - z) > 1.5, `${p.id} on a pad`); } });

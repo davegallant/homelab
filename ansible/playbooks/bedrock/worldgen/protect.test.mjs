@@ -31,7 +31,7 @@ test("what may be used inside a landmark", () => {
   assert.deepEqual(beside({ x: 1, y: 2, z: 3 }, "West"), { x: 0, y: 2, z: 3 }); assert.deepEqual(beside({ x: 1, y: 2, z: 3 }, "Up"), { x: 1, y: 3, z: 3 });
 });
 test("everybody stands on a floor with room to stand, also all along a soldier's beat, and has something to say", () => {
-  const solid = (b) => b && !/^(air|lantern|.*carpet|water|.*leaves|.*_wall|.*fence)/.test(b); assert.deepEqual(LOOKS.filter((l) => !TALK[l] || !PEOPLE.some((p) => p.look === l)), []); assert.equal(new Set(PEOPLE.map((p) => p.id)).size, PEOPLE.length);
+  const solid = (b) => b && !/^(air|lantern|.*carpet|water|.*leaves|.*_wall|.*fence)/.test(b); assert.deepEqual([...LOOKS.filter((l) => !PEOPLE.some((p) => p.look === l)), ...PEOPLE.filter((p) => !TALK[p.talk ?? p.look]).map((p) => p.id)], []); assert.equal(new Set(PEOPLE.map((p) => p.id)).size, PEOPLE.length);
   for (const [i, p] of PEOPLE.entries()) { const get = gridcells(p.site), seen = new Set(); let yaws = new Set();
     for (let t = 0; t < 700; t += 5) { const q = beat(p, t, i), [x, y, z] = [q.x, q.y, q.z].map(Math.floor); yaws.add(q.yaw); if (seen.has(`${x},${z}`)) continue; seen.add(`${x},${z}`); assert(solid(get(x, y - 1, z)), `${p.id}: no floor at ${x} ${y} ${z}: ${get(x, y - 1, z)}`); for (const h of [0, 1]) assert.equal(get(x, y + h, z) || "air", "air", `${p.id} ${x} ${y + h} ${z}`); }
     assert(p.to ? seen.size > 5 && yaws.size === 3 : seen.size === 1); assert(zoneAt({ x: Math.floor(p.at[0]), y: p.at[1], z: Math.floor(p.at[2]) })?.id === p.site); }
