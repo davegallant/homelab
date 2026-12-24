@@ -32,6 +32,26 @@ It has three jobs:
     playbooks to run for bot-merged Ansible changes;
   - what changed, and which of those PRs Foreman merged and synced.
 
+## Rendered changes
+
+Before each review, Foreman renders the Argo CD apps the PR affects, from the
+default branch and from the default branch with the PR merged in
+(`scripts/render_diff.py`). The agent reads the difference, and the review
+comment carries it in a collapsed "Rendered changes" section. This shows what a
+one-line chart bump really changes.
+
+- `Secret` values are redacted; the diff says only whether a value differs. A
+  chart that generates random values shows them as different every time.
+- The `helm.sh/chart` and `app.kubernetes.io/version` labels are hidden, and
+  long CRD diffs are cut short.
+- The script comes from the default branch, not the PR, and runs as the
+  `checker` user, which holds no credentials.
+- Charts render without cluster access, so templates that look up live
+  resources or API versions can differ from what Argo CD applies.
+
+To see it locally, pass two checkouts:
+`python3 scripts/render_diff.py <before> <after> | jq -r .diff`.
+
 ## Auto-merge
 
 Foreman merges a PR without Dave only when every one of these holds:
@@ -40,6 +60,8 @@ Foreman merges a PR without Dave only when every one of these holds:
 - The review's first line is `Risk: low`. The prompt forbids a low rating
   unless the agent read the upstream changes. The one exception is a
   same-tag digest refresh, which has no upstream changes to read.
+- Every affected app rendered (see Rendered changes). `/foreman merge` skips
+  this check.
 - Every `update:<type>` label on the PR names a type in
   `foreman_automerge_update_types` (never `major`), and there is at least one.
   `renovate.json` adds the labels. The review reads untrusted release notes,

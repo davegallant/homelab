@@ -149,13 +149,14 @@ refresh_mirror() {
 # Clone the mirror into $1/repo at commit $2 and create its context directory.
 prepare_checkout() {
   local DIR="$1" REF="$2"
-  rm -rf "$DIR"
-  mkdir -p "$DIR"
-  git clone --quiet --no-hardlinks --no-checkout "$MIRROR" "$DIR/repo"
-  git -C "$DIR/repo" fetch --quiet origin "$REF"
-  git -C "$DIR/repo" checkout --quiet --detach FETCH_HEAD
-  printf '.agent-context/\n' >>"$DIR/repo/.git/info/exclude"
-  mkdir -p "$DIR/repo/.agent-context"
+  # Chained, because set -e does not apply when a caller tests the result.
+  rm -rf "$DIR" &&
+    mkdir -p "$DIR" &&
+    git clone --quiet --no-hardlinks --no-checkout "$MIRROR" "$DIR/repo" &&
+    git -C "$DIR/repo" fetch --quiet origin "$REF" &&
+    git -C "$DIR/repo" checkout --quiet --detach FETCH_HEAD &&
+    printf '.agent-context/\n' >>"$DIR/repo/.git/info/exclude" &&
+    mkdir -p "$DIR/repo/.agent-context"
 }
 
 # Record a problem that means Foreman itself is broken, not a PR.
@@ -186,17 +187,63 @@ report_heartbeat() {
     echo "Gatus heartbeat failed" >&2
 }
 
+default_branch() { git -C "$MIRROR" symbolic-ref --short HEAD; }
+
+# Check out in $1/repo what merging commit $2 would produce: the default branch
+# with $2 merged in. Fails when it does not merge cleanly.
+prepare_merged() {
+  local DIR="$1" SHA="$2"
+  prepare_checkout "$DIR" "refs/heads/$(default_branch)" &&
+    git -C "$DIR/repo" fetch --quiet origin "$SHA" &&
+    git -C "$DIR/repo" -c user.name=foreman -c user.email=foreman@localhost \
+      merge --quiet --no-edit FETCH_HEAD >/dev/null
+}
+
+# Render the Argo CD apps commit $2 affects, before and after merging it, and
+# save the difference as rendered.diff in context directory $3 for the agent.
+# Sets RENDER_COMMENT to the section for the PR comment, and RENDER_PROBLEM when
+# the difference is missing or incomplete. $1 is the PR's work directory.
+# The script comes from the default branch and runs as the check user, so a PR
+# can neither change it nor reach a credential through it.
+render_changes() {
+  local DIR="$1/render" SHA="$2" CONTEXT_DIR="$3" RESULT="$1/render.json"
+  RENDER_PROBLEM=""
+  RENDER_COMMENT=""
+  if [[ -z "$CHECK_USER" ]]; then
+    RENDER_PROBLEM="no check user is configured to render it"
+  elif ! prepare_checkout "$DIR/base" "refs/heads/$(default_branch)" ||
+    ! prepare_merged "$DIR/head" "$SHA"; then
+    RENDER_PROBLEM="it does not merge cleanly into $(default_branch)"
+  else
+    chown -R "$CHECK_USER:" "$DIR"
+    if (cd "$DIR" &&
+      timeout --kill-after=1m "$TIMEOUT" \
+        setpriv --reuid="$CHECK_USER" --regid="$CHECK_USER" --init-groups \
+        env -i HOME="$DIR" PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 \
+        PYTHONDONTWRITEBYTECODE=1 \
+        python3 "$DIR/base/repo/scripts/render_diff.py" "$DIR/base/repo" "$DIR/head/repo") >"$RESULT" &&
+      jq -ej .diff "$RESULT" >"$CONTEXT_DIR/rendered.diff" &&
+      RENDER_COMMENT="$(jq -r .comment "$RESULT")"; then
+      RENDER_PROBLEM="$(jq -r 'if .failed == [] then "" else "these apps did not render: " + (.failed | join(", ")) end' "$RESULT")"
+    else
+      RENDER_PROBLEM="rendering its manifests failed"
+    fi
+  fi
+  if [[ -n "$RENDER_PROBLEM" ]]; then
+    echo "Rendered diff of $SHA is incomplete: $RENDER_PROBLEM" >&2
+    printf '\nRENDER INCOMPLETE: %s\n' "$RENDER_PROBLEM" >>"$CONTEXT_DIR/rendered.diff"
+  fi
+  rm -rf "$DIR" "$RESULT"
+}
+
 # Run the repository's Vault-free checks (`just check`) as the check user on
-# what merging commit $2 would produce: the default branch with $2 merged in.
-# Sets PLAN_REASON when they fail. $1 is the PR's work directory.
+# the default branch with commit $2 merged in. Sets PLAN_REASON when they
+# fail. $1 is the PR's work directory.
 run_checks() {
   local DIR="$1/check" SHA="$2" LOG BRANCH
   [[ -n "$CHECK_USER" ]] || return 0
-  BRANCH="$(git -C "$MIRROR" symbolic-ref --short HEAD)"
-  prepare_checkout "$DIR" "refs/heads/$BRANCH"
-  git -C "$DIR/repo" fetch --quiet origin "$SHA"
-  if ! git -C "$DIR/repo" -c user.name=foreman -c user.email=foreman@localhost \
-    merge --quiet --no-edit FETCH_HEAD >/dev/null; then
+  BRANCH="$(default_branch)"
+  if ! prepare_merged "$DIR" "$SHA"; then
     PLAN_REASON="it does not merge cleanly into $BRANCH"
     rm -rf "$DIR"
     return 1
@@ -285,6 +332,11 @@ plan_automerge() {
   fi
   if [[ "$RISK" != low ]]; then
     PLAN_REASON="the review rated it $RISK risk"
+    return 1
+  fi
+  # The reviewer did not see everything the merge would deploy.
+  if [[ -n "${RENDER_PROBLEM:-}" ]]; then
+    PLAN_REASON="its rendered diff is incomplete: $RENDER_PROBLEM"
     return 1
   fi
   # The rating comes from an agent that reads untrusted release notes, so a
@@ -546,6 +598,7 @@ review_one() {
     return "$HEAD_MOVED"
   fi
 
+  render_changes "$DIR" "$SHA" "$CONTEXT_DIR"
   echo "Reviewing PR #$PR at $SHA with $AGENT_NAME"
   if ! OUTPUT="$(run_agent "$DIR" "$FOREMAN_PROMPT_DIR/pr-review.md")"; then
     record_error "The $AGENT_NAME adapter failed for PR #$PR"
@@ -567,8 +620,14 @@ review_one() {
   fi
 
   BODY="$DIR/comment.md"
+  # GitHub rejects comments over 65,536 characters; the review matters more.
+  if ((${#OUTPUT} + ${#RENDER_COMMENT} > 65000)); then
+    RENDER_COMMENT="_Rendered changes left out: the comment would be too long._"
+  fi
   {
-    printf '%s\n\n---\n' "$OUTPUT"
+    printf '%s\n\n' "$OUTPUT"
+    [[ -z "$RENDER_COMMENT" ]] || printf '%s\n\n' "$RENDER_COMMENT"
+    printf -- '---\n'
     printf '<sub>Automated review by foreman (%s) of %s.</sub>\n' "$AGENT_NAME" "$SHA"
     printf '<!-- foreman:review sha=%s -->\n' "$SHA"
   } >"$BODY"

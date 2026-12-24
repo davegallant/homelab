@@ -52,7 +52,7 @@ def run(command, env, app_name):
     return result.stdout
 
 
-def render_source(root, source, namespace, app_name, values_sources, env):
+def render_source(root, source, namespace, app_name, values_sources, env, include_crds=False):
     path_value = source.get("path")
     chart = source.get("chart")
     helm = source.get("helm", {}) or {}
@@ -62,6 +62,8 @@ def render_source(root, source, namespace, app_name, values_sources, env):
         command = ["helm", "template", helm.get("releaseName", app_name), chart_ref, "--namespace", namespace]
         if helm.get("skipTests"):
             command.append("--skip-tests")
+        if include_crds and not helm.get("skipCrds"):
+            command.append("--include-crds")
         if chart:
             repository = source["repoURL"]
             if repository.startswith("oci://") or not urlparse(repository).scheme:
