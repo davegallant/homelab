@@ -29,6 +29,9 @@ Write two sections:
    - Merged PRs that Dave did not author (Renovate and other bots) and that
      changed files under `ansible/`: "`just run <playbook>`: [#1890](...)",
      one line per playbook. Foreman merges these but never runs playbooks.
+     Leave out playbooks for the hosts in `semaphore_managed_hosts`
+     (`ansible/group_vars/all/vars.yaml`): Semaphore deploys those from `main`
+     every night at 05:30.
      Leave out Dave's own commits and PRs; he deploys those as he makes
      them. Name only playbooks you found in this repository.
 2. **Changed**: what changed in the window, grouped by area (Kubernetes apps,
