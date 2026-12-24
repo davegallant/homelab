@@ -82,6 +82,17 @@
     },
     {
       "customType": "regex",
+      "description": "cert-manager image tags: the values name no repository, so a comment above each tag does",
+      "managerFilePatterns": [
+        "/^kubernetes/apps/cert-manager/values\\.production\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# renovate: depName=(?<depName>[^\\s]+)\\n[ \\t]+tag: \"(?<currentValue>v[^@\"\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)\""
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
       "description": "Cilium chart version in Ansible-rendered Application",
       "managerFilePatterns": [
         "/^kubernetes/apps/cilium/vars\\.yaml$/"
@@ -261,6 +272,17 @@
         "docker.io/henrygd/beszel"
       ],
       "groupName": "beszel"
+    },
+    {
+      "description": "Keep the cert-manager chart and its four images at the same version",
+      "matchDepNames": [
+        "cert-manager",
+        "quay.io/jetstack/cert-manager-controller",
+        "quay.io/jetstack/cert-manager-webhook",
+        "quay.io/jetstack/cert-manager-cainjector",
+        "quay.io/jetstack/cert-manager-acmesolver"
+      ],
+      "groupName": "cert-manager"
     },
     {
       "matchDepNames": [
