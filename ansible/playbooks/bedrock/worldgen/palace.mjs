@@ -160,10 +160,13 @@ export function palace({ alone = false } = {}) {
   box(87, 7, 218, 94, 7, 224, "air"); for (let k = 0; k < 7; k++) { box(87, 1, 219 + k, 94, k, 219 + k, STONE); box(87, k + 1, 219 + k, 94, k + 1, 219 + k, (x) => (x === 87 || x === 94 ? BAND : stair("quartz", "s"))); for (const x of [87, 94]) put(x, k + 2, 219 + k, GOLD); box(88, k + 2, 219 + k, 93, Math.min(k + 6, 14), 219 + k, "air"); }
   for (const x of [86, 95]) for (let z = 218; z <= 225; z++) if (air(x, 8, z)) put(x, 8, z, RAIL); // the landing above the stairs
   for (const x of [83, 98]) for (const f of [6, 14]) put(x, f, 221, HANG);
-  // The bow at the back, three floors tall
-  for (let x = 79; x <= 102; x++) for (let z = P.z2; z <= P.z2 + 7; z++) { const r = Math.hypot(x - CX, (z - P.z2) * 1.45); if (r > 10.2) continue; const shell = Math.hypot(Math.abs(x - CX) + 1, (z - P.z2) * 1.45) > 10.2 || Math.hypot(x - CX, (z + 1 - P.z2) * 1.45) > 10.2; if (z === P.z2 && !shell) { for (const { f, top } of FLOORS) box(x, f, z, x, top, z, "air"); continue; } if (z === P.z2) continue;
+  // The bow at the back, three floors tall. Its wall turns corners block by block, without diagonal gaps, and is glazed with
+  // whole blocks, because panes do not join round a curve. Posts are counted from the middle, so both halves match.
+  const inBow = (x, z) => Math.hypot(x - CX, (z - P.z2) * 1.45) <= 10.2, bowWall = (x, z) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => z + j > P.z2 && !inBow(x + i, z + j)));
+  const posts = new Set(); { let x = 91, z = P.z2 + 7; while (!(inBow(x, z) && bowWall(x, z))) z--; for (let k = 0, went = new Set(); z > P.z2; k++) { went.add(`${x},${z}`); if (k % 5 === 3) posts.add(`${across(x)},${z}`); const n = [[1, 0], [0, -1], [0, 1]].map(([i, j]) => [x + i, z + j]).find(([a, b]) => inBow(a, b) && bowWall(a, b) && !went.has(`${a},${b}`)); if (!n) break; [x, z] = n; } }
+  for (let x = 79; x <= 102; x++) for (let z = P.z2; z <= P.z2 + 7; z++) { const r = Math.hypot(x - CX, (z - P.z2) * 1.45); if (r > 10.2) continue; const shell = bowWall(x, z); if (z === P.z2 && !shell) { for (const { f, top } of FLOORS) box(x, f, z, x, top, z, "air"); continue; } if (z === P.z2) continue;
     put(x, 0, z, "polished_diorite"); for (const f of [7, 15]) put(x, f, z, shell ? BAND : PARQUET[(x + z) % 2]); put(x, 20, z, BAND); put(x, 21, z, shell ? "diorite_wall" : LEAD); if (!shell) { put(x, 22, z, r < 7 ? LEAD : "air"); }
-    for (const { f, top } of FLOORS) for (let q = f; q <= top; q++) put(x, q, z, !shell ? "air" : (x + z) % 3 && q > f && q < top ? GLASS : q <= 6 ? RUSTIC : STONE); }
+    for (const { f, top } of FLOORS) for (let q = f; q <= top; q++) put(x, q, z, !shell ? "air" : !posts.has(`${across(x)},${z}`) && q > f && q < top ? "glass" : q <= 6 ? RUSTIC : STONE); }
   carpet(83, 234, 98, 243, 1, "light_blue", "white"); chandelier(90, 238, 6); // Bow Room
   box(89, 1, 246, 92, 4, 247, (x, f, z) => (get(x, f, z) === "air" || !get(x, f, z) ? undefined : "air")); for (let z = 240; z <= 247; z++) box(90, 1, z, 91, 3, z, "air");
   carpet(83, 234, 98, 243, 8, "blue", "yellow"); chandelier(90, 238, 14, true); chandelier(84, 236, 14); chandelier(96, 236, 14); // Music Room and its piano

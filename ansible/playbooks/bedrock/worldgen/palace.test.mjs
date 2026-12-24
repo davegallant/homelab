@@ -49,3 +49,9 @@ test("doorways are clear, two steps deep on both sides, up to head height", () =
   assert.deepEqual([...new Set(bad)], []);
 });
 test("nothing stands in front of a fireplace", () => { const bad = []; assert(hearths.length >= 6); for (const [x, f, z, dz] of hearths) for (let a = x - 1; a <= x + 2; a++) for (const k of [1, 2]) for (const h of [f, f + 1]) if (!soft(at(a, h, z + dz * k))) bad.push(`${at(a, h, z + dz * k)} at ${a},${h},${z + dz * k}`); assert.deepEqual(bad, []); });
+test("the bow at the back is closed, mirrored and glazed all round", () => {
+  const wall = (x, f, z) => /glass|quartz|diorite|brick|bone_block/.test(at(x, f, z) ?? ""), bad = [];
+  for (const f of [3, 10, 17]) { const out = new Set(), q = [[90, 252]]; while (q.length) { const [x, z] = q.pop(), k = `${x},${z}`; if (out.has(k) || x < 76 || x > 105 || z < 239 || z > 253 || (f === 3 && z <= 247 && x > 88 && x < 93) /* the garden door */ || wall(x, f, z)) continue; out.add(k); if (z <= P.z2) bad.push(`open at ${k} on ${f}`); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) q.push([x + i, z + j]); }
+    for (let z = P.z2 + 1; z <= P.z2 + 7; z++) for (let x = 79; x <= 90; x++) if (at(x, f, z) !== at(181 - x, f, z)) bad.push(`lopsided at ${x},${f},${z}`); }
+  assert.deepEqual(bad, []);
+});
