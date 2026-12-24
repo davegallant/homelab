@@ -85,16 +85,17 @@ export function palace() {
   /* ---- Inside: walls between rooms, stairs, doors ---- */
   for (let x = P.x1 + 1; x < P.x2; x++) for (let z = P.z1 + 1; z < P.z2; z++) if (solid(x, z) && solid(x + 1, z) && solid(x - 1, z) && solid(x, z + 1) && solid(x, z - 1)) for (const { f, top } of FLOORS) box(x, f, z, x, top, z, "air");
   const LINING = ["white_terracotta", "white_terracotta", "birch_planks"];
-  const wall = (x1, z1, x2, z2, doors, levels = [0, 1, 2], b) => { for (const l of levels) { const { f, top } = FLOORS[l]; box(x1, f, z1, x2, top, z2, (x, q, z) => (air(x, q, z) ? (q === f ? "dark_oak_planks" : q === top ? STONE : b ?? LINING[l]) : undefined)); for (const [x, z] of doors) { box(x, f, z, x + (z1 === z2 ? 1 : 0), f + 2, z + (z1 === z2 ? 0 : 1), "air"); } } };
+  const doorways = [], doorstep = (x, f, z) => doorways.some(([a, q, b, flat]) => q === f && (flat ? (x === a || x === a + 1) && Math.abs(z - b) < 2 : (z === b || z === b + 1) && Math.abs(x - a) < 2));
+  const wall = (x1, z1, x2, z2, doors, levels = [0, 1, 2], b) => { for (const l of levels) { const { f, top } = FLOORS[l]; box(x1, f, z1, x2, top, z2, (x, q, z) => (air(x, q, z) ? (q === f ? "dark_oak_planks" : q === top ? STONE : b ?? LINING[l]) : undefined)); for (const [x, z] of doors) { doorways.push([x, f, z, z1 === z2]); box(x, f, z, x + (z1 === z2 ? 1 : 0), f + 2, z + (z1 === z2 ? 0 : 1), "air"); } } };
   const DIV = [12, 27, 42], doorsAt = (list, z) => list.flatMap((a) => both(CX + a + 0.5).map((x) => [Math.min(x, x), z]));
   // North range: rooms on the forecourt, the Principal Corridor behind
   for (const s of [-1, 1]) { const X = (a) => (s > 0 ? 91 + a : 90 - a), near = (a) => (s > 0 ? X(a) : X(a) - 1);
-    wall(X(12), 147, X(12), 159, [[X(12), 156]]); wall(Math.min(X(13), X(51)), 154, Math.max(X(13), X(51)), 154, [[near(19), 154], [near(34), 154], [near(46), 154]]); wall(X(27), 147, X(27), 153, [[X(27), 150]]); for (const [l, z] of [[0, 150], [1, 149], [2, 151]]) wall(X(42), 147, X(42), 153, [[X(42), z]], [l]); // the stairs climb out through the top door
+    wall(X(12), 147, X(12), 159, [[X(12), 156]]); wall(Math.min(X(13), X(51)), 154, Math.max(X(13), X(51)), 154, [[near(19), 154], [near(34), 154], [near(46), 154]], [0, 1]); wall(Math.min(X(13), X(51)), 154, Math.max(X(13), X(51)), 154, [[near(19), 154], [near(34), 154]], [2]); wall(X(27), 147, X(27), 153, [[X(27), 150]]); for (const [l, z] of [[0, 150], [1, 149], [2, 151]]) wall(X(42), 147, X(42), 153, [[X(42), z]], [l]); // the stairs climb out through the top door
     const ends = [Math.min(X(39), X(52)), Math.max(X(39), X(52))]; wall(ends[0], 160, ends[1], 160, [[near(45), 160]], s > 0 ? [0, 1, 2] : [0, 1]); if (s < 0) wall(ends[0], 160, ends[1], 160, [], [2]); // the Ballroom has no upper floor
     for (const [l, a] of [[0, 40], [1, s > 0 ? 40 : 50], [2, s > 0 ? 40 : undefined]]) wall(ends[0], 217, ends[1], 217, a ? [[near(a), 217]] : [], [l]);
     // South range: state rooms towards the garden, a gallery along the middle, rooms towards the quadrangle
     wall(Math.min(X(0), X(51)), 232, Math.max(X(0), X(51)), 232, [[near(6), 232], [near(19), 232], [near(34), 232], [near(46), 232]]); wall(Math.min(X(7), X(51)), 224, Math.max(X(7), X(51)), 224, [[near(14), 224], [near(34), 224], [near(46), 224]], [0]); wall(Math.min(X(7), X(51)), 224, Math.max(X(7), X(51)), 224, [[near(14), 224], [near(34), 224]], [1, 2]); box(X(43), 16, 224, X(43), 18, 224, "air");
-    for (const a of DIV) wall(X(a), 233, X(a), 239, [[X(a), 235]]); for (const a of [7, 27]) wall(X(a), 218, X(a), 223, a === 7 ? [] : [[X(a), 220]]); for (const [l, z] of [[0, 220], [1, 220], [2, 222]]) wall(X(42), 218, X(42), 223, [[X(42), z]], [l]); wall(X(42), 225, X(42), 231, [[X(42), 228]]);
+    for (const a of DIV) wall(X(a), 233, X(a), 239, [[X(a), 235]]); for (const a of [7, 27]) for (const l of [0, 1, 2]) wall(X(a), 218, X(a), 223, a === 7 || (l === 1 && s > 0) /* behind the throne */ ? [] : [[X(a), 220]], [l]); for (const [l, z] of [[0, 220], [1, 220], [2, 222]]) wall(X(42), 218, X(42), 223, [[X(42), z]], [l]); wall(X(42), 225, X(42), 231, [[X(42), 228]]);
     // Corner staircases
     const steps = (a, f, z, up) => { put(X(a), f, z, stair("quartz", (up > 0) === (s > 0) ? "e" : "w")); };
     for (const z0 of [147, 218]) { for (let k = 0; k < 7; k++) for (const z of [z0, z0 + 1]) { steps(44 + k, 1 + k, z, 1); if (k) box(X(44 + k), 1, z, X(44 + k), k, z, STONE); box(X(44 + k), 2 + k, z, X(44 + k), 5 + k, z, "air"); } for (let a = 44; a <= 49; a++) for (const z of [z0, z0 + 1]) if (a < 50) { put(X(a), 7, z, a - 44 + 1 === 7 ? get(X(a), 7, z) : "air"); }
@@ -153,7 +154,7 @@ export function palace() {
 
   // South range, ground floor: the Grand Hall and staircase, the Marble Hall, the Bow Room
   box(83, 1, 217, 98, 6, 217, (x) => (across(x) <= 1 || across(x) === 4 || across(x) === 5 ? "air" : undefined));
-  for (let x = 48; x <= 133; x += 6) for (const z of [225, 231]) if (x % 12 && air(x, 1, z)) box(x, 1, z, x, 6, z, "polished_granite"); carpet(50, 227, 131, 229, 1, "red", "yellow"); for (let x = 54; x <= 130; x += 8) put(x, 6, 228, HANG);
+  for (let x = 48; x <= 133; x += 6) for (const z of [225, 231]) if (x % 12 && air(x, 1, z) && !doorstep(x, 1, z)) box(x, 1, z, x, 6, z, "polished_granite"); carpet(50, 227, 131, 229, 1, "red", "yellow"); for (let x = 54; x <= 130; x += 8) put(x, 6, 228, HANG);
   box(87, 7, 218, 94, 7, 224, "air"); for (let k = 0; k < 7; k++) { box(87, 1, 219 + k, 94, k, 219 + k, STONE); box(87, k + 1, 219 + k, 94, k + 1, 219 + k, (x) => (x === 87 || x === 94 ? BAND : stair("quartz", "s"))); for (const x of [87, 94]) put(x, k + 2, 219 + k, GOLD); box(88, k + 2, 219 + k, 93, Math.min(k + 6, 14), 219 + k, "air"); }
   for (const x of [86, 95]) for (let z = 218; z <= 225; z++) if (air(x, 8, z)) put(x, 8, z, RAIL); // the landing above the stairs
   for (const x of [83, 98]) for (const f of [6, 14]) put(x, f, 221, HANG);
@@ -184,7 +185,7 @@ export function palace() {
   for (let x = 60; x <= 122; x += 12) { put(x, 8, 228, slab("dark_oak")); put(x + 1, 8, 228, slab("dark_oak")); }
 
   /* ---- Furniture for the quieter rooms. It only goes where there is floor and space ---- */
-  const free = (x, f, z) => air(x, f, z) && air(x, f + 1, z) && !air(x, f - 1, z), add = (x, f, z, b) => { if (free(x, f, z)) put(x, f, z, b); }, row = (x1, x2, f, z, b) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) add(x, f, z, b); };
+  const free = (x, f, z) => !doorstep(x, f, z) && air(x, f, z) && air(x, f + 1, z) && !air(x, f - 1, z), add = (x, f, z, b) => { if (free(x, f, z)) put(x, f, z, b); }, row = (x1, x2, f, z, b) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) add(x, f, z, b); };
   const tub = (x, f, z) => add(x, f, z, "flowering_azalea"), lamp = (x, f, z, wood = "dark_oak") => { if (free(x, f, z)) { put(x, f, z, `${wood}_planks`); put(x, f + 1, z, STAND); } };
   const desk = (x, f, z, wood = "dark_oak") => { if (![0, 1, 2].every((k) => free(x + k, f, z) && free(x + k, f, z + 1))) return; for (const k of [0, 1, 2]) put(x + k, f, z, top(x + k, z, x, z, x + 2, z, wood)); put(x, f + 1, z, CANDLES); put(x + 1, f, z + 1, stair(wood, "s")); };
   const shelves = (x1, x2, f, z, tall) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) for (let q = f; q < f + tall && air(x, q, z); q++) put(x, q, z, "bookshelf"); };
@@ -255,5 +256,5 @@ export function palace() {
   for (const { f, top } of FLOORS) for (let x = P.x1 + 4; x < P.x2; x += 7) for (let z = P.z1 + 4; z < P.z2; z += 6) if (solid(x, z) && air(x, top - 1, z)) put(x, top - 1, z, "light_block_12");
   const box3 = gridBoxes(grid, names, [W, H, D], [X0, G + LOW, Z0]);
   const cells = { get: (key) => { const [x, y, z] = key.split(",").map(Number); return get(x, y - G, z) || undefined; } };
-  return { name: "Buckingham Palace", view: [90.5, G + 1, 113.5], look: [90.5, G + 12, 146], cells, grid, names, size: [W, H, D], from: [X0, G + LOW, Z0], pictures, ...box3 };
+  return { name: "Buckingham Palace", view: [90.5, G + 1, 113.5], look: [90.5, G + 12, 146], cells, grid, names, size: [W, H, D], from: [X0, G + LOW, Z0], pictures, doorways, ...box3 };
 }

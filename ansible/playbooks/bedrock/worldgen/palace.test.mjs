@@ -6,7 +6,7 @@ import { Cells } from "./landmarks.mjs";
 import { GROUND as G, PALACE as P, inPalace } from "../pack/scripts/palace.js";
 import { SITE } from "../pack/scripts/ranch.js";
 
-const { grid, names, size: [W, H, D], from: [X0, Y0, Z0], boxes, cells, view } = palace(), at = (x, f, z) => cells.get(`${x},${G + f},${z}`), mall = new Cells(); ROADS.mall(mall);
+const { grid, names, size: [W, H, D], from: [X0, Y0, Z0], boxes, cells, view, doorways } = palace(), at = (x, f, z) => cells.get(`${x},${G + f},${z}`), mall = new Cells(); ROADS.mall(mall);
 const DEPTH = D;
 const soft = (b) => b === undefined || /^(air|lantern|light_block|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy)/.test(b), tall = (b) => /_wall$|fence$|iron_bars|glass_pane/.test(b ?? ""), half = (b) => /_slab\|.*bottom/.test(b ?? "");
 const seen = new Set(), queue = [[90, 1, 113]]; seen.add("90,1,113");
@@ -40,3 +40,8 @@ test("inside stairs have headroom, meet a floor at the top, and no floor ends in
   assert.deepEqual(bad, []);
 });
 test("no table top hovers: every raised slab indoors touches a leg", () => { const bad = []; grid.forEach((b, i) => { if (!/_slab\|.*=top/.test(names[b]) || !/oak|birch|spruce|cherry|mangrove/.test(names[b])) return; const x = X0 + (i % W), f = Math.floor(i / W / DEPTH) + Y0 - G, z = Z0 + (Math.floor(i / W) % DEPTH); let legs = 0; for (const s of [-1, 1]) for (let k = 1; k < 4; k++) { const n = at(x + s * k, f, z) ?? ""; if (/stairs.*bit=true|_planks/.test(n)) { legs++; break; } if (!/_slab/.test(n)) break; } if (legs < 2) bad.push(`${x},${f},${z}`); }); assert.deepEqual(bad, []); });
+test("doorways are clear on both sides: no stairs, furniture or half walls in the way", () => {
+  const bad = []; for (const [x, f, z, flat] of doorways) for (const k of [0, 1]) { const [a, b] = flat ? [x + k, z] : [x, z + k]; if (/diorite_wall/.test(at(a, f, b))) continue; // a balcony over the gallery
+    for (const s of [-1, 0, 1]) { const [p, q] = flat ? [a, b + s] : [a + s, b]; for (const h of [f, f + 1]) if (!soft(at(p, h, q))) bad.push(`${x},${f},${z}: ${at(p, h, q)} at ${p},${h},${q}`); } }
+  assert.deepEqual([...new Set(bad)], []);
+});
