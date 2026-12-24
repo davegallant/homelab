@@ -15,6 +15,7 @@ lab.mjs water <size> <x1> <z1> <x2> <z2>             squares of open water, near
 lab.mjs scan <design>                  what people built where a design would go
 lab.mjs place <design> | check <design>            place it and compare, or only compare, every block
 lab.mjs act <file.mjs> <x> <y> <z>     let a simulated player join there and run a test (acts/ranch.mjs)
+lab.mjs repair <design> [place|live] [missing]   list what differs; put it right here, or on the live server
 lab.mjs console <command...> | stop`;
 const docker = (...a) => execFileSync("docker", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 }).trim();
 const quiet = (...a) => spawnSync("docker", a, { stdio: "ignore" }), fail = (m) => { console.error(m); process.exit(1); };
@@ -29,7 +30,7 @@ async function run(job, act) {
   const dir = mkdtempSync(join(tmpdir(), "lab-"));
   try {
     for (const p of packs()) { const to = join(dir, p.replace("/", "-")); execFileSync("cp", ["-rL", join(ROOT, p), to]); /* cpSync leaves nested links broken */ if (p === "pack") writeFileSync(join(to, "scripts/config.js"), 'export const HERE = "shared";\nexport const WORLDS = [{ id: "shared", label: "Test world", host: "127.0.0.1", port: 19132 }];\n'); }
-    cpSync(join(ROOT, "lab/pack"), join(dir, "lab"), { recursive: true }); writeFileSync(join(dir, "lab/scripts/job.js"), `export const JOB = ${JSON.stringify(job)};\n`); if (act) cpSync(act, join(dir, "lab/scripts/act.js")); for (const s of ["hatches.js", "shinkansen.js", "northpole.js", "bigben.js", "passport.js", "races.js", "hunts.js", "data.js", "pads.js", "secrets.js"].filter((q) => existsSync(join(ROOT, "pack/scripts", q)))) cpSync(join(ROOT, "pack/scripts", s), join(dir, "lab/scripts", s));
+    cpSync(join(ROOT, "lab/pack"), join(dir, "lab"), { recursive: true }); writeFileSync(join(dir, "lab/scripts/job.js"), `export const JOB = ${JSON.stringify(job)};\n`); if (act) cpSync(act, join(dir, "lab/scripts/act.js")); for (const s of ["hatches.js", "shinkansen.js", "northpole.js", "bigben.js", "passport.js", "races.js", "hunts.js", "data.js", "pads.js", "secrets.js", "zones.js", "guides.js"].filter((q) => existsSync(join(ROOT, "pack/scripts", q)))) cpSync(join(ROOT, "pack/scripts", s), join(dir, "lab/scripts", s));
     docker("stop", "-t", "30", NAME);
     docker("run", "--rm", "-v", `${NAME}:/data`, "-v", `${dir}:/src:ro`, "--entrypoint", "sh", IMAGE, "-c", `rm -rf ${PACKS}/* && cp -r /src/. ${PACKS}/ && chown -R 0:0 /data`);
   } finally { rmSync(dir, { recursive: true }); }
@@ -75,7 +76,12 @@ else if (cmd === "flat" && args.length === 6 && args.every((a) => Number.isInteg
   if (!best.length) console.log("No open water of that size."); for (const s of best) console.log(`x ${s.x}..${s.x + size - 1}, z ${s.z}..${s.z + size - 1}: ${Math.round(s.dry * 100)}% land, ${Math.round(s.far)} blocks away`);
 } else if (cmd === "scan" && args[0]) { const { box, areas } = await design(args[0]), s = (await run({ name: "scan", box, areas })).find((q) => q.kind === "scan").data; console.log(`Checked ${s.checked} blocks.\n${Object.keys(s.built).length ? `Not natural:\n${table(s.built)}` : "Nothing built there."}\n${Object.keys(s.animals).length ? `Living there:\n${table(s.animals)}` : "No animals."}`); }
 else if (/^(place|check)$/.test(cmd) && args[0]) { const c = (await run({ name: cmd, ...(await design(args[0])) })).find((q) => q.kind === "compare").data; console.log(`${c.checked} blocks compared, ${c.different} different.${c.different ? `\n${table(c.wrong)}` : ""}`); }
-else if (cmd === "act" && args.length === 4 && args.slice(1).every((a) => Number.isFinite(+a))) {
+else if (cmd === "repair" && args[0] && args.slice(1).every((a) => /^(place|live|missing)$/.test(a))) {
+  const { plan, table: show, fills, send } = await import("../worldgen/repair.mjs"), d = await design(args[0]), out = await run({ name: "diff", ...d }), missing = args.includes("missing"), { todo, kept } = plan(args[0], out.filter((q) => q.kind === "diff").flatMap((q) => q.data), { missing });
+  console.log(todo.length ? `${todo.length} blocks differ:\n${show(todo)}` : "Nothing to repair."); if (kept.length) console.log(`Left alone, as they may hold things:\n${show(kept)}`);
+  const where = args.includes("live") ? { ssh: HOST, name: "bedrock" } : args.includes("place") ? { name: NAME } : undefined;
+  if (where && todo.length) { const { n, odd } = await send(where, args[0], fills(todo)); console.log(`${n} blocks placed${n < todo.length ? `, ${todo.length - n} had changed since and stay` : ""}.${odd.length ? `\n${odd.slice(0, 5).join("\n")}` : ""}`); }
+} else if (cmd === "act" && args.length === 4 && args.slice(1).every((a) => Number.isFinite(+a))) {
   const out = await run({ name: "act", at: args.slice(1).map(Number) }, args[0]); for (const { kind, data } of out) if (kind === "log") console.log(`  ${data}`); else if (kind === "check") console.log(`${data.ok ? "ok  " : "FAIL"} ${data.what}${data.detail === undefined ? "" : `: ${data.detail}`}`);
   if (out.find((q) => q.kind === "act").data.failed) process.exit(1);
 } else fail(USAGE);

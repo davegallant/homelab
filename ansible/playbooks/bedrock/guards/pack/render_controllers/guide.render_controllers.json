@@ -1,0 +1,48 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.pimp.guide": {
+      "arrays": {
+        "textures": {
+          "Array.looks": [
+            "Texture.guide",
+            "Texture.soldier",
+            "Texture.tourist",
+            "Texture.samurai",
+            "Texture.farmer",
+            "Texture.ranger"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.looks[q.property('pimp:look')]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "robe": "q.property('pimp:look') == 0 || q.property('pimp:look') == 1 || q.property('pimp:look') == 3 || q.property('pimp:look') == 4"
+        },
+        {
+          "brim": "q.property('pimp:look') == 2 || q.property('pimp:look') == 4 || q.property('pimp:look') == 5"
+        },
+        {
+          "helmet": "q.property('pimp:look') == 1 || q.property('pimp:look') == 3"
+        },
+        {
+          "turban": "q.property('pimp:look') == 0"
+        },
+        {
+          "spear": "q.property('pimp:look') == 1 || q.property('pimp:look') == 3"
+        }
+      ]
+    }
+  }
+}

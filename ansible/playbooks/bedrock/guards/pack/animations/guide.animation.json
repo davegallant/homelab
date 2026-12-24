@@ -1,0 +1,117 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.pimp.guide.rest": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "math.sin(q.anim_time * 90) * 1.5",
+            0,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.sin(q.anim_time * 90) * -1.5",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.guide.hold": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            -32,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.guide.push": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-100 + math.sin(q.anim_time * 180) * 4",
+            0,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-100 + math.sin(q.anim_time * 180) * 4",
+            0,
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            18,
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            -12,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.guide.walk": {
+      "loop": true,
+      "animation_length": 0.8,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(q.anim_time * 450)) * 0.5",
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.cos(q.anim_time * 450) * 26",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.cos(q.anim_time * 450) * -26",
+            0,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.cos(q.anim_time * 450) * 26",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.guide.look": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            "q.target_x_rotation",
+            "math.clamp(q.target_y_rotation, -45, 45)",
+            0
+          ]
+        }
+      }
+    }
+  }
+}

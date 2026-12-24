@@ -112,6 +112,15 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   again removes them: place them again. `fetch.js` and `fetchlife.js` let tamed wolves fetch a stick; they need no blocks.
   `lab/acts/pads.mjs`, `secrets.mjs` and `fetch.mjs` try them. The game does not tell add-ons whether a wolf sits, so that is worked
   out from its owner's touch and from whether it walks.
+- People and animals at the far landmarks: `pack/scripts/guides.js` says who stands where, what they tell and how large each herd is;
+  `guidelife.js` makes them appear when somebody is near, and lets them talk when tapped. Their looks are in `guards/make-guides.mjs`,
+  in the guards' resource pack. `lab/acts/guides.mjs` visits them.
+- Landmarks are protected: only operators can break or place there, and explosions do no damage. Doors, buttons, chests, beds and rides
+  work, and scripts and console commands are not affected. The areas are `pack/scripts/zones.js`, printed by `node zones.mjs` from the
+  designs: after adding or moving a landmark, name its zone there and paste the output, or a test fails. The village, the plots, the
+  coaster, Mount Fuji and the roads are free for all. What members may still do is in `protect.js`. Operators switch one landmark off
+  and on in the World Menu, or in the console with `scriptevent pimp:protect <zone>`. `lab/acts/protect.mjs` tries it.
+- Repair of one landmark: `lab/lab.mjs repair <design>`, see `lab/README.md`.
 - World Builds, one add-on for another world, such as one on an iPad: `node pack-builds.mjs <folder>` writes
   `WorldBuilds.mcaddon`. `buildpack/scripts/buildings.js` lists what its menu offers: the ranch and Buckingham Palace. The
   menu builds around the player and can put the land back. It is version 2 of the older Lon Lon Ranch pack: keep its pack id

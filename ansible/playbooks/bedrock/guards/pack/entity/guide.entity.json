@@ -1,0 +1,49 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:guide",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "guide": "textures/entity/guides/guide",
+        "soldier": "textures/entity/guides/soldier",
+        "tourist": "textures/entity/guides/tourist",
+        "samurai": "textures/entity/guides/samurai",
+        "farmer": "textures/entity/guides/farmer",
+        "ranger": "textures/entity/guides/ranger"
+      },
+      "geometry": {
+        "default": "geometry.pimp.guide"
+      },
+      "animations": {
+        "rest": "animation.pimp.guide.rest",
+        "hold": "animation.pimp.guide.hold",
+        "push": "animation.pimp.guide.push",
+        "walk": "animation.pimp.guide.walk",
+        "look": "animation.pimp.guide.look"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          {
+            "rest": "!(q.property('pimp:look') == 1 || q.property('pimp:look') == 3) && !(q.property('pimp:look') == 2)"
+          },
+          {
+            "hold": "q.property('pimp:look') == 1 || q.property('pimp:look') == 3"
+          },
+          {
+            "push": "q.property('pimp:look') == 2"
+          },
+          {
+            "walk": "q.property('pimp:walk')"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pimp.guide"
+      ]
+    }
+  }
+}

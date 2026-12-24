@@ -17,6 +17,8 @@ import { startAdventures } from "./adventures.js";
 import { startPads } from "./padlife.js";
 import { startSecrets } from "./secretlife.js";
 import { startFetch } from "./fetchlife.js";
+import { startGuides } from "./guidelife.js";
+import { startProtection } from "./protectlife.js";
 
 // Console only: scriptevent pimp:build [force], scriptevent pimp:fuji [force], scriptevent pimp:crab [force]
 system.afterEvents.scriptEventReceive.subscribe((e) => {
@@ -40,6 +42,8 @@ world.afterEvents.worldLoad.subscribe(() => {
   startPads();
   startSecrets();
   startFetch();
+  startGuides();
+  startProtection();
   system.runTimeout(resumeBuild, 60);
   system.runTimeout(resumeFuji, 80);
   system.runTimeout(resumeCrab, 100);

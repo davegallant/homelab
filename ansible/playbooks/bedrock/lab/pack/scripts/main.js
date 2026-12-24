@@ -53,6 +53,8 @@ const jobs = {
     await site(areas, async () => { for (let i = 0; i < boxes.length; i++) { const [a, b, c, x, y, z, m] = boxes[i]; dim().fillBlocks(new BlockVolume({ x: a, y: b, z: c }, { x, y, z }), permutation(m)); if (i % 60 === 0) await wait(1); } await wait(60); await compare(boxes); });
   },
   async check({ boxes, areas }) { await site(areas, () => compare(boxes)); },
+  // Every block that is not the designed one, by name: [x, y, z, block there]
+  async diff({ boxes, areas }) { await site(areas, async () => { const rows = []; await compare(boxes, (q) => rows.push(q)); if (rows.length > 60000) throw new Error(`${rows.length} blocks differ: place the whole design instead`); for (let i = 0; i < rows.length; i += 100) { say("diff", rows.slice(i, i + 100)); if (i % 1000 === 0) await wait(1); } }); },
   // A true player: the game loads only the land around it, as for anyone else
   async act({ at }) {
     const spot = { x: at[0], y: at[1], z: at[2] }; const player = await loaded("lab", [spot.x - 8, spot.z - 8, spot.x + 8, spot.z + 8].map(Math.floor), async () => { const p = spawnSimulatedPlayer({ dimension: dim(), ...spot }, "Tester", GameMode.Creative); await wait(40); return p; });
@@ -61,7 +63,7 @@ const jobs = {
   },
 };
 // Column by column of 16 x 16, so that a large design fits in memory
-async function compare(boxes) {
+async function compare(boxes, each) {
   const wrong = {}, columns = new Map(); let bad = 0, n = 0;
   for (const q of boxes) for (let x = q[0] >> 4; x <= q[3] >> 4; x++) for (let z = q[2] >> 4; z <= q[5] >> 4; z++) { const k = `${x},${z}`; if (!columns.has(k)) columns.set(k, []); columns.get(k).push(q); }
   for (const [column, list] of columns) {
@@ -70,7 +72,7 @@ async function compare(boxes) {
     for (const [k, m] of want) {
       const x = i + (k % 16), z = j + ((k >> 4) % 16), y = (k >> 8) - 64, b = dim().getBlock({ x, y, z }), [id, st] = m.split("|"), has = b && short(b.typeId); let ok = has === id;
       if (ok && st) { const s = b.permutation.getAllStates(); ok = st.split(",").every((q) => { const e = q.indexOf("="); return String(s[q.slice(0, e)]) === q.slice(e + 1); }); }
-      if (!ok) { bad++; (wrong[`${id} -> ${has ?? "unloaded"}`] ??= { count: 0, first: [x, y, z] }).count++; }
+      if (!ok) { bad++; if (has !== id) each?.([x, y, z, has ?? "unloaded"]); (wrong[`${id} -> ${has ?? "unloaded"}`] ??= { count: 0, first: [x, y, z] }).count++; }
       if (++n % 4000 === 0) await wait(1);
     }
   }
