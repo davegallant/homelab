@@ -29,10 +29,8 @@ paperless-ngx/paperless-ngx-media: Legacy hostPath PV; Velero filesystem backup 
   unsupported
 paperless-ngx/paperless-ngx-redis-data: Legacy hostPath PV; Velero filesystem backup
   is unsupported
-qbittorrent/qbittorrent-pool: NFS storage; protection and recovery are external to
+qbittorrent/qbittorrent-media: NFS storage; protection and recovery are external to
   Velero
-qbittorrent/qbittorrent-torrents: NFS storage; protection and recovery are external
-  to Velero
 radarr/radarr-media: NFS storage; protection and recovery are external to Velero
 seerr/seerr-config: Legacy hostPath PV; Velero filesystem backup is unsupported
 sonarr/sonarr-media: NFS storage; protection and recovery are external to Velero

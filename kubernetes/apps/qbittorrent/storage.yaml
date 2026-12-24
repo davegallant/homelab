@@ -12,15 +12,18 @@ metadata:
     pod-security.kubernetes.io/warn: restricted
     pod-security.kubernetes.io/warn-version: v1.37
 ---
+# One writable mount of the pool root, like the *arr apps. Do not nest a second
+# NFS mount of a subfolder: when cinema reboots its file handle goes stale and
+# the nested mount silently disappears from the running pod.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: qbittorrent-pool
+  name: qbittorrent-media
 spec:
   capacity:
     storage: 1Ti
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ''
   mountOptions:
@@ -29,8 +32,7 @@ spec:
     - noatime
   csi:
     driver: nfs.csi.k8s.io
-    readOnly: true
-    volumeHandle: cinema-qbittorrent-pool
+    volumeHandle: cinema-qbittorrent-media
     volumeAttributes:
       server: 192.168.1.83
       share: /mnt/pool
@@ -38,49 +40,13 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: qbittorrent-pool
-  namespace: qbittorrent
-spec:
-  accessModes:
-    - ReadOnlyMany
-  storageClassName: ''
-  volumeName: qbittorrent-pool
-  resources:
-    requests:
-      storage: 1Ti
----
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: qbittorrent-torrents
-spec:
-  capacity:
-    storage: 1Ti
-  accessModes:
-    - ReadWriteMany
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: ''
-  mountOptions:
-    - hard
-    - nfsvers=4.1
-    - noatime
-  csi:
-    driver: nfs.csi.k8s.io
-    volumeHandle: cinema-qbittorrent-torrents
-    volumeAttributes:
-      server: 192.168.1.83
-      share: /mnt/pool/torrents
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: qbittorrent-torrents
+  name: qbittorrent-media
   namespace: qbittorrent
 spec:
   accessModes:
     - ReadWriteMany
   storageClassName: ''
-  volumeName: qbittorrent-torrents
+  volumeName: qbittorrent-media
   resources:
     requests:
       storage: 1Ti

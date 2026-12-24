@@ -20,7 +20,7 @@ Neither credential is committed. The bootstrap Secret is copied only when
 the config file is absent. The notification script is projected from a
 Secret at mode 0644, and the repository malware script is projected at 0750.
 The app runs as UID/GID 1000 with all capabilities dropped and a read-only
-root filesystem. `/config`, `/mnt/torrents`, `/run`, and `/tmp` are explicit
+root filesystem. `/config`, `/mnt`, `/run`, and `/tmp` are explicit
 writable mounts; `/scripts` is read-only.
 
 Dracula is downloaded from pinned revision
@@ -29,10 +29,12 @@ re-downloading it on every restart.
 
 ## Storage and backups
 
-Config uses a 1 GiB local-path PVC annotated `volumeType: local`. The NFS pool
-root is mounted read-only at `/mnt`, following Jellyfin's mount layout. A
-separate NFS RWX PV/PVC mounts `192.168.1.83:/mnt/pool/torrents` directly at
-`/mnt/torrents`, without a Kubernetes `subPath`. NAS snapshots and offsite
+Config uses a 1 GiB local-path PVC annotated `volumeType: local`. One NFS
+RWX PV/PVC mounts the pool root `192.168.1.83:/mnt/pool` writable at `/mnt`,
+like the *arr apps; downloads go to `/mnt/torrents`. Do not nest a separate
+mount (or `subPath`) at `/mnt/torrents`: a cinema reboot makes its NFS handle
+stale and downloads then fail with "Read-only file system". The tradeoff is
+that qBittorrent can write to the media folders. NAS snapshots and offsite
 protection cover downloads. Config and Caddy state are opted into Velero; NFS
 and Tailscale identities are excluded. The tracked daily schedule runs at
 04:40 UTC with a 336-hour TTL and excludes Secrets.
