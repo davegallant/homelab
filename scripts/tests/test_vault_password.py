@@ -19,7 +19,29 @@ SCRIPT = Path(__file__).resolve().parents[2] / "ansible" / "vault-password.sh"
 BASH = shutil.which("bash")
 
 STUBS = {
-    "uname": "echo Linux",
+    "uname": 'echo "${STUB_UNAME:-Linux}"',
+    "osascript": """
+echo osascript >>"$STUB_LOG"
+echo master
+""",
+    # Keeps one password as hex in $STUB_KEYCHAIN.
+    "security": """
+echo "security $*" >>"$STUB_LOG"
+case "$1" in
+  -i)
+    read -r LINE
+    [[ -z "${STUB_KEYCHAIN_LOCKED:-}" ]] || exit 1
+    printf '%s' "${LINE##*-X }" >"$STUB_KEYCHAIN"
+    ;;
+  find-generic-password)
+    [[ -s "$STUB_KEYCHAIN" ]] || exit 44
+    HEX="$(<"$STUB_KEYCHAIN")"
+    while [[ -n "$HEX" ]]; do printf "\\\\x${HEX:0:2}"; HEX="${HEX:2}"; done
+    echo
+    ;;
+  delete-generic-password) [[ -s "$STUB_KEYCHAIN" ]] && : >"$STUB_KEYCHAIN" ;;
+esac
+""",
     "zenity": """
 echo zenity >>"$STUB_LOG"
 [[ -z "${STUB_CANCEL:-}" ]] || exit 1
@@ -57,7 +79,8 @@ class VaultPasswordTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        (self.bin / "env").symlink_to(shutil.which("env"))
+        for tool in ("env", "od", "tr"):
+            (self.bin / tool).symlink_to(shutil.which(tool))
         for name, body in STUBS.items():
             stub = self.bin / name
             stub.write_text(f"#!{BASH}\n{body}")
@@ -82,6 +105,7 @@ class VaultPasswordTest(unittest.TestCase):
                 "HOME": str(self.root),
                 "DISPLAY": ":stub",
                 "STUB_LOG": str(self.log),
+                "STUB_KEYCHAIN": str(self.root / "keychain"),
                 **env,
             },
             stdin=subprocess.DEVNULL,
@@ -167,6 +191,90 @@ class VaultPasswordTest(unittest.TestCase):
         self.assertEqual(calls, [])
         _, calls = self.run_script("--run", "cmd", HOMELAB_VAULT_PASSWORD="given")
         self.assertEqual(calls, ["cmd  password=given session="])
+
+
+    FIND = "security find-generic-password -a ansible-vault -s homelab ansible vault -w"
+
+    def test_macos_saves_to_the_keychain_then_stops_asking(self):
+        first, calls = self.run_script(STUB_UNAME="Darwin")
+        self.assertEqual((first.returncode, first.stdout, first.stderr), (0, "vault-secret\n", ""))
+        self.assertEqual(
+            calls,
+            [self.FIND, "osascript", UNLOCK, f"{GET} --session session", "bw lock", "security -i", self.FIND],
+        )
+        second, calls = self.run_script(STUB_UNAME="Darwin")
+        self.assertEqual((second.returncode, second.stdout), (0, "vault-secret\n"))
+        self.assertEqual(calls, [self.FIND])
+
+    def test_macos_run_uses_the_keychain(self):
+        self.run_script(STUB_UNAME="Darwin")
+        result, calls = self.run_script("--run", "cmd", STUB_UNAME="Darwin")
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual(calls, [self.FIND, "cmd  password=vault-secret session="])
+
+    def test_macos_forget_asks_again(self):
+        self.run_script(STUB_UNAME="Darwin")
+        self.assertEqual(self.run_script("--forget", STUB_UNAME="Darwin")[0].returncode, 0)
+        self.assertIn("osascript", self.run_script(STUB_UNAME="Darwin")[1])
+
+    def test_macos_keychain_failure_still_returns_the_password(self):
+        result, _ = self.run_script(STUB_UNAME="Darwin", STUB_KEYCHAIN_LOCKED="1")
+        self.assertEqual((result.returncode, result.stdout), (0, "vault-secret\n"))
+        self.assertIn("could not save the password in the login keyring", result.stderr)
+
+    def test_macos_failed_unlock_saves_nothing(self):
+        result, calls = self.run_script(STUB_UNAME="Darwin", STUB_UNLOCK_FAILS="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("security -i", calls)
+
+    LOOKUP = "secret-tool lookup account ansible-vault service homelab ansible vault"
+
+    def add_secret_tool(self):
+        """Install secret-tool, which the other Linux tests run without."""
+        (self.bin / "timeout").symlink_to(shutil.which("timeout"))
+        stub = self.bin / "secret-tool"
+        stub.write_text(f"#!{BASH}\n" + """
+echo "secret-tool $*" >>"$STUB_LOG"
+case "$1" in
+  store)
+    [[ -z "${STUB_KEYCHAIN_LOCKED:-}" ]] || exit 1
+    IFS= read -r -d '' VALUE || true
+    printf '%s' "$VALUE" >"$STUB_KEYCHAIN"
+    ;;
+  lookup) [[ -s "$STUB_KEYCHAIN" ]] && printf '%s' "$(<"$STUB_KEYCHAIN")" ;;
+  clear) : >"$STUB_KEYCHAIN" ;;
+esac
+""")
+        stub.chmod(0o755)
+
+    def test_linux_saves_to_the_wallet_then_stops_asking(self):
+        self.add_secret_tool()
+        first, calls = self.run_script()
+        self.assertEqual((first.returncode, first.stdout, first.stderr), (0, "vault-secret\n", ""))
+        store = "secret-tool store --label=homelab ansible vault account ansible-vault service homelab ansible vault"
+        self.assertEqual(calls, [self.LOOKUP, *UNLOCKED_GET, store, self.LOOKUP])
+        second, calls = self.run_script()
+        self.assertEqual((second.returncode, second.stdout), (0, "vault-secret\n"))
+        self.assertEqual(calls, [self.LOOKUP])
+
+    def test_linux_forget_asks_again(self):
+        self.add_secret_tool()
+        self.run_script()
+        self.assertIn("Deleted", self.run_script("--forget")[0].stderr)
+        self.assertIn("No saved copy", self.run_script("--forget")[0].stderr)
+        self.assertIn("zenity", self.run_script()[1])
+
+    def test_linux_unusable_wallet_still_returns_the_password(self):
+        self.add_secret_tool()
+        result, _ = self.run_script(STUB_KEYCHAIN_LOCKED="1")
+        self.assertEqual((result.returncode, result.stdout), (0, "vault-secret\n"))
+        self.assertIn("could not save", result.stderr)
+
+    def test_linux_without_a_desktop_skips_the_wallet(self):
+        self.add_secret_tool()
+        _, calls = self.run_script(DISPLAY="", BW_SESSION="existing")
+        self.assertEqual(calls, [GET])
 
 
 if __name__ == "__main__":

@@ -38,8 +38,12 @@
               uv
               yamllint
             ]
-            # Desktop Bitwarden prompt for ansible/vault-password.sh without a terminal.
-            ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.zenity ];
+            # For ansible/vault-password.sh: zenity asks for the Bitwarden password
+            # without a terminal, and libsecret (secret-tool) reaches KWallet.
+            ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
+              pkgs.libsecret
+              pkgs.zenity
+            ];
           };
         }
       );

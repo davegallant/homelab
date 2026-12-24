@@ -266,14 +266,17 @@ the frozen state is actively harming workloads or data.
 
 The Talos playbooks load Vault variables during syntax checking, so `just lint`
 and `just run` need the Vault password. `ansible/vault-password.sh` (the
-default `ANSIBLE_VAULT_PASSWORD_FILE`) reads it from Bitwarden and needs Dave
-to unlock it on a terminal or start the session with `BW_SESSION` set. Without
-a terminal (a background session) it opens a password dialog on Dave's
-desktop (osascript on macOS, zenity on Linux): run the command, then tell Dave
-the dialog is waiting. Wrap multi-step Vault work in one
-`vault-password.sh --run` so he unlocks once. If it fails, ask Dave; never read the password, `bw`, or the vault contents some other
-way. Pass `--vault-password-file` to manual playbooks too: encrypted group
-variables load even when the play does not reference a secret.
+default `ANSIBLE_VAULT_PASSWORD_FILE`) reads it from the login keyring (macOS
+Keychain, or KWallet on Linux), so it normally does not prompt. With no saved
+copy it reads Bitwarden and needs Dave to unlock it on a terminal or start the session
+with `BW_SESSION` set. Without a terminal (a background session) it opens a
+password dialog on Dave's desktop (osascript on macOS, zenity on Linux): run
+the command, then tell Dave the dialog is waiting. No prompt does not mean
+approval: deploy only what Dave asked for. Wrap multi-step Vault work in one
+`vault-password.sh --run` so he unlocks once. If it fails, ask Dave; never read
+the password, the keyring, `bw`, or the vault contents some other way. Pass
+`--vault-password-file` to manual playbooks too: encrypted group variables load
+even when the play does not reference a secret.
 
 - For Kubernetes behavior, use source charts, values, and policy YAML; check
   live resources for deployed state. Keep this file to non-obvious constraints

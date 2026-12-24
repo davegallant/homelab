@@ -217,7 +217,10 @@ it does not collect Talos node service logs. See the [logging runbook](kubernete
 - Tailscale client registered with Headscale on tailnet containers; SSH access configured separately for the VPS
 - The Ansible Vault password in the Bitwarden item `homelab ansible vault`,
   with the `bw` CLI logged in. `ansible/vault-password.sh` fetches it and asks
-  for the master password when Bitwarden is locked; it is never stored on disk
+  for the master password when Bitwarden is locked. On a desktop it then keeps a
+  copy in the login keyring (macOS Keychain, KWallet or GNOME Keyring) and stops
+  asking; after changing the Vault password, run
+  `ansible/vault-password.sh --forget`
 
 ### Developer Environment
 
