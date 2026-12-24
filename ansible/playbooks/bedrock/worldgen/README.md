@@ -43,6 +43,11 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   `frontenac.json` is the ground from before. Paintings: send `node frontenac-paintings.mjs` once, with the site loaded; it
   uses the palace's picture files, so the server must already have them. `lab/acts/frontenac.mjs` walks
   through it. `lab.mjs place` reports one "air -> bed" per bed: the game adds the foot of a bed itself.
+- Great Pyramid of Giza at full size, as it stands today: `pyramid.mjs`, placed like the landmarks as `pyramid` (about 25,000
+  commands, 25 minutes); preview with `node preview-pyramid.mjs out.png 150 18`. It stands in a natural desert 4,300 blocks
+  south-west of the castle, x -3333..-3031, z 2742..3065, because only the game's own deserts have desert weather and mobs.
+  There is no road: use the World Menu. Inside are the passages and three chambers; outside, a stair winds from the entrance side to
+  the top. `pyramid.json` is the ground from before. The desert temple north-west of it is the game's own.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch) and `road-coast`. They follow the
   ground in `roads.json`, recorded before they were built. `pimp:build force` closes both gates; place the roads again.

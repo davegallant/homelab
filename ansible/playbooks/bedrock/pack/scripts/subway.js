@@ -1,0 +1,40 @@
+// The secret subway under the shared world: every position. Pure: no Minecraft imports, so worldgen/ can build and test it.
+// Floor blocks are at FLOOR; rails and feet one above. Trains keep right: dir 1 runs in the order of the stations.
+export const FLOOR = 12;
+export const LINES = {
+  red: { color: "red_concrete", corners: [[-102, -630], [-102, -85], [-300, -85]], stations: ["claw", "fuji", "bunker", "colosseum"] },
+  blue: { color: "blue_concrete", corners: [[-46, -80], [500, -80]], stations: ["bunker", "cntower", "ranch", "chateau"] },
+  yellow: { color: "yellow_concrete", corners: [[185, -60], [185, 190], [60, 190]], stations: ["ranch", "palace"] },
+};
+export const STATIONS = {
+  bunker: { name: "Bunker Central", platforms: { red: { x: -102, z: -107, axis: "z" }, blue: { x: -46, z: -80, axis: "x" } } },
+  claw: { name: "Crab Claw", platforms: { red: { x: -102, z: -630, axis: "z" } } },
+  fuji: { name: "Mount Fuji", platforms: { red: { x: -102, z: -262, axis: "z" } } },
+  colosseum: { name: "Colosseum", platforms: { red: { x: -300, z: -85, axis: "x" } } },
+  cntower: { name: "CN Tower", platforms: { blue: { x: 62, z: -80, axis: "x" } } },
+  ranch: { name: "Lon Lon Ranch", platforms: { blue: { x: 173, z: -80, axis: "x" }, yellow: { x: 185, z: -60, axis: "z" } } },
+  chateau: { name: "Château Frontenac", platforms: { blue: { x: 500, z: -80, axis: "x" } } },
+  palace: { name: "Buckingham Palace", platforms: { yellow: { x: 60, z: 190, axis: "x" } } },
+};
+export const HALL = { long: 12, wide: 5, high: 7 }; // inside: blocks each way from the centre, and height
+
+const right = ([dx, dz]) => [-dz, dx], heading = ([a, b], [c, d]) => [Math.sign(c - a), Math.sign(d - b)];
+// The middle of a line one block at a time: [x, z, heading]
+function middle(id, dir) { const c = dir > 0 ? LINES[id].corners : [...LINES[id].corners].reverse(); return c.slice(1).map((q, i) => ({ from: c[i], to: q, way: heading(c[i], q) })); }
+// The cells of one track, from the first stop's three rails to the last stop's
+export function track(id, dir) {
+  const legs = middle(id, dir), out = [];
+  legs.forEach(({ from, to, way }, i) => {
+    const r = right(way), before = legs[i - 1], after = legs[i + 1], a = from.map((v, k) => v + 2 * r[k] + (before ? 2 * right(before.way)[k] : -way[k])), b = to.map((v, k) => v + 2 * r[k] + (after ? 2 * right(after.way)[k] : way[k]));
+    for (let [x, z] = a; ; x += way[0], z += way[1]) { if (!out.length || out.at(-1)[0] !== x || out.at(-1)[1] !== z) out.push([x, z]); if (x === b[0] && z === b[1]) break; }
+  });
+  return out;
+}
+export const STOPS = Object.entries(LINES).flatMap(([line, { stations }]) => [1, -1].flatMap((dir) => (dir > 0 ? stations : [...stations].reverse()).map((station, i, all) => {
+  const p = STATIONS[station].platforms[line], leg = middle(line, dir).find(({ from, to, way }) => (way[0] ? p.z === from[1] && (p.x - from[0]) * (p.x - to[0]) <= 0 : p.x === from[0] && (p.z - from[1]) * (p.z - to[1]) <= 0)), way = leg.way, r = right(way), last = i === all.length - 1;
+  return { id: `${line}-${station}-${dir > 0 ? "out" : "back"}`, station, line, dir, way, rail: { x: p.x + 2 * r[0], y: FLOOR + 1, z: p.z + 2 * r[1] }, button: last ? undefined : { x: p.x + r[0], y: FLOOR + 2, z: p.z + r[1] }, last, next: all[i + 1], end: all.at(-1) };
+})));
+// Wall signs: the station's name on both long walls, twice. facing is the block state.
+export const SIGNS = Object.entries(STATIONS).flatMap(([station, { platforms }]) => Object.entries(platforms).flatMap(([line, { x, z, axis }]) => [-1, 1].flatMap((s) => [-6, 6].map((o) => ({
+  station, line, at: axis === "z" ? { x: x + s * HALL.wide, y: FLOOR + 3, z: z + o } : { x: x + o, y: FLOOR + 3, z: z + s * HALL.wide }, facing: axis === "z" ? (s < 0 ? 5 : 4) : s < 0 ? 3 : 2,
+})))));

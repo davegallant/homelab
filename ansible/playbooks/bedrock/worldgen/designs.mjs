@@ -3,11 +3,16 @@ import { LANDMARKS, Cells, boxes, bounds } from "./landmarks.mjs";
 import { colosseum } from "./colosseum.mjs";
 import { palace } from "./palace.mjs";
 import { frontenac } from "./frontenac.mjs";
+import { pyramid } from "./pyramid.mjs";
 import { ROADS } from "./roads.mjs";
-const WHOLE = { colosseum, palace, frontenac };
-export const NAMES = [...Object.keys(LANDMARKS), ...Object.keys(WHOLE), ...Object.keys(ROADS).map((r) => `road-${r}`)];
+import { SUBWAY, section } from "./subway.mjs";
+const WHOLE = { colosseum, palace, frontenac, pyramid };
+export const NAMES = [...Object.keys(LANDMARKS), ...Object.keys(WHOLE), ...Object.keys(ROADS).map((r) => `road-${r}`), ...Object.keys(SUBWAY).map((s) => `subway-${s}`)];
 export function design(name) {
   if (Object.hasOwn(WHOLE, name)) { const c = WHOLE[name](); return { boxes: c.boxes, bounds: c.bounds, areas: areas(c.bounds) }; }
+  const part = name.replace(/^subway-/, ""); if (part !== name && Object.hasOwn(SUBWAY, part)) { // long and thin: load the land along it, not the whole rectangle
+    const { cells, legs } = section(part), b = bounds(cells); return { boxes: boxes(cells), bounds: b, areas: legs.flatMap(([x1, z1, x2, z2]) => areas({ min: [x1, 0, z1], max: [x2, 0, z2] })) };
+  }
   const way = ROADS[name.replace(/^road-/, "")], l = LANDMARKS[name] ?? (way && { cells: new Cells() }); if (way) way(l.cells); if (!l) throw new Error(`Pick a design: ${NAMES.join(", ")}`);
   const b = bounds(l.cells); return { boxes: boxes(l.cells), bounds: b, areas: areas(b) };
 }
