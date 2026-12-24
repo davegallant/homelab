@@ -1,18 +1,20 @@
+# Host networking: the worlds tell players which addresses to use, and inside a
+# Docker network they would offer one that nobody can reach.
 services:
   bedrock:
     image: docker.io/itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
     container_name: bedrock
+    network_mode: host
     environment:
       EULA: "TRUE"
       LEVEL_NAME: "Bedrock level"
       VIEW_DISTANCE: "32"
       # Portals ask bedrock-travel for a trip through the log.
       CONTENT_LOG_CONSOLE_OUTPUT_ENABLED: "true"
-      SERVER_UDP_PORTS: "{{ ansible_default_ipv4.address }}:19140-19155:19140-19155"
-    ports:
-      - "19132:19132/tcp"
-      - "19132:19132/udp"
-      - "19140-19155:19140-19155/udp"
+      SERVER_PORT: "{{ bedrock_shared.port }}"
+      SERVER_UDP_PORTS: "{{ bedrock_shared.port }}"
+      SERVER_PUBLIC_IP: "{{ vps_public_ipv4 }}"
+      ALLOW_LIST: "true"
     volumes:
       - ./data:/data
     stdin_open: true
@@ -20,18 +22,31 @@ services:
     restart: always
     security_opt:
       - no-new-privileges:true
+  newt:
+    image: docker.io/fosrl/newt:1.22.2@sha256:811c1b8c383f344b60e9a264bcc4b087496de9b4a56637e7fc78e3b43c587f34
+    container_name: newt-bedrock
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - PANGOLIN_ENDPOINT={{ pangolin_endpoint }}
+      - NEWT_ID={{ bedrock_newt_id }}
+      - NEWT_SECRET={{ bedrock_newt_secret }}
+    security_opt:
+      - no-new-privileges:true
   # Text after each loop tag keeps Jinja from joining the next line to the comment.
   # {% for kid in bedrock_kids %} One world per kid.
   "bedrock-{{ kid.id }}":
     image: docker.io/itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
     container_name: "bedrock-{{ kid.id }}"
+    network_mode: host
     mem_limit: 1280m
     environment:
       EULA: "TRUE"
       LEVEL_NAME: "{{ kid.id }}"
       SERVER_NAME: "{{ kid.server_name }}"
-      SERVER_PORT: "{{ kid.tcp }}"
-      SERVER_UDP_PORTS: "{{ ansible_default_ipv4.address }}:{{ kid.udp }}:{{ kid.udp }}"
+      SERVER_PORT: "{{ kid.port }}"
+      SERVER_UDP_PORTS: "{{ kid.port }}"
+      SERVER_PUBLIC_IP: "{{ vps_public_ipv4 }}"
       GAMEMODE: creative
       DIFFICULTY: peaceful
       ALLOW_CHEATS: "true"
@@ -39,9 +54,6 @@ services:
       DEFAULT_PLAYER_PERMISSION_LEVEL: visitor
       # The build kit and the portals talk through the log.
       CONTENT_LOG_CONSOLE_OUTPUT_ENABLED: "true"
-    ports:
-      - "{{ kid.tcp }}:{{ kid.tcp }}/tcp"
-      - "{{ kid.udp }}:{{ kid.udp }}/udp"
     volumes:
       - ./worlds/{{ kid.id }}/data:/data
     stdin_open: true

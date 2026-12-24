@@ -73,6 +73,8 @@ ufw_docker_allowed_sources:
 # Pangolin dashboard domain (VPS edge host). Shared by the VPS playbook
 # and the Gatus endpoint. Verified against the live VPS config (2026-10-03).
 pangolin_dashboard_domain: "pangolin.davegallant.ca"
+# Public address of the VPS. The bedrock worlds advertise it to outside players.
+vps_public_ipv4: "72.11.149.242"
 
 # Tailnet-only SearXNG endpoint through the Kubernetes Tailnet Gateway.
 searxng_url: "https://searxng.tail.davegallant.ca"

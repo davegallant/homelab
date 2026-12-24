@@ -115,6 +115,10 @@ privateApps: []
 
 # Newt workloads deliberately not on the LAN gateway. Each needs a reason.
 excluded:
+  - name: bedrock
+    reason: >-
+      Game traffic is raw TCP and UDP, not HTTPS; home clients reach the LXC
+      directly.
   - name: gotify
     reason: >-
       LXC with no published port (Newt reaches it on a private Docker

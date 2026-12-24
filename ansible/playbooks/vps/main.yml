@@ -15,7 +15,7 @@
     # Public address of this VPS. Every public Pangolin hostname is an A record
     # for it in dave/dns (dnsconfig.js on forgejo.davegallant.ca), which owns
     # the deSEC zone: add new public hostnames there, not here.
-    pangolin_vps_public_ipv4: "72.11.149.242"
+    pangolin_vps_public_ipv4: "{{ vps_public_ipv4 }}"
     # Plain SSH via ~/.ssh/config (no Tailscale on this host). Explicit: the
     # other playbooks rely on Tailscale SSH and never set this.
     ansible_user: root
@@ -32,7 +32,18 @@
         proto: udp
       - port: "21820"
         proto: udp
+      # Bedrock worlds (playbooks/bedrock).
       - port: "19132"
+        proto: tcp
+      - port: "19132"
+        proto: udp
+      - port: "19133"
+        proto: tcp
+      - port: "19133"
+        proto: udp
+      - port: "19134"
+        proto: tcp
+      - port: "19134"
         proto: udp
     # No route to Loki, so host-health posts failures to Gotify itself, once a
     # day. edge-bans.yml installs the header file.

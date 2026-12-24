@@ -2,6 +2,6 @@
 export const HERE = {{ item.id | to_json }};
 export const WORLDS = [
 {% for w in [bedrock_shared] + bedrock_kids %}
-  { id: {{ w.id | to_json }}, label: {{ w.server_name | to_json }}, host: {{ ansible_default_ipv4.address | to_json }}, port: {{ w.tcp }} },
+  { id: {{ w.id | to_json }}, label: {{ w.server_name | to_json }}, host: {{ bedrock_host | to_json }}, port: {{ w.port }} },
 {% endfor %}
 ];

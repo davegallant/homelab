@@ -1,5 +1,5 @@
 {
 {% for w in [bedrock_shared] + bedrock_kids %}
-  {{ w.id | to_json }}: { "container": {{ ('bedrock' if w.id == bedrock_shared.id else 'bedrock-' ~ w.id) | to_json }}, "host": {{ ansible_default_ipv4.address | to_json }}, "port": {{ w.tcp }} }{{ '' if loop.last else ',' }}
+  {{ w.id | to_json }}: { "container": {{ ('bedrock' if w.id == bedrock_shared.id else 'bedrock-' ~ w.id) | to_json }}, "host": {{ bedrock_host | to_json }}, "port": {{ w.port }} }{{ '' if loop.last else ',' }}
 {% endfor %}
 }

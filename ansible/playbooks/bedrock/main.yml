@@ -5,10 +5,15 @@
     # Kids' worlds. The shared world is the "bedrock" service. Player lists live
     # only on the host (README.md).
     bedrock_kids:
-      - { id: kid1, tcp: "19133", udp: "19160-19175", server_name: "H World" }
-      - { id: kid2, tcp: "19134", udp: "19180-19195", server_name: "E World" }
+      - { id: kid1, port: "19133", server_name: "H World" }
+      - { id: kid2, port: "19134", server_name: "E World" }
     # The trips between the worlds (worldmenu/README.md) list this one and the kids'.
-    bedrock_shared: { id: shared, tcp: "19132", server_name: "Shared world" }
+    bedrock_shared: { id: shared, port: "19132", server_name: "Shared world" }
+    # Each world uses its port for TCP (joining) and UDP (playing). The VPS
+    # publishes the same ports (playbooks/vps).
+    bedrock_ports: "19132:19134"
+    # Where portals send players.
+    bedrock_host: "{{ ansible_default_ipv4.address }}"
     bedrock_timers:
       - name: bedrock-backup
         description: Back up each Bedrock world
@@ -21,47 +26,11 @@
         command: update
         schedule: "*-*-* 03:15:00 America/Toronto"
         persistent: false
-    # Minecraft Bedrock clients (consoles, phones) are not on the tailnet.
-    ufw_docker_allowed_source_ports:
-      - port: "19132"
-        proto: udp
-        sources:
-          - "{{ homelab_lan_subnet }}"
-      - port: "19132"
-        proto: tcp
-        sources:
-          - "{{ homelab_lan_subnet }}"
-          - "{{ homelab_wifi_subnet }}"
-      - port: "19140:19155"
-        proto: udp
-        sources:
-          - "{{ homelab_lan_subnet }}"
-          - "{{ homelab_wifi_subnet }}"
-      - port: "19133"
-        proto: tcp
-        sources:
-          - "{{ homelab_lan_subnet }}"
-          - "{{ homelab_wifi_subnet }}"
-      - port: "19134"
-        proto: tcp
-        sources:
-          - "{{ homelab_lan_subnet }}"
-          - "{{ homelab_wifi_subnet }}"
-      - port: "19160:19175"
-        proto: udp
-        sources:
-          - "{{ homelab_lan_subnet }}"
-          - "{{ homelab_wifi_subnet }}"
-      - port: "19180:19195"
-        proto: udp
-        sources:
-          - "{{ homelab_lan_subnet }}"
-          - "{{ homelab_wifi_subnet }}"
   # A changed pack or image restarts worlds, so stop before touching anything while someone is in one.
   pre_tasks:
     - name: Count the players in each world
       ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ item.tcp }}/v1/join"
+        url: "http://127.0.0.1:{{ item.port }}/v1/join"
         return_content: true
         timeout: 5
       loop: "{{ [bedrock_shared] + bedrock_kids }}"
@@ -291,6 +260,38 @@
       loop_control:
         label: "{{ item.name }}"
       register: bedrock_timer_units
+
+    # The worlds use host networking, so UFW applies to them, not DOCKER-USER.
+    # tailscaled admits the tailnet itself; Newt's connections stay on this host.
+    - name: Allow the worlds from the LAN and Wi-Fi
+      community.general.ufw:
+        rule: allow
+        port: "{{ bedrock_ports }}"
+        proto: "{{ item.0 }}"
+        from_ip: "{{ item.1 }}"
+      loop: "{{ ['tcp', 'udp'] | product([homelab_lan_subnet, homelab_wifi_subnet]) | list }}"
+
+    # WebRTC would otherwise connect straight from the house to an outside player,
+    # which skips the VPS and reveals the home IP. UFW keeps rules in the order
+    # they are added, so the deny stays last.
+    - name: Allow game traffic out to the LAN, Wi-Fi and tailnet
+      community.general.ufw:
+        rule: allow
+        direction: out
+        from_port: "{{ bedrock_ports }}"
+        proto: udp
+        to_ip: "{{ item }}"
+      loop:
+        - "{{ homelab_lan_subnet }}"
+        - "{{ homelab_wifi_subnet }}"
+        - "{{ homelab_tailnet_subnet }}"
+
+    - name: Deny game traffic straight to the internet
+      community.general.ufw:
+        rule: deny
+        direction: out
+        from_port: "{{ bedrock_ports }}"
+        proto: udp
 
     - name: Enable UFW
       community.general.ufw:

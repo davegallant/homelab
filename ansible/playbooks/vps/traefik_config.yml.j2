@@ -55,8 +55,19 @@ entryPoints:
     http:
       tls:
         certResolver: "letsencrypt"
+  # Bedrock worlds. Pangolin looks raw entrypoints up by these names.
+  tcp-19132:
+    address: ":19132/tcp"
   udp-19132:
     address: ":19132/udp"
+  tcp-19133:
+    address: ":19133/tcp"
+  udp-19133:
+    address: ":19133/udp"
+  tcp-19134:
+    address: ":19134/tcp"
+  udp-19134:
+    address: ":19134/udp"
 # Upstream Pangolin default. Pangolin HTTPS targets whose certificate does not
 # match the target hostname depend on it. Remove it only after checking every
 # HTTPS target in Pangolin's database verifies.
