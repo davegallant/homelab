@@ -112,6 +112,15 @@
         - ~/data/development_behavior_packs/snow
         - ~/data/worlds/Bedrock level
 
+    # Code goes first and on its own: "reload" applies it with everyone still playing, while the rest needs a restart.
+    - name: Copy castle behavior pack scripts
+      ansible.builtin.copy:
+        src: pack/scripts/
+        dest: "~/data/development_behavior_packs/castle/scripts/"
+        mode: "0644"
+        directory_mode: "0755"
+      register: bedrock_pack_scripts
+
     - name: Copy castle behavior pack
       ansible.builtin.copy:
         src: pack/
@@ -288,7 +297,13 @@
         project_name: root
         state: restarted
         services: [bedrock]
-      when: bedrock_pack.changed or bedrock_snow.changed or bedrock_pack_config.changed or bedrock_pack_lists.changed
+      when: bedrock_pack.changed or bedrock_snow.changed or bedrock_pack_lists.changed
+      register: bedrock_restarted
+
+    - name: Reload bedrock's scripts without disconnecting anyone # noqa: no-handler
+      ansible.builtin.command: docker exec bedrock send-command reload
+      changed_when: true
+      when: bedrock_restarted is skipped and (bedrock_pack_scripts.changed or bedrock_pack_config.changed)
 
     - name: Restart kids' worlds to load pack changes # noqa: no-handler
       community.docker.docker_compose_v2:

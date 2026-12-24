@@ -16,6 +16,9 @@ On an iPad: Play, Servers, Add Server, address `192.168.1.141`, and the world's 
 
 ## Before you touch anything
 
+- **Changes to `pack/scripts/` alone disconnect nobody.** The playbook applies them with the server's `reload` command.
+  Other pack files, the kids' packs and images still need a restart. With people online, run a code-only change with
+  `-e bedrock_kick_players=true`: it skips the check below, and only a restart kicks anyone.
 - **The playbook refuses to run while someone is playing**, because it can restart worlds. To see who is on, look for
   `"players"` on each port: `curl -s http://127.0.0.1:19132/v1/join`. `-e bedrock_kick_players=true` overrides it.
 - **Try changes on a copy first** with the test world in `lab/README.md`.
