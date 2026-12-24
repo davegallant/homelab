@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { press, idle, hatch } from "../pack/scripts/subwayrules.js";
+import { press, idle, hatch, stalled } from "../pack/scripts/subwayrules.js";
 
 test("the platform button", () => {
   assert.equal(press({ carts: [], now: 100, last: 0 }), "spawn");
@@ -22,4 +22,7 @@ test("the hatch", () => {
   assert.equal(hatch(o), "close"); assert.equal(hatch({ ...o, occupied: true }), "keep"); assert.equal(hatch({ ...o, now: 79 }), "keep");
   assert.equal(hatch({ ...o, inLift: true }), "open"); // someone still on the way up: stay open longer
   assert.equal(hatch({ ...o, until: 0 }), "close"); // left open by a restart
+});
+test("a rider who stalls between stations is sent on after three seconds", () => {
+  assert.equal(stalled({ still: 59, atStop: false }), false); assert.equal(stalled({ still: 60, atStop: false }), true); assert.equal(stalled({ still: 900, atStop: true }), false);
 });

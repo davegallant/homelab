@@ -29,7 +29,7 @@ export function walk(cells, start) {
 // Boxes that never let water or gravel in: everything goes in solid first, then the open cells are dug out of it.
 // plugs are cells of a later section that this one leaves closed for now.
 export function dig(cells, plugs = []) {
-  const FILL = "polished_deepslate", solid = new Cells(), rest = new Cells(); for (const [k, b] of cells) { solid.set(k, open(b) ? FILL : b); if (open(b)) rest.set(k, b); } for (const k of plugs) solid.set(k, FILL);
-  const loose = (q) => /^(bed|wall_sign|(golden_)?rail|.*carpet|.*button)/.test(q[6]), dug = boxes(rest), wet = (q) => q[6] === "water";
-  return [...boxes(solid), ...dug.filter((q) => !loose(q) && !wet(q)), ...dug.filter((q) => loose(q)), ...dug.filter(wet)];
+  const FILL = "polished_deepslate", solid = new Cells(), rest = new Cells(); for (const [k, b] of cells) { const late = open(b) || /^farmland/.test(b); solid.set(k, late ? FILL : b); if (late) rest.set(k, b); } for (const k of plugs) solid.set(k, FILL);
+  const loose = (q) => /^(bed|wall_sign|(golden_)?rail|.*carpet|.*button|wheat|carrots)/.test(q[6]), dug = boxes(rest), wet = (q) => q[6] === "water", soil = (q) => /^farmland/.test(q[6]);
+  return [...boxes(solid), ...dug.filter((q) => !loose(q) && !wet(q) && !soil(q)), ...dug.filter(soil), ...dug.filter((q) => loose(q)), ...dug.filter(wet)];
 }

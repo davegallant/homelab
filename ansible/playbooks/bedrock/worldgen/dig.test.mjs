@@ -24,3 +24,8 @@ test("the finished blocks are the designed ones", async () => {
 test("the signs that hold back a lift's water hang on solid walls", () => {
   for (const [id, { lift: l, side }] of Object.entries(HATCHES)) { const c = new Map(UNDER[`exit-${id}`]().cells); for (const y of [FLOOR + 1, FLOOR + 2]) { assert.equal(c.get(`${l.x},${y},${l.z + side}`), "wall_sign|facing_direction=5"); assert.equal(c.get(`${l.x - 1},${y},${l.z + side}`), "polished_deepslate", id); } }
 });
+test("farmland goes in after the air above it, and crops after that", () => {
+  const list = design("subway-bunker").boxes, first = (r) => list.findIndex((q) => r.test(q[6])), last = (r) => list.findLastIndex((q) => r.test(q[6]));
+  assert(first(/^farmland/) > last(/^air/)); assert(first(/^(wheat|carrots)/) > last(/^farmland/));
+});
+test("a drop's pool pushes people back up", () => { for (const [id, { drop: d }] of Object.entries(HATCHES)) assert.equal(new Map(UNDER[`exit-${id}`]().cells).get(`${d.x},${FLOOR - 3},${d.z}`), "soul_sand"); });

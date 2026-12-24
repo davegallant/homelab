@@ -4,3 +4,4 @@ export const press = ({ carts, now, last = -Infinity }) => (now - last < 20 ? "w
 export const idle = ({ ridden, emptySince, now }) => !ridden && now - emptySince >= 200;
 // The hatch opens for a press from above or a rider at the top of the lift, and never closes on anybody
 export const hatch = ({ open, until, now, occupied, pressed, inLift }) => (pressed || inLift ? "open" : open && now >= until && !occupied ? "close" : "keep");
+export const stalled = ({ still, atStop }) => !atStop && still >= 60;

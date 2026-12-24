@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FLOOR, LINES, STATIONS, STOPS, SIGNS, track } from "../pack/scripts/subway.js";
+import { FLOOR, LINES, STATIONS, STOPS, SIGNS, track, onward } from "../pack/scripts/subway.js";
 import { SUBWAY, network, section } from "./subway.mjs";
 import { design } from "./designs.mjs";
 import { sealed, dark, walk, at } from "./underground.mjs";
@@ -44,4 +44,8 @@ test("sections fit the server", () => {
       for (let x = x1; ; x = Math.min(x + 16, x2)) { for (let z = z1; ; z = Math.min(z + 16, z2)) { assert(areas.some((a) => x >= (a[0] >> 4) * 16 && x <= (a[2] >> 4) * 16 + 15 && z >= (a[1] >> 4) * 16 && z <= (a[3] >> 4) * 16 + 15), `${id}: ${x},${z} is not loaded`); if (z === z2) break; } if (x === x2) break; }
     }
   }
+});
+test("the way onward follows the track, also round corners", () => {
+  assert.deepEqual(onward("yellow", 1, 183.5, 111.5), [0, 1]); assert.deepEqual(onward("yellow", -1, 127.5, 192.5), [1, 0]);
+  for (const id of Object.keys(LINES)) for (const dir of [1, -1]) { const t = track(id, dir); for (let i = 0; i < t.length - 1; i++) assert.deepEqual(onward(id, dir, t[i][0] + 0.5, t[i][1] + 0.5), [t[i + 1][0] - t[i][0], t[i + 1][1] - t[i][1]]); }
 });

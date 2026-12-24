@@ -1,6 +1,6 @@
 import { world, system, BlockPermutation, BlockVolume } from "@minecraft/server";
-import { FLOOR, STATIONS, STOPS, SIGNS, HATCHES } from "./subway.js";
-import { press, idle, hatch } from "./subwayrules.js";
+import { FLOOR, STATIONS, STOPS, SIGNS, HATCHES, onward } from "./subway.js";
+import { press, idle, hatch, stalled } from "./subwayrules.js";
 
 // Carts and hidden hatches of the secret subway. It is on no menu and has no floating labels: finding it is the fun.
 const TAG = "pimp:subway", NEAR = 48, OPEN = 80, EVERY = 2;
@@ -9,12 +9,12 @@ const key = ({ x, y, z }) => `${x},${y},${z}`, block = (id) => BlockPermutation.
 const riders = (cart) => cart.getComponent("rideable")?.getRiders() ?? [], carts = () => dim().getEntities({ type: "minecraft:minecart", tags: [TAG] });
 const atStop = (c, s) => Math.hypot(c.location.x - s.rail.x - 0.5, c.location.z - s.rail.z - 0.5) < 2 && Math.abs(c.location.y - s.rail.y) < 2;
 const BUTTONS = new Map(STOPS.filter((s) => s.button).map((s) => [key(s.button), s])), LIDS = new Map(Object.entries(HATCHES).map(([id, h]) => [key(h.button), id]));
-const last = new Map(), empty = new Map(), fresh = new Map(), until = new Map(), pressed = new Set(), named = new Set();
+const last = new Map(), empty = new Map(), fresh = new Map(), trips = new Map(), until = new Map(), pressed = new Set(), named = new Set();
 
 // The stop's three rails have power for a second. The push says which way.
 const bed = ({ rail: r, way: [dx, dz] }, id) => dim().fillBlocks(new BlockVolume({ x: r.x - Math.abs(dx), y: FLOOR, z: r.z - Math.abs(dz) }, { x: r.x + Math.abs(dx), y: FLOOR, z: r.z + Math.abs(dz) }), block(id));
 function launch(cart, stop) {
-  const [dx, dz] = stop.way; bed(stop, "redstone_block"); cart.applyImpulse({ x: dx, y: 0, z: dz });
+  const [dx, dz] = stop.way; trips.set(cart.id, { stop, x: 0, z: 0, since: system.currentTick }); bed(stop, "redstone_block"); cart.applyImpulse({ x: dx, y: 0, z: dz });
   system.runTimeout(() => { safe(() => bed(stop, "polished_andesite")); }, 20);
   for (const p of riders(cart)) if (p.typeId === "minecraft:player") p.onScreenDisplay.setActionBar(`Next stop: ${STATIONS[stop.next].name}`);
 }
@@ -25,15 +25,22 @@ function push(stop, now) {
   bed(stop, "polished_andesite"); // in case a restart left the power on
   const c = dim().spawnEntity("minecraft:minecart", { x: stop.rail.x + 0.5, y: stop.rail.y + 0.1, z: stop.rail.z + 0.5 }); c.addTag(TAG); fresh.set(c.id, stop); empty.set(c.id, now);
 }
+// A cart can stall behind another one, or where the land ahead was slow to load. Its rider is sent on.
+function onTrip(c, now) {
+  const t = trips.get(c.id); if (!t) return; const { x, z } = c.location;
+  if (Math.hypot(x - t.x, z - t.z) > 0.1) return void Object.assign(t, { x, z, since: now });
+  if (!stalled({ still: now - t.since, atStop: STOPS.some((s) => atStop(c, s)) })) return;
+  const [dx, dz] = onward(t.stop.line, t.stop.dir, x, z); c.applyImpulse({ x: dx, y: 0, z: dz }); t.since = now;
+}
 function tickCarts(now) {
   const seen = new Set();
   for (const c of carts()) {
     seen.add(c.id); const ridden = riders(c).length > 0;
-    if (ridden) { empty.delete(c.id); const s = fresh.get(c.id); if (s) { fresh.delete(c.id); if (atStop(c, s)) launch(c, s); } continue; }
+    if (ridden) { empty.delete(c.id); const s = fresh.get(c.id); if (s) { fresh.delete(c.id); if (atStop(c, s)) launch(c, s); } onTrip(c, now); continue; }
     if (!empty.has(c.id)) empty.set(c.id, now);
     if (idle({ ridden, emptySince: empty.get(c.id), now })) c.remove();
   }
-  for (const m of [empty, fresh]) for (const id of m.keys()) if (!seen.has(id)) m.delete(id);
+  for (const m of [empty, fresh, trips]) for (const id of m.keys()) if (!seen.has(id)) m.delete(id);
 }
 function tickHatch(id, h, now, players) {
   const { lift: l, drop: d } = h, lid = dim().getBlock(l), other = dim().getBlock(d); if (!lid || !other) return;

@@ -30,6 +30,13 @@ export function track(id, dir) {
   });
   return out;
 }
+// Which way a cart at x, z has to go to follow its track
+const tracks = new Map();
+export function onward(id, dir, x, z) {
+  const k = `${id} ${dir}`, t = tracks.get(k) ?? tracks.set(k, track(id, dir)).get(k); let best = 0, d = Infinity;
+  for (let i = 0; i < t.length - 1; i++) { const q = Math.hypot(t[i][0] + 0.5 - x, t[i][1] + 0.5 - z); if (q < d) { d = q; best = i; } }
+  return [t[best + 1][0] - t[best][0], t[best + 1][1] - t[best][1]];
+}
 export const STOPS = Object.entries(LINES).flatMap(([line, { stations }]) => [1, -1].flatMap((dir) => (dir > 0 ? stations : [...stations].reverse()).map((station, i, all) => {
   const p = STATIONS[station].platforms[line], leg = middle(line, dir).find(({ from, to, way }) => (way[0] ? p.z === from[1] && (p.x - from[0]) * (p.x - to[0]) <= 0 : p.x === from[0] && (p.z - from[1]) * (p.z - to[1]) <= 0)), way = leg.way, r = right(way), last = i === all.length - 1;
   return { id: `${line}-${station}-${dir > 0 ? "out" : "back"}`, station, line, dir, way, rail: { x: p.x + 2 * r[0], y: FLOOR + 1, z: p.z + 2 * r[1] }, button: last ? undefined : { x: p.x + r[0], y: FLOOR + 2, z: p.z + r[1] }, last, next: all[i + 1], end: all.at(-1) };
