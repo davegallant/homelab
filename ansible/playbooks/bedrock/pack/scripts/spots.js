@@ -7,5 +7,6 @@ export const SPOTS = {
   cntower: { name: "CN Tower", at: { x: 92.5, y: 65, z: -127.5 }, look: { x: 72, y: 124, z: -128 } },
   edgewalk: { name: "CN Tower EdgeWalk", at: { x: 87.5, y: 233, z: -127.5 }, look: { x: 300, y: 200, z: -127.5 } },
   ranch: { name: "Lon Lon Ranch", at: { x: 148.5, y: 65, z: -61.5 }, look: { x: 148, y: 66, z: 13 } },
+  palace: { name: "Buckingham Palace", at: { x: 90.5, y: 71, z: 113.5 }, look: { x: 90.5, y: 82, z: 146 } },
   colosseum: { name: "Colosseum", at: { x: -195.5, y: 67, z: -96.5 }, look: { x: -233, y: 90, z: -97 } },
 };

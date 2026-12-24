@@ -8,6 +8,7 @@ export const SIGNS = {
   cntower: { at: [91, 68, -124], text: "§l§cCN Tower\n§rToronto, Canada, 1976\n553 m: the world's tallest tower until 2009\nStep into the glass elevator to go up" },
   edgewalk: { at: [84, 235.5, -124], text: "§l§cEdgeWalk\n§rOpened in 2011, 356 m up\nNo railing. Mind the edge" },
   ranch: { at: [142, 68.5, -62], text: "§l§6Lon Lon Ranch\n§rHyrule, home of Talon, Malon and Ingo\nPress the button in the paddock to call Epona\nRide east over the start line to race Ingo" },
+  palace: { at: [101, 74.5, 108], text: "§l§6Buckingham Palace\n§rLondon, home of the monarch since 1837\n775 rooms: try the Throne Room up the Grand Staircase\nThe flag flies over the balcony" },
   colosseum: { at: [-205, 70.5, -101], text: "§l§6Colosseum\n§rRome, opened in 80 AD, with room for 50,000\nSailors worked the awning that shaded the seats\nFight the beasts from the World Menu" },
   fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
 };

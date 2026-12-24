@@ -31,6 +31,9 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   seconds after the four `tickingarea add` lines). It stands west of the castle, x -382..-195, z -202..8. The hypogeum is
   under the sand, down the stairs beside either long-end entrance. A natural dungeon lies below the south stands, so the
   foundation there is shallow. `pack/scripts/arena.js` runs the wave fights; `lab/acts/arena.mjs` tests every wave.
+- Buckingham Palace at full size, with furnished rooms, the forecourt and the Victoria Memorial: `palace.mjs`, placed like the
+  landmarks as `palace` (about 18,600 commands, 20 minutes), then `road-mall`, which joins it to the castle road. It stands
+  south-west of the ranch, x 20..161, z 58..266. `palace.json` is the ground from before, from `lab/acts/survey.mjs`.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch) and `road-coast`. They follow the
   ground in `roads.json`, recorded before they were built. `pimp:build force` closes both gates; place the roads again.

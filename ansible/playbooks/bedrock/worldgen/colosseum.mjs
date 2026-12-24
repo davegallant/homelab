@@ -131,7 +131,7 @@ export function colosseum() {
 // Boxes that rebuild a grid when placed in order. The commonest blocks go first and may run through later ones.
 export function gridBoxes(grid, names, [W, H, D], [X, Y, Z]) {
   const count = new Array(names.length).fill(0); for (const q of grid) count[q]++;
-  const loose = (b) => /^(lantern|.*_carpet)/.test(names[b]), order = names.map((_, i) => i).slice(2).sort((a, b) => loose(a) - loose(b) || count[b] - count[a]); order.unshift(1);
+  const loose = (b) => /^(lantern|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy|.*azalea$|flower_pot)/.test(names[b]), order = names.map((_, i) => i).slice(2).sort((a, b) => loose(a) - loose(b) || count[b] - count[a]); order.unshift(1);
   const rank = new Array(names.length).fill(-1); order.forEach((b, i) => { rank[b] = i; }); const done = new Uint8Array(grid.length), boxes = []; let min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
   const at = (x, y, z) => (y * D + z) * W + x;
   for (const b of order) for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {

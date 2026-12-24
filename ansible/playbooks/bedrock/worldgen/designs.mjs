@@ -1,10 +1,11 @@
 // Every design that console commands or the test world can place: its boxes in order, its bounds and the land to load
 import { LANDMARKS, Cells, boxes, bounds } from "./landmarks.mjs";
 import { colosseum } from "./colosseum.mjs";
+import { palace } from "./palace.mjs";
 import { ROADS } from "./roads.mjs";
-export const NAMES = [...Object.keys(LANDMARKS), "colosseum", ...Object.keys(ROADS).map((r) => `road-${r}`)];
+export const NAMES = [...Object.keys(LANDMARKS), "colosseum", "palace", ...Object.keys(ROADS).map((r) => `road-${r}`)];
 export function design(name) {
-  if (name === "colosseum") { const c = colosseum(); return { boxes: c.boxes, bounds: c.bounds, areas: areas(c.bounds) }; }
+  if (name === "colosseum" || name === "palace") { const c = name === "palace" ? palace() : colosseum(); return { boxes: c.boxes, bounds: c.bounds, areas: areas(c.bounds) }; }
   const way = ROADS[name.replace(/^road-/, "")], l = LANDMARKS[name] ?? (way && { cells: new Cells() }); if (way) way(l.cells); if (!l) throw new Error(`Pick a design: ${NAMES.join(", ")}`);
   const b = bounds(l.cells); return { boxes: boxes(l.cells), bounds: b, areas: areas(b) };
 }

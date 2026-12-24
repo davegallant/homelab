@@ -9,6 +9,7 @@ import { crabDone } from "./crabbuild.js";
 import { ARCHES } from "./arches.js";
 import { SPOTS } from "./spots.js";
 import { inRanch } from "./ranch.js";
+import { inPalace } from "./palace.js";
 import { SEAT, inColosseum } from "./colosseum.js";
 import { TAG, MIDDLE, leave, startArena, tickArena, clearMobs, onWin } from "./arena.js";
 import { ranchBuilt } from "./ranchlife.js";
@@ -126,7 +127,7 @@ export function startFeatures(isDone) {
   world.afterEvents.itemUse.subscribe(({ source, itemStack }) => { if (done() && itemStack.typeId === STAR) menu(source).catch((e) => console.warn(`[pimp] ${e}`)); });
   world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(safely(() => { if (player.isValid) { leave(player); if (done()) giveStar(player); } }), 20));
   world.afterEvents.entitySpawn.subscribe(({ entity }) => system.runTimeout(safely(() => {
-    if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location)) || (inRanch(entity.location) && ranchBuilt()) || inColosseum(entity.location)) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
+    if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location)) || (inRanch(entity.location) && ranchBuilt()) || inColosseum(entity.location) || inPalace(entity.location)) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
   }), 2));
   system.runInterval(safely(clearArches), 100);
   let signed = "";

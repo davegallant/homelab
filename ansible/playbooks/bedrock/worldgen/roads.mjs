@@ -3,13 +3,14 @@ import { readFileSync } from "node:fs";
 import { hash } from "../pack/scripts/fuji.js";
 
 const GROUND = new Map(); // "x,z" -> { y, wet, built }
-for (const [x1, z, row] of JSON.parse(readFileSync(new URL("roads.json", import.meta.url), "utf8"))) row.split(";").forEach((v, i) => { const [y, built] = v.replace("~", "").split("!"); GROUND.set(`${x1 + i},${z}`, { y: +y, wet: v[0] === "~", built }); });
+for (const file of ["palace.json", "roads.json"]) for (const [x1, z, row] of JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"))) row.split(";").forEach((v, i) => { const [y, built] = v.replace("~", "").split("!"); GROUND.set(`${x1 + i},${z}`, { y: +y, wet: v[0] === "~", built }); });
 export const ground = (x, z) => GROUND.get(`${x},${z}`);
 const slab = (id) => `${id}_slab|minecraft:vertical_half=bottom`, lamp = (hanging) => `lantern|hanging=${hanging}`, pick = (list, x, z) => list[Math.floor(hash(x, z, 7) * list.length)];
 const RISE = { e: 0, w: 1, s: 2, n: 3 }, stair = (id, d) => `${id}_stairs|weirdo_direction=${RISE[d]},upside_down_bit=false`;
 const STYLES = {
   stone: { deck: ["stone_bricks", "cobblestone", "stone_bricks", "andesite"], slab: "stone_brick", rail: "stone_brick_wall", pier: "stone_bricks", post: "spruce_fence" },
   roman: { deck: ["smooth_sandstone", "cut_sandstone", "smooth_sandstone"], slab: "smooth_sandstone", rail: "sandstone_wall", pier: "smooth_sandstone", post: "sandstone_wall" },
+  mall: { deck: ["brick_block"], slab: "brick", rail: "stone_brick_wall", pier: "stone_bricks", post: "polished_blackstone_wall" },
   ranch: { deck: ["spruce_planks"], slab: "spruce", rail: "spruce_fence", pier: "spruce_log|pillar_axis=y", post: "spruce_fence" },
 };
 
@@ -73,6 +74,16 @@ export const ROADS = {
     road(c, { corners: [[-16, -41], [4, -43], [24, -60], [40, -84], [59, -111]], from: 67, to: 64, wide: 5, style: "stone" });
     road(c, { corners: [[88, -115], [98, -110], [122, -95], [143, -83], [148, -72]], from: 64, to: 63, wide: 5, style: "ranch", spans: [[5, 71, 5]] });
     return { view: [-15.5, 68, -40.5] };
+  },
+  // The Mall: a red avenue lined with trees, from the castle road to the Victoria Memorial
+  mall(c) {
+    const { pts, h } = road(c, { corners: [[17, -50], [23, -34], [26, -12], [28, 8], [38, 28], [58, 48], [73, 62], [80, 71]], from: 66, to: 70, wide: 9, style: "mall" });
+    for (let i = 10; i < pts.length - 16; i += 9) for (const e of [-1, 1]) {
+      const [p, q] = [pts[i - 1], pts[i + 1]], l = Math.hypot(q[0] - p[0], q[1] - p[1]), x = Math.round(pts[i][0] - ((q[1] - p[1]) / l) * 9 * e), z = Math.round(pts[i][1] + ((q[0] - p[0]) / l) * 9 * e), g = ground(x, z); if (!g || g.wet || g.built || Math.abs(g.y - h[i]) > 5) continue;
+      for (let f = 4; f <= 7; f++) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.hypot(a, b) <= (f > 6 ? 1.2 : 2.3) && ground(x + a, z + b)) c.put(x + a, g.y + f, z + b, "oak_leaves|persistent_bit=true"); c.box(x, g.y + 1, z, x, g.y + 5, z, "oak_log|pillar_axis=y"); c.put(x, g.y, z, "dirt");
+    }
+    for (const [k, b] of c) if (b === "stone_brick_wall" && +k.split(",")[2] >= 60) c.set(k, "air"); // the palace grounds are level with it here
+    return { view: [80.5, 71, 70.5] };
   },
   // Short paths on the shore: Thousand Gates to the crab claw, and the claw to the pumpkin's pier
   coast(c) {
