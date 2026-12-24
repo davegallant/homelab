@@ -21,4 +21,8 @@ test("a mummy sleeps until someone comes close, then wakes, follows without touc
     assert.deepEqual(states, ["asleep", "opening", "rising", "awake", "back", "lying", "closing", "asleep"]);
   }
 });
+test("the lid never closes on a visitor who steps in", () => {
+  const m = new Mummy({ ...COFFINS[0] }), at = bed(m.coffin), run = (until, people) => { for (let t = 0; t < 3000 && m.state !== until; t++) m.tick(people, [m]); assert.equal(m.state, until); };
+  run("awake", [at]); run("closing", []); for (let t = 0; t < 10; t++) m.tick([], [m]); m.tick([at], [m]); assert.equal(m.state, "opening"); run("awake", [at]); assert.equal(m.coffin.lidNow, 2);
+});
 test("mummies stand on the floor, the coffin's edge or its lid", () => { const c = { ...COFFINS[0], lidNow: 2 }; assert.equal(floor([c], c.x + 5, c.z), 0); assert.equal(floor([c], c.x + 1.5, c.z + 1.5), 1); assert.equal(floor([c], c.x - 0.5, c.z + 1.5), 1.5); assert.equal(floor([c], c.x + 0.5, c.z + 1.5), 0.05); });

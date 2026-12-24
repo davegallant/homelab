@@ -44,6 +44,7 @@ export class Mummy {
       this.walk(home, []); return undefined;
     }
     if (this.state === "lying") return n >= RISE ? this.go("closing") : undefined;
+    if (people.length) return this.go("opening"); // never close the lid on a visitor
     c.lidNow = n < OPEN / 2 ? 1 : 0; if (n >= OPEN) { this.reset(); return undefined; } return n === 1 || n === OPEN / 2 ? "scrape" : undefined;
   }
   face(p) { this.yaw = (Math.atan2(this.at.x - p.x, p.z - this.at.z) * 180) / Math.PI; }
