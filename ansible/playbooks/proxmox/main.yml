@@ -1,0 +1,93 @@
+---
+# Disk health on the Proxmox hosts. Only they can read SMART: the TrueNAS and
+# cinema VMs see virtual disks. Not part of playbooks/main.yml; run it with
+# `just run proxmox`. See README.md.
+- name: Install proxmox
+  hosts: proxmox
+  gather_facts: false
+  vars:
+    proxmox_system_mail_matcher: system-mail
+    proxmox_notification_target: gotify
+  tasks:
+    # Proxmox turns root's mail (smartd, cron) into a notification of severity
+    # "unknown", which the default matcher (error, warning) drops.
+    - name: Read notification matchers
+      ansible.builtin.command:
+        argv: [pvesh, get, /cluster/notifications/matchers, --output-format, json]
+      register: proxmox_matchers
+      changed_when: false
+      check_mode: false
+      run_once: true
+
+    # The matcher lives in /etc/pve, which both hosts share.
+    - name: Send system mail to Gotify
+      ansible.builtin.command:
+        argv:
+          - pvesh
+          - create
+          - /cluster/notifications/matchers
+          - --name
+          - "{{ proxmox_system_mail_matcher }}"
+          - --match-field
+          - exact:type=system-mail
+          - --target
+          - "{{ proxmox_notification_target }}"
+          - --comment
+          - Send root mail such as smartd warnings to Gotify (managed by Ansible)
+      when: >-
+        proxmox_system_mail_matcher not in
+        (proxmox_matchers.stdout | from_json | map(attribute='name'))
+      changed_when: true
+      run_once: true
+
+    # Without this database Postfix defers all of root's mail.
+    - name: Build the mail alias database
+      ansible.builtin.command:
+        argv: [newaliases]
+        creates: /etc/aliases.db
+      register: proxmox_mail_aliases
+
+    # A running delivery process does not notice the new database.
+    - name: Reload Postfix to use the new alias database # noqa: no-handler
+      ansible.builtin.systemd_service:
+        name: postfix
+        state: reloaded
+      when: proxmox_mail_aliases is changed
+
+    # The forwarded mail arrives without a sound; this push does not.
+    - name: Copy the smartd Gotify hook
+      ansible.builtin.copy:
+        src: smartd-gotify.sh
+        # run-parts skips names with a dot.
+        dest: /etc/smartmontools/run.d/20gotify
+        mode: "0755"
+
+    - name: Copy smartd.conf
+      ansible.builtin.copy:
+        src: smartd.conf
+        dest: /etc/smartd.conf
+        mode: "0644"
+        backup: true
+        validate: smartd -q showtests -c %s
+      register: proxmox_smartd_config
+
+    - name: Restart smartd when its config changes # noqa: no-handler
+      ansible.builtin.systemd_service:
+        name: smartmontools
+        state: restarted
+      when: proxmox_smartd_config is changed
+
+    - name: Enable smartd
+      ansible.builtin.systemd_service:
+        name: smartmontools
+        enabled: true
+        state: started
+
+    # Only with `--tags smartd_test`: sends one real warning from each host
+    # along the same path as a disk failure.
+    - name: Send a test disk warning
+      ansible.builtin.command:
+        argv: [smartd, -q, onecheck, -c, "-"]
+        stdin: /dev/nvme0 -a -m root -M test -M exec /usr/share/smartmontools/smartd-runner
+      changed_when: true
+      tags: [never, smartd_test]
