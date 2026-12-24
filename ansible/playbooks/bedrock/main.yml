@@ -110,6 +110,7 @@
       loop:
         - ~/data/development_behavior_packs/castle
         - ~/data/development_behavior_packs/snow
+        - ~/data/resource_packs/guards
         - ~/data/worlds/Bedrock level
 
     # Code goes first and on its own: "reload" applies it with everyone still playing, while the rest needs a restart.
@@ -136,6 +137,15 @@
         mode: "0644"
         directory_mode: "0755"
       register: bedrock_snow
+
+    # What the palace guards look like. Players download it when they join.
+    - name: Copy guards resource pack
+      ansible.builtin.copy:
+        src: guards/pack/
+        dest: "~/data/resource_packs/guards/"
+        mode: "0644"
+        directory_mode: "0755"
+      register: bedrock_guards
 
     - name: Tell the castle pack about the other worlds
       ansible.builtin.template:
@@ -297,7 +307,7 @@
         project_name: root
         state: restarted
         services: [bedrock]
-      when: bedrock_pack.changed or bedrock_snow.changed or bedrock_pack_lists.changed
+      when: bedrock_pack.changed or bedrock_snow.changed or bedrock_guards.changed or bedrock_pack_lists.changed
       register: bedrock_restarted
 
     - name: Reload bedrock's scripts without disconnecting anyone # noqa: no-handler

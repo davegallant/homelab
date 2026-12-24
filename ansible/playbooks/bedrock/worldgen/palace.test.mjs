@@ -7,6 +7,7 @@ import { GROUND as G, PALACE as P, inPalace } from "../pack/scripts/palace.js";
 import { SITE } from "../pack/scripts/ranch.js";
 
 const { grid, names, size: [W, H, D], from: [X0, Y0, Z0], boxes, cells, view } = palace(), at = (x, f, z) => cells.get(`${x},${G + f},${z}`), mall = new Cells(); ROADS.mall(mall);
+const DEPTH = D;
 const soft = (b) => b === undefined || /^(air|lantern|light_block|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy)/.test(b), tall = (b) => /_wall$|fence$|iron_bars|glass_pane/.test(b ?? ""), half = (b) => /_slab\|.*bottom/.test(b ?? "");
 const seen = new Set(), queue = [[90, 1, 113]]; seen.add("90,1,113");
 while (queue.length) { const [x, f, z] = queue.pop(); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const h of [f, f + 1, f - 1]) { const p = x + i, q = z + j, k = `${p},${h},${q}`, floor = at(p, h - 1, q); if (seen.has(k) || soft(floor) || tall(floor) || !soft(at(p, h, q)) || !soft(at(p, h + 1, q)) || (h > f && !soft(at(x, f + 2, z))) || (h < f && !soft(at(p, f + 1, q)))) continue; seen.add(k); queue.push([p, h, q]); } }
@@ -29,4 +30,12 @@ test("The Mall is level enough to ride from the castle road to the memorial", ()
   const solid = (b) => b && !/^(air|lantern)/.test(b), top = (x, z, near) => { const out = []; for (let y = Math.floor(near) - 2; y <= near + 2; y++) { const b = mall.get(`${x},${y},${z}`); if (solid(b) && !/_wall|leaves|log/.test(b) && !solid(mall.get(`${x},${y + 1},${z}`)) && !solid(mall.get(`${x},${y + 2},${z}`))) out.push(half(b) ? y + 0.5 : y + 1); } return out; };
   const start = [17, top(17, -49, 67)[0], -49], went = new Set([start.join()]), q = [start]; let far = -99; while (q.length) { const [x, h, z] = q.pop(); far = Math.max(far, z); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const g of top(x + i, z + j, h)) { const k = [x + i, g, z + j].join(); if (Math.abs(g - h) <= 0.5 && !went.has(k)) { went.add(k); q.push([x + i, g, z + j]); } } } assert(far >= 68, `stops at z ${far}`);
   for (const k of mall.keys()) { const [x, y, z] = k.split(",").map(Number); assert(ground(x, z), k); assert(!(x >= SITE.x1 && z <= SITE.z2), k); }
+});
+test("inside stairs have headroom, meet a floor at the top, and no floor ends in an open drop", () => {
+  const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], bad = []; let stairs = 0;
+  grid.forEach((b, i) => { const m = /^quartz_stairs\|weirdo_direction=(\d),upside_down_bit=false/.exec(names[b]); if (!m) return; stairs++; const x = X0 + (i % W), f = Math.floor(i / W / DEPTH) + Y0 - G, z = Z0 + (Math.floor(i / W) % DEPTH), [dx, dz] = D[m[1]];
+    if (![1, 2, 3].every((k) => soft(at(x, f + k, z)))) bad.push(`low ${x},${f},${z}`); const up = /stairs/.test(at(x + dx, f + 1, z + dz) ?? "") ? 2 : 1; if (!soft(at(x + dx, f + up, z + dz)) || !soft(at(x + dx, f + up + 1, z + dz))) bad.push(`blocked ${x},${f},${z}`); });
+  assert(stairs > 100); const inner = (x, z) => x > P.x1 && x < P.x2 && z > P.z1 && z < P.z2;
+  for (const k of seen) { const [x, f, z] = k.split(",").map(Number); if (f < 8 || f > 16 || !inner(x, z) || /stairs/.test(at(x, f - 1, z))) continue; for (const [i, j] of D) if (inner(x + i, z + j) && [1, 0, -1, -2, -3, -4].every((h) => soft(at(x + i, f + h, z + j)))) bad.push(`drop ${k}`); }
+  assert.deepEqual(bad, []);
 });

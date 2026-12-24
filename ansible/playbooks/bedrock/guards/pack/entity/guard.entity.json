@@ -1,0 +1,38 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:guard",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "v0": "textures/entity/guard0",
+        "v1": "textures/entity/guard1",
+        "v2": "textures/entity/guard2"
+      },
+      "geometry": {
+        "default": "geometry.pimp.guard"
+      },
+      "animations": {
+        "march": "animation.pimp.guard.march",
+        "stand": "animation.pimp.guard.stand",
+        "look": "animation.pimp.guard.look"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          {
+            "march": "q.property('pimp:march')"
+          },
+          {
+            "stand": "!q.property('pimp:march')"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pimp.guard"
+      ]
+    }
+  }
+}

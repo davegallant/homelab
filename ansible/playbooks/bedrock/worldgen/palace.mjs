@@ -9,7 +9,7 @@ import { gridBoxes } from "./colosseum.mjs";
 const EDGE = 10, LOW = -8, HIGH = 50, X0 = S.x1 - EDGE, Z0 = S.z1 - EDGE, W = S.x2 - S.x1 + 1 + 2 * EDGE, D = S.z2 - S.z1 + 1 + 2 * EDGE, H = HIGH - LOW + 1;
 const STONE = "smooth_quartz", RUSTIC = "quartz_bricks", LINE = "polished_diorite", PILASTER = "quartz_pillar|pillar_axis=y", BAND = "quartz_block", FRAME = "bone_block|pillar_axis=y", GLASS = "glass_pane", GOLD = "gold_block", BARS = "iron_bars", LEAD = "deepslate_tiles", GRAVEL = "granite";
 const RISE = { e: 0, w: 1, s: 2, n: 3 }, stair = (kind, d, down = false) => `${kind}_stairs|weirdo_direction=${RISE[d]},upside_down_bit=${down}`, slab = (kind, half = "bottom") => `${kind}_slab|minecraft:vertical_half=${half}`;
-const HANG = "lantern|hanging=true", STAND = "lantern|hanging=false", CANDLES = "white_candle|candles=2,lit=true", LEAVES = "oak_leaves|persistent_bit=true", PARQUET = ["dark_oak_planks", "spruce_planks"];
+const HANG = "lantern|hanging=true", STAND = "lantern|hanging=false", CANDLES = "white_candle|candles=2,lit=true", LEAVES = "oak_leaves|persistent_bit=true", RAIL = "diorite_wall", PARQUET = ["dark_oak_planks", "spruce_planks"];
 const CX = 90.5, across = (x) => Math.abs(x - CX) - 0.5, along = (z) => Math.abs(z - 193);
 export const FLOORS = [{ f: 1, top: 6 }, { f: 8, top: 14 }, { f: 16, top: 19 }], ROOF = 20;
 // Bays of five: a pilaster, wall, a window two wide, wall
@@ -89,15 +89,19 @@ export function palace() {
   const DIV = [12, 27, 42], doorsAt = (list, z) => list.flatMap((a) => both(CX + a + 0.5).map((x) => [Math.min(x, x), z]));
   // North range: rooms on the forecourt, the Principal Corridor behind
   for (const s of [-1, 1]) { const X = (a) => (s > 0 ? 91 + a : 90 - a), near = (a) => (s > 0 ? X(a) : X(a) - 1);
-    wall(X(12), 147, X(12), 159, [[X(12), 156]]); wall(Math.min(X(13), X(51)), 154, Math.max(X(13), X(51)), 154, [[near(19), 154], [near(34), 154], [near(46), 154]]); for (const a of [27, 42]) wall(X(a), 147, X(a), 153, [[X(a), 150]]);
-    for (const z of [160, 217]) wall(Math.min(X(39), X(52)) + (s > 0 ? 0 : 0), z, Math.max(X(39), X(52)), z, [[near(45), z]]);
+    wall(X(12), 147, X(12), 159, [[X(12), 156]]); wall(Math.min(X(13), X(51)), 154, Math.max(X(13), X(51)), 154, [[near(19), 154], [near(34), 154], [near(46), 154]]); wall(X(27), 147, X(27), 153, [[X(27), 150]]); for (const [l, z] of [[0, 150], [1, 149], [2, 151]]) wall(X(42), 147, X(42), 153, [[X(42), z]], [l]); // the stairs climb out through the top door
+    const ends = [Math.min(X(39), X(52)), Math.max(X(39), X(52))]; wall(ends[0], 160, ends[1], 160, [[near(45), 160]], s > 0 ? [0, 1, 2] : [0, 1]); if (s < 0) wall(ends[0], 160, ends[1], 160, [], [2]); // the Ballroom has no upper floor
+    for (const [l, a] of [[0, 40], [1, s > 0 ? 40 : 50], [2, s > 0 ? 40 : undefined]]) wall(ends[0], 217, ends[1], 217, a ? [[near(a), 217]] : [], [l]);
     // South range: state rooms towards the garden, a gallery along the middle, rooms towards the quadrangle
-    wall(Math.min(X(0), X(51)), 232, Math.max(X(0), X(51)), 232, [[near(6), 232], [near(19), 232], [near(34), 232], [near(46), 232]]); wall(Math.min(X(7), X(51)), 224, Math.max(X(7), X(51)), 224, [[near(14), 224], [near(34), 224], [near(46), 224], [near(42), 224]]);
-    for (const a of DIV) wall(X(a), 233, X(a), 239, [[X(a), 235]]); for (const a of [7, 27, 42]) wall(X(a), 218, X(a), 223, a === 7 ? [] : [[X(a), 220]]); wall(X(42), 225, X(42), 231, [[X(42), 228]]);
+    wall(Math.min(X(0), X(51)), 232, Math.max(X(0), X(51)), 232, [[near(6), 232], [near(19), 232], [near(34), 232], [near(46), 232]]); wall(Math.min(X(7), X(51)), 224, Math.max(X(7), X(51)), 224, [[near(14), 224], [near(34), 224], [near(46), 224]], [0]); wall(Math.min(X(7), X(51)), 224, Math.max(X(7), X(51)), 224, [[near(14), 224], [near(34), 224]], [1, 2]); box(X(43), 16, 224, X(43), 18, 224, "air");
+    for (const a of DIV) wall(X(a), 233, X(a), 239, [[X(a), 235]]); for (const a of [7, 27]) wall(X(a), 218, X(a), 223, a === 7 ? [] : [[X(a), 220]]); for (const [l, z] of [[0, 220], [1, 220], [2, 222]]) wall(X(42), 218, X(42), 223, [[X(42), z]], [l]); wall(X(42), 225, X(42), 231, [[X(42), 228]]);
     // Corner staircases
     const steps = (a, f, z, up) => { put(X(a), f, z, stair("quartz", (up > 0) === (s > 0) ? "e" : "w")); };
     for (const z0 of [147, 218]) { for (let k = 0; k < 7; k++) for (const z of [z0, z0 + 1]) { steps(44 + k, 1 + k, z, 1); if (k) box(X(44 + k), 1, z, X(44 + k), k, z, STONE); box(X(44 + k), 2 + k, z, X(44 + k), 5 + k, z, "air"); } for (let a = 44; a <= 49; a++) for (const z of [z0, z0 + 1]) if (a < 50) { put(X(a), 7, z, a - 44 + 1 === 7 ? get(X(a), 7, z) : "air"); }
-      for (let k = 0; k < 8; k++) for (const z of [z0 + 4, z0 + 5]) { steps(50 - k, 8 + k, z, -1); if (k) box(X(50 - k), 8, z, X(50 - k), 7 + k, z, STONE); box(X(50 - k), 9 + k, z, X(50 - k), Math.min(19, 12 + k), z, "air"); } }
+      for (let k = 0; k < 8; k++) for (const z of [z0 + 4, z0 + 5]) { steps(50 - k, 8 + k, z, -1); if (k) box(X(50 - k), 8, z, X(50 - k), 7 + k, z, STONE); box(X(50 - k), 9 + k, z, X(50 - k), Math.min(19, 12 + k), z, "air"); }
+      // Rails round both stairwells
+      const rail = (a, f, z) => { if (air(X(a), f, z) && !air(X(a), f - 1, z)) put(X(a), f, z, RAIL); };
+      for (let a = 44; a <= 49; a++) rail(a, 8, z0 + 2); for (const z of [z0, z0 + 1]) rail(43, 8, z); for (let a = 44; a <= 47; a++) for (const z of [z0 + 3, z0 + 6]) rail(a, 16, z); for (const z of [z0 + 3, z0 + 4, z0 + 5, z0 + 6]) rail(48, 16, z); }
     // Side ranges: a corridor on the quadrangle side
     if (s > 0) { wall(134, 161, 134, 216, [166, 176, 186, 196, 206, 212].map((z) => [134, z]), [1, 2]); for (const z of [171, 181, 191, 201]) wall(135, z, 142, z, [], [1, 2]); wall(131, 188, 142, 188, [[136, 188]], [0]); }
     else wall(39, 188, 50, 188, [[44, 188]], [0]);
@@ -110,7 +114,7 @@ export function palace() {
   const table = (x1, z1, x2, z2, f, wood = "dark_oak") => { box(x1, f, z1, x2, f, z2, slab(wood, "top")); for (let x = x1; x <= x2; x += 3) put(x, f + 1, Math.round((z1 + z2) / 2), CANDLES); };
   const hearth = (x, f, z, dz) => { box(x - 1, f, z, x + 2, f + 2, z, STONE); box(x, f, z, x + 1, f, z, "campfire"); box(x, f + 1, z, x + 1, f + 1, z, "air"); put(x - 1, f + 3, z, CANDLES); put(x + 2, f + 3, z, CANDLES); };
   const bed = (x, f, z, colour) => { box(x, f, z, x + 1, f, z + 2, `${colour}_wool`); box(x, f, z, x + 1, f, z, "white_wool"); box(x - 1, f, z - 0, x - 1, f + 2, z, "dark_oak_fence"); box(x + 2, f, z, x + 2, f + 2, z, "dark_oak_fence"); for (const q of [x - 1, x + 2]) box(q, f, z + 3, q, f + 2, z + 3, "dark_oak_fence"); box(x - 1, f + 3, z, x + 2, f + 3, z + 3, `${colour}_wool`); };
-  const picture = (x, f, z, turn, i) => { const c = ["blue", "red", "green", "yellow", "purple", "cyan", "orange", "light_blue"][i % 8]; for (let k = -1; k <= 2; k++) for (let q = -1; q <= 2; q++) { const edge = k < 0 || k > 1 || q < 0 || q > 1, at = turn ? [x, f + q, z + k] : [x + k, f + q, z]; if (/terracotta|smooth_quartz/.test(get(...at))) put(...at, edge ? GOLD : `${c}_glazed_terracotta|facing_direction=${2 + ((k + 2 * q) % 4)}`); } };
+  const pictures = [], picture = (x, f, z, turn, i) => { pictures.push([x, f, z]); const c = ["blue", "red", "green", "yellow", "purple", "cyan", "orange", "light_blue"][i % 8]; for (let k = -1; k <= 2; k++) for (let q = -1; q <= 2; q++) { const edge = k < 0 || k > 1 || q < 0 || q > 1, at = turn ? [x, f + q, z + k] : [x + k, f + q, z]; if (/terracotta|smooth_quartz/.test(get(...at))) put(...at, edge ? GOLD : `${c}_glazed_terracotta|facing_direction=${2 + ((k + 2 * q) % 4)}`); } };
   const drapes = (z, inner, colour, x1, x2) => { for (let x = x1; x <= x2; x++) if (bayX(x) === "w" && air(x, 9, inner)) box(x, 8, inner, x, 13, inner, `${colour}_wool`); };
   const each = (f) => { for (const s of [-1, 1]) f(s, (a) => (s > 0 ? 91 + a : 90 - a), (a, b) => (s > 0 ? [91 + a, 91 + b] : [90 - b, 90 - a])); };
 
@@ -149,6 +153,7 @@ export function palace() {
   box(83, 1, 217, 98, 6, 217, (x) => (across(x) <= 1 || across(x) === 4 || across(x) === 5 ? "air" : undefined));
   for (let x = 48; x <= 133; x += 6) for (const z of [225, 231]) if (x % 12 && air(x, 1, z)) box(x, 1, z, x, 6, z, "polished_granite"); carpet(50, 227, 131, 229, 1, "red", "yellow"); for (let x = 54; x <= 130; x += 8) put(x, 6, 228, HANG);
   box(87, 7, 218, 94, 7, 224, "air"); for (let k = 0; k < 7; k++) { box(87, 1, 219 + k, 94, k, 219 + k, STONE); box(87, k + 1, 219 + k, 94, k + 1, 219 + k, (x) => (x === 87 || x === 94 ? BAND : stair("quartz", "s"))); for (const x of [87, 94]) put(x, k + 2, 219 + k, GOLD); box(88, k + 2, 219 + k, 93, Math.min(k + 6, 14), 219 + k, "air"); }
+  for (const x of [86, 95]) for (let z = 218; z <= 225; z++) if (air(x, 8, z)) put(x, 8, z, RAIL); // the landing above the stairs
   for (const x of [83, 98]) for (const f of [6, 14]) put(x, f, 221, HANG);
   // The bow at the back, three floors tall
   for (let x = 79; x <= 102; x++) for (let z = P.z2; z <= P.z2 + 7; z++) { const r = Math.hypot(x - CX, (z - P.z2) * 1.45); if (r > 10.2) continue; const shell = Math.hypot(Math.abs(x - CX) + 1, (z - P.z2) * 1.45) > 10.2 || Math.hypot(x - CX, (z + 1 - P.z2) * 1.45) > 10.2; if (z === P.z2 && !shell) { for (const { f, top } of FLOORS) box(x, f, z, x, top, z, "air"); continue; } if (z === P.z2) continue;
@@ -168,27 +173,52 @@ export function palace() {
     const [x1, x2] = span(8, 26), m = Math.floor((x1 + x2) / 2); drapes(QUAD.z2 + 1, 218, s > 0 ? "red" : "green", x1, x2); carpet(x1, 219, x2, 223, 8, s > 0 ? "red" : "green", s > 0 ? "red" : "yellow"); for (const x of [x1 + 3, m, x2 - 4]) chandelier(x, 221, 14);
     if (s > 0) { box(x2 - 3, 8, 218, x2, 8, 223, "polished_blackstone"); box(x2 - 3, 9, 219, x2, 9, 222, "red_carpet"); for (const z of [220, 221]) { put(x2 - 1, 9, z, stair("mangrove", "e")); put(x2, 9, z, "red_wool"); put(x2, 10, z, GOLD); } box(x2 - 2, 13, 219, x2, 13, 222, "red_wool"); box(x2 - 3, 13, 219, x2 - 3, 13, 222, GOLD); for (const z of [218, 223]) box(x2 - 3, 9, z, x2 - 3, 13, z, GOLD); }
     else { sofa(m - 5, m - 3, 8, 222, "s", "warped"); sofa(m + 3, m + 5, 8, 222, "s", "warped"); table(m, 221, m + 1, 221, 8); }
-    for (const l of [0]) { const [a, b] = span(28, 41); box(a, 1, 218, b, 3, 218, (x, f, z) => (bayX(x) === "g" || !air(x, f, z) ? undefined : "bookshelf")); chandelier(Math.floor((a + b) / 2), 221, 6); table(a + 3, 221, b - 3, 221, 1); }
+    for (const l of [0]) { const [a, b] = span(28, 41); box(a, 1, 218, b, 3, 218, (x, f, z) => (bayX(x) === "g" || across(x) > 38 || !air(x, f, z) ? undefined : "bookshelf")); chandelier(Math.floor((a + b) / 2), 221, 6); table(a + 3, 221, b - 3, 221, 1); }
     { const [a, b] = span(28, 41); carpet(a, 219, b, 223, 8, "purple", "yellow"); chandelier(Math.floor((a + b) / 2), 221, 14); }
   });
   // The Picture Gallery runs through two floors to a glass roof
   box(50, 15, 225, 131, 15, 231, (x) => (across(x) < 41 ? "air" : undefined)); box(50, 20, 226, 131, 26, 230, (x, f, z) => (across(x) < 40 ? (f === 20 || (f === 21 && z !== 226 && z !== 230) ? "glass" : "air") : undefined)); box(50, 21, 226, 131, 26, 230, (x, f) => (across(x) < 40 && f > 20 ? "air" : undefined));
-  carpet(52, 227, 129, 229, 8, "red", "yellow"); for (let x = 54, i = 0; x < 130; x += 6, i++) for (const z of [224, 232]) if (![87, 88, 89, 90, 91, 92, 93, 94].includes(x + (z === 224 ? 0 : 99))) picture(x, 10, z, false, i + (z === 224 ? 0 : 3)); for (let x = 58; x < 128; x += 11) for (const z of [225, 231]) if (air(x, 8, z)) { put(x, 8, z, STONE); put(x, 9, z, "diorite_wall"); put(x, 10, z, x % 2 ? BAND : GOLD); }
-  for (let x = 60; x <= 122; x += 12) { put(x, 8, 228, "dark_oak_planks"); put(x + 1, 8, 228, "dark_oak_planks"); }
+  carpet(52, 227, 129, 229, 8, "red", "yellow"); for (let x = 54, i = 0; x < 130; x += 6, i++) for (const z of [224, 232]) if (![87, 88, 89, 90, 91, 92, 93, 94].includes(x + (z === 224 ? 0 : 99))) picture(x, 10, z, false, i + (z === 224 ? 0 : 3)); for (let x = 58; x < 128; x += 11) for (const z of [225, 231]) if (air(x, 8, z) && !(z === 225 && across(x) < 6)) /* the head of the stairs */ { put(x, 8, z, STONE); put(x, 9, z, "diorite_wall"); put(x, 10, z, x % 2 ? BAND : GOLD); }
+  for (let x = 60; x <= 122; x += 12) { put(x, 8, 228, slab("dark_oak")); put(x + 1, 8, 228, slab("dark_oak")); }
+
+  /* ---- Furniture for the quieter rooms. It only goes where there is floor and space ---- */
+  const free = (x, f, z) => air(x, f, z) && air(x, f + 1, z) && !air(x, f - 1, z), add = (x, f, z, b) => { if (free(x, f, z)) put(x, f, z, b); }, row = (x1, x2, f, z, b) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) add(x, f, z, b); };
+  const tub = (x, f, z) => add(x, f, z, "flowering_azalea"), lamp = (x, f, z, wood = "dark_oak") => { if (free(x, f, z)) { put(x, f, z, `${wood}_planks`); put(x, f + 1, z, STAND); } };
+  const desk = (x, f, z, wood = "dark_oak") => { if (![0, 1, 2].every((k) => free(x + k, f, z) && free(x + k, f, z + 1))) return; for (const k of [0, 1, 2]) put(x + k, f, z, slab(wood, "top")); put(x, f + 1, z, CANDLES); put(x + 1, f, z + 1, stair(wood, "s")); };
+  const shelves = (x1, x2, f, z, tall) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) for (let q = f; q < f + tall && air(x, q, z); q++) put(x, q, z, "bookshelf"); };
+  each((s, X, span) => {
+    // Quadrangle side, ground floor: the 1844 Room and the Household Dining Room
+    { const [x1, x2] = span(8, 26), m = Math.floor((x1 + x2) / 2), colour = s > 0 ? "blue" : "red"; carpet(x1 + 2, 219, x2 - 2, 222, 1, colour, "yellow"); table(m - 4, 221, m + 4, 221, 1, "spruce"); for (let x = m - 4; x <= m + 4; x += 2) { put(x, 1, 220, stair("spruce", "n")); put(x, 1, 222, stair("spruce", "s")); } chandelier(m, 221, 6); for (const x of [x1, x2]) for (const z of [218, 223]) lamp(x, 1, z); }
+    // Lobbies at the ends of the long galleries
+    for (const f of [1, 8, 16]) { const [x1, x2] = span(44, 50); carpet(x1, 227, x2, 229, f, "red", "yellow"); for (const x of [x1, x2]) for (const z of [225, 231]) tub(x, f, z); put(X(47), f === 1 ? 6 : f === 8 ? 14 : 19, 228, HANG); }
+    // Second floor, quadrangle side: sitting rooms and studies
+    { const [x1, x2] = span(8, 26), m = Math.floor((x1 + x2) / 2), colour = s > 0 ? "cyan" : "orange"; carpet(m - 5, 219, m + 5, 222, 16, colour, "white"); for (let x = m - 4; x <= m + 4; x++) if (Math.abs(x - m) > 1) put(x, 16, 222, stair("cherry", "s")); table(m - 1, 220, m + 1, 220, 16, "cherry"); shelves(x1, x1 + 2, 16, 223, 3); shelves(x2 - 2, x2, 16, 223, 3); for (const x of [m - 5, m + 5]) { put(x, 19, 221, HANG); tub(x, 16, 223); } }
+    { const [x1, x2] = span(28, 41), m = Math.floor((x1 + x2) / 2); carpet(m - 3, 219, m + 3, 222, 16, "green", "yellow"); desk(m - 1, 16, 220); shelves(m - 5, m - 1, 16, 223, 3); lamp(m + 5, 16, 223); put(m, 19, 221, HANG); }
+    // Bedrooms: a night table either side of the bed, a writing desk and a wardrobe
+    for (const [a, b] of [[13, 26], [28, 41]]) for (const z of [147, 236]) { const [x1, x2] = span(a, b), m = Math.floor((x1 + x2) / 2); lamp(m - 6, 16, z); lamp(m - 1, 16, z); if (z === 147) { desk(m + 1, 16, 152 - 1); for (const q of [0, 1]) for (const f of [16, 17]) if (air(x2 - 1 + q, f, 153)) put(x2 - 1 + q, f, 153, "stripped_dark_oak_log|pillar_axis=y"); } else { desk(m + 1, 16, 233); tub(x1, 16, 233); } }
+    // Corner stairs
+    for (const f of [1, 8, 16]) for (const z of [153, 223]) tub(X(51), f, z);
+  });
+  // Second floor: the private library in the bow, and what the family's rooms in the east range lacked
+  shelves(80, 88, 16, 233, 3); shelves(93, 101, 16, 233, 3); carpet(84, 235, 97, 242, 16, "red", "yellow"); for (const [x1, x2] of [[85, 88], [93, 96]]) { for (let x = x1; x <= x2; x++) put(x, 16, 241, stair("mangrove", "s")); table(x1 + 1, 238, x2 - 1, 238, 16); } for (const x of [84, 90, 97]) put(x, 19, 238, HANG); for (const x of [80, 101]) tub(x, 16, 239);
+  for (const z of [162, 172, 182, 192, 202]) for (const f of [8, 16]) { lamp(136, f, z); desk(137, f, z + 7, "birch"); }
+  for (const f of [8, 16]) { box(139, f, 213, 142, f, 216, "smooth_quartz"); box(140, f, 214, 141, f, 215, "water"); add(136, f, 216, "cauldron|cauldron_liquid=water,fill_level=6"); add(138, f, 211, "white_wool"); put(138, f === 8 ? 14 : 19, 213, HANG); }
+  for (let z = 166; z <= 184; z += 6) add(142, 1, z, stair("smooth_quartz", "e")); for (let x = 58; x <= 124; x += 12) for (const z of [225, 231]) tub(x, 1, z); // loungers by the pool, plants in the hall
+
+  for (let x = P.x1 + 1; x < P.x2; x++) for (const [z, d] of [[224, 1], [232, -1]]) if (air(x, 16, z) && air(x, 15, z + d)) put(x, 16, z, RAIL); // upstairs doorways look down into the Picture Gallery
+  for (const x of both(CX + 42.5)) for (const z of [228, 229]) if (air(x, 16, z)) put(x, 16, z, RAIL);
 
   /* ---- Quadrangle: the Grand Entrance's portico ---- */
   box(82, 1, 211, 99, 6, 216, "air"); box(82, 0, 211, 99, 0, 216, STONE); box(82, 7, 211, 99, 8, 216, BAND); for (const x of [82, 86, 95, 99]) for (const z of [211]) { box(x, 1, z, x, 6, z, PILASTER); box(x, 9, z, x, 9, z, GOLD); } for (let x = 82; x <= 99; x++) if (air(x, 9, 211)) put(x, 9, 211, "diorite_wall"); for (const x of [82, 99]) box(x, 9, 212, x, 9, 215, "diorite_wall"); put(90, 6, 213, HANG); put(91, 6, 213, HANG); box(89, 8, 216, 92, 8, 216, BAND);
   for (const x of [58, 123]) for (const z of [167, 188, 209]) { put(x, 1, z, STONE); box(x, 2, z, x, 4, z, "polished_blackstone_wall"); put(x, 5, z, STAND); }
 
-  /* ---- Forecourt: railings, gates, sentries, the flag ---- */
+  /* ---- Forecourt: railings, gates, sentry boxes, the flag. The guards are entities: ../pack/scripts/guards.js ---- */
   box(P.x1 - 4, 0, 111, P.x2 + 4, 0, P.z1 - 3, GRAVEL); box(83, 0, 111, 98, 0, P.z1 - 3, (x) => (across(x) === 7 ? "smooth_stone" : "brick_block")); box(P.x1 - 2, 0, P.z1 - 4, P.x2 + 2, 0, P.z1 - 1, "smooth_stone");
   const rail = (x, z, pier) => { put(x, 0, z, "smooth_stone"); put(x, 1, z, STONE); if (pier) { box(x, 2, z, x, 5, z, BAND); put(x, 6, z, STAND); } else { box(x, 2, z, x, 4, z, BARS); } };
   for (let x = P.x1 - 4; x <= P.x2 + 4; x++) { const a = across(x); rail(x, 110, a % 8 === 7 || a === 56); } for (let z = 111; z < P.z1; z++) for (const x of [P.x1 - 4, P.x2 + 4]) rail(x, z, z % 8 === 6);
   for (let z = 144; z <= 145; z++) for (const x of [P.x1 - 4, P.x1 - 3, P.x1 - 2, P.x2 + 2, P.x2 + 3, P.x2 + 4]) rail(x, 145, false);
   for (const [a1, a2, high] of [[0, 3, 7], [24, 26, 5]]) for (let x = 34; x <= 147; x++) { const a = across(x); if (a < a1 || a > a2) { if (a === a1 - 1 || a === a2 + 1) { box(x, 1, 110, x, high, 110, BAND); put(x, high + 1, 110, "chiseled_quartz_block|pillar_axis=y"); put(x, high + 2, 110, GOLD); } continue; } box(x, 1, 110, x, 6, 110, "air"); put(x, 0, 110, "smooth_stone"); put(x, high, 110, GOLD); put(x, high - 1, 110, BARS); if (a === a1 && !a1) { put(x, high + 1, 110, GOLD); put(x, high + 2, 110, "red_wool"); } } // gold-topped gates, standing open
-  const guard = (x, z) => { put(x, 1, z, "polished_blackstone_wall"); put(x, 2, z, "red_wool"); put(x, 3, z, "black_wool"); };
-  for (const a of [9, 21, 34]) for (const x of both(CX + a + 0.5)) { box(x - 1, 1, P.z1 - 5, x + 1, 4, P.z1 - 4, "blue_concrete"); box(x, 1, P.z1 - 5, x, 3, P.z1 - 5, "air"); put(x, 5, P.z1 - 4, slab("smooth_stone")); guard(x, P.z1 - 7); }
-  for (const x of [80, 82, 84, 97, 99, 101]) for (const z of [122, 125]) guard(x, z); // changing the guard
+  for (const a of [9, 21, 34]) for (const x of both(CX + a + 0.5)) { box(x - 1, 1, P.z1 - 5, x + 1, 4, P.z1 - 4, "blue_concrete"); box(x, 1, P.z1 - 5, x, 3, P.z1 - 5, "air"); put(x, 5, P.z1 - 4, slab("smooth_stone")); }
   for (const x of both(CX + 40.5)) for (const z of [119, 134]) { put(x, 1, z, STONE); box(x, 2, z, x, 5, z, "polished_blackstone_wall"); put(x, 6, z, STAND); }
   // The Union Flag over the centre
   box(90, 21, 153, 90, 46, 153, "iron_block"); put(90, 47, 153, GOLD);
@@ -223,5 +253,5 @@ export function palace() {
   for (const { f, top } of FLOORS) for (let x = P.x1 + 4; x < P.x2; x += 7) for (let z = P.z1 + 4; z < P.z2; z += 6) if (solid(x, z) && air(x, top - 1, z)) put(x, top - 1, z, "light_block_12");
   const box3 = gridBoxes(grid, names, [W, H, D], [X0, G + LOW, Z0]);
   const cells = { get: (key) => { const [x, y, z] = key.split(",").map(Number); return get(x, y - G, z) || undefined; } };
-  return { name: "Buckingham Palace", view: [90.5, G + 1, 113.5], look: [90.5, G + 12, 146], cells, grid, names, size: [W, H, D], from: [X0, G + LOW, Z0], ...box3 };
+  return { name: "Buckingham Palace", view: [90.5, G + 1, 113.5], look: [90.5, G + 12, 146], cells, grid, names, size: [W, H, D], from: [X0, G + LOW, Z0], pictures, ...box3 };
 }

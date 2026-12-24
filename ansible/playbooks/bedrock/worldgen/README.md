@@ -34,6 +34,9 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
 - Buckingham Palace at full size, with furnished rooms, the forecourt and the Victoria Memorial: `palace.mjs`, placed like the
   landmarks as `palace` (about 18,600 commands, 20 minutes), then `road-mall`, which joins it to the castle road. It stands
   south-west of the ranch, x 20..161, z 58..266. `palace.json` is the ground from before, from `lab/acts/survey.mjs`.
+  Paintings: `node paintings.mjs files` after a change, deploy, then send `node paintings.mjs commands` once. The marching
+  guards are entities: `pack/scripts/guards.js` (where they march), `guardlife.js`, and their looks in `guards/make.mjs`,
+  a resource pack that players accept when they join. Without it they do not see the guards.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch) and `road-coast`. They follow the
   ground in `roads.json`, recorded before they were built. `pimp:build force` closes both gates; place the roads again.
