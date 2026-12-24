@@ -6,7 +6,7 @@ import { Cells } from "./landmarks.mjs";
 import { GROUND as G, PALACE as P, inPalace } from "../pack/scripts/palace.js";
 import { SITE } from "../pack/scripts/ranch.js";
 
-const { grid, names, size: [W, H, D], from: [X0, Y0, Z0], boxes, cells, view, doorways } = palace(), at = (x, f, z) => cells.get(`${x},${G + f},${z}`), mall = new Cells(); ROADS.mall(mall);
+const { grid, names, size: [W, H, D], from: [X0, Y0, Z0], boxes, cells, view, doorways, hearths } = palace(), at = (x, f, z) => cells.get(`${x},${G + f},${z}`), mall = new Cells(); ROADS.mall(mall);
 const DEPTH = D;
 const soft = (b) => b === undefined || /^(air|lantern|light_block|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy)/.test(b), tall = (b) => /_wall$|fence$|iron_bars|glass_pane/.test(b ?? ""), half = (b) => /_slab\|.*bottom/.test(b ?? "");
 const seen = new Set(), queue = [[90, 1, 113]]; seen.add("90,1,113");
@@ -45,3 +45,4 @@ test("doorways are clear on both sides: no stairs, furniture or half walls in th
     for (const s of [-1, 0, 1]) { const [p, q] = flat ? [a, b + s] : [a + s, b]; for (const h of [f, f + 1]) if (!soft(at(p, h, q))) bad.push(`${x},${f},${z}: ${at(p, h, q)} at ${p},${h},${q}`); } }
   assert.deepEqual([...new Set(bad)], []);
 });
+test("nothing stands in front of a fireplace", () => { const bad = []; assert(hearths.length >= 6); for (const [x, f, z, dz] of hearths) for (let a = x - 1; a <= x + 2; a++) for (const k of [1, 2]) for (const h of [f, f + 1]) if (!soft(at(a, h, z + dz * k))) bad.push(`${at(a, h, z + dz * k)} at ${a},${h},${z + dz * k}`); assert.deepEqual(bad, []); });
