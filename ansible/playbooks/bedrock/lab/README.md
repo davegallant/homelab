@@ -12,6 +12,7 @@ node lab.mjs act acts/arena.mjs -292.5 67 -96.5 # every Colosseum wave, at noon 
 node lab.mjs stop                               # delete the copy
 ```
 
+- Set `LAB_NAME=bedrock-lab-<name>` on every command to run a second copy beside the first.
 - Designs are the `LANDMARKS` in `worldgen/landmarks.mjs`. Every command except `start`, `console` and `stop` installs the
   add-ons from the working tree and restarts the test world.
 - **Test add-ons with `act`, not a ticking area.** The simulated player loads only the land around it, as a real one

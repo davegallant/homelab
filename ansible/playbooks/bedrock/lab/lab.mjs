@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { withExperiment } from "./leveldat.mjs";
 import { rank, tilesFor } from "./flat.mjs";
 
-const ROOT = new URL("..", import.meta.url).pathname, NAME = "bedrock-lab", LEVEL = "Bedrock level", HOST = process.env.LAB_SSH ?? "root@bedrock", PACKS = "/data/development_behavior_packs";
+const ROOT = new URL("..", import.meta.url).pathname, NAME = process.env.LAB_NAME ?? "bedrock-lab", LEVEL = "Bedrock level", HOST = process.env.LAB_SSH ?? "root@bedrock", PACKS = "/data/development_behavior_packs";
 const IMAGE = readFileSync(join(ROOT, "docker-compose.yml"), "utf8").match(/image: (\S*minecraft-bedrock-server\S*)/)[1];
 const USAGE = `lab.mjs start [archive.tar.gz]        copy the newest backup of the live world (or this one) and start it
 lab.mjs flat <width> <depth> <x1> <z1> <x2> <z2>   rank the flattest dry, unbuilt sites in an area
