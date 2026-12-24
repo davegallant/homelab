@@ -11,16 +11,22 @@ import { rotate, ORIGIN } from "./canvas.mjs";
 import { colosseum } from "./colosseum.mjs";
 import { palace } from "./palace.mjs";
 import { frontenac } from "./frontenac.mjs";
+import { machupicchu } from "./machupicchu.mjs";
+import { pisa } from "./pisa.mjs";
+import { tajmahal } from "./tajmahal.mjs";
+import { greatwall } from "./greatwall.mjs";
+import { himeji } from "./himeji.mjs";
 import { pyramid } from "./pyramid.mjs";
 import { GROUND as PG, ORIGIN as PO } from "../pack/scripts/pyramid.js";
-import { at as onLine, ENDS } from "../pack/scripts/shinkansen.js";
+import { stop, STATIONS as TERMINALS } from "../pack/scripts/shinkansen.js";
 import { sealed, dark, walk, at, free } from "./underground.mjs";
 
 const castle = new Map([...rotate(build()).cells.values()].map((q) => [`${q.x + ORIGIN.x},${q.y + ORIGIN.y},${q.z + ORIGIN.z}`, q.block]));
 const crab = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return CELLS.get(k) ?? BOXES.findLast(([a, b, c, d, e, f]) => x >= a && x <= d && y >= b && y <= e && z >= c && z <= f)?.[6]; } };
-const giza = pyramid(), tomb = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return giza.get(x - PO.x, y - PG, z - PO.z) || undefined; } }, halt = onLine(ENDS[1].a, 5);
-const PLATFORM = { ...Object.fromEntries(Object.entries(STATIONS).map(([id, s]) => [id, Object.values(s.platforms)[0]])), pyramid: { x: Math.floor(halt.x), z: Math.floor(halt.z) } };
-const MODELS = { pyramid: tomb, bunker: castle, claw: crab, colosseum: colosseum().cells, cntower: LANDMARKS.cntower.cells, ranch: LANDMARKS.ranch.cells, chateau: frontenac().cells, palace: palace().cells, fuji: shrine(new Cells()) };
+const giza = pyramid(), tomb = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return giza.get(x - PO.x, y - PG, z - PO.z) || undefined; } };
+const FAR = Object.keys(TERMINALS).filter((id) => id !== "bunker"); // stations of the Shinkansen
+const PLATFORM = { ...Object.fromEntries(Object.entries(STATIONS).map(([id, s]) => [id, Object.values(s.platforms)[0]])), ...Object.fromEntries(FAR.map((id) => { const q = stop(id, 5); return [id, { x: Math.floor(q.x), z: Math.floor(q.z) }]; })) };
+const MODELS = { pyramid: tomb, machupicchu: machupicchu().cells, pisa: pisa().cells, tajmahal: tajmahal().cells, greatwall: greatwall().cells, himeji: himeji().cells, bunker: castle, claw: crab, colosseum: colosseum().cells, cntower: LANDMARKS.cntower.cells, ranch: LANDMARKS.ranch.cells, chateau: frontenac().cells, palace: palace().cells, fuji: shrine(new Cells()) };
 const all = everything(), F = FLOOR + 1, ids = Object.keys(HATCHES);
 
 test("every station has a hidden exit", () => assert.deepEqual(ids.sort(), Object.keys(PLATFORM).sort()));

@@ -11,6 +11,12 @@ export const SIGNS = {
   palace: { at: [101, 74.5, 108], text: "§l§6Buckingham Palace\n§rLondon, home of the monarch since 1837\n775 rooms: try the Throne Room up the Grand Staircase\nThe flag flies over the balcony" },
   frontenac: { at: [378, 121.5, -58], text: "§l§2Château Frontenac\n§rQuébec City, 1893, with its tower from 1924\n18 floors: the lounge is at the top of the tower\nTry the ice slide on the terrace" },
   pyramid: { at: [-3166, 74.5, 2773], text: "§l§6Great Pyramid of Giza\n§rEgypt, about 2560 BC, the tomb of King Khufu\nThe tallest building in the world for 3,800 years\nGo in and find three chambers, or climb to the top" },
+  liberty: { at: [306, 68.5, -1206], text: "§l§3Statue of Liberty\n§rNew York Harbor, 1886, a gift from France\nCopper skin as thin as two coins, green since about 1906\nRide the bubble lift, then climb to the crown and the torch" },
+  machupicchu: { at: [537, 147.5, -716], text: "§l§6Machu Picchu\n§rPeru, about 1450, a royal estate of the Inca Pachacuti\nThe stones fit so well that they need no mortar\nClimb Huayna Picchu, the peak behind the city" },
+  pisa: { at: [-1000, 73.5, 4], text: "§l§6Leaning Tower of Pisa\n§rItaly, 1173 to 1372, the cathedral's bell tower\nIt began to lean before its third floor was done\nClimb the stairs inside the wall to the bells" },
+  tajmahal: { at: [-920, 68.5, -84], text: "§l§6Taj Mahal\n§rAgra, India, 1632 to 1653\nShah Jahan built it as the tomb of his wife Mumtaz\n20,000 people worked on it. Climb a minaret for the view" },
+  greatwall: { at: [-567, 133.5, -50], text: "§l§6Great Wall of China\n§rChina, this brick wall from about 1570\nAll its walls together are 21,000 km long\nSmoke from the towers warned of an attack" },
+  himeji: { at: [-603, 69, 212], text: "§l§dHimeji Castle, the White Heron\n§rJapan, its great keep from 1609\nNever taken in battle: 83 buildings and a maze of gates\nClimb all six floors to the top" },
   colosseum: { at: [-205, 70.5, -101], text: "§l§6Colosseum\n§rRome, opened in 80 AD, with room for 50,000\nSailors worked the awning that shaded the seats\nFight the beasts from the World Menu" },
   fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
 };

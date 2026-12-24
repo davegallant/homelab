@@ -51,6 +51,22 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   Five coffins hold mummies, King Khufu among them, that wake when someone comes close and never hurt anybody:
   `pack/scripts/mummies.js` (coffins and behaviour), `mummylife.js`, and their looks in `guards/make-mummy.mjs`, in the same resource
   pack as the guards. `coffins` places only the coffins. A change of looks needs a restart, new behaviour does not.
+- Statue of Liberty at one and a half times full size, on its own island in a lake: `liberty.mjs`, placed like the landmarks as
+  `liberty` (about 10,100 commands, 10 minutes); preview with `node preview-liberty.mjs out.png 0 10`. It stands north of the
+  plains, x 224..375, z -1356..-1188. `liberty.json` is the lake bed from before. Inside are a museum, a bubble lift up the
+  pedestal, winding stairs to the crown and a ladder to the torch. There is no road or subway: use the World Menu.
+- Five more far landmarks, each with a `.json` of the ground from before, a hidden way down to its own Shinkansen station, and
+  a preview: `node preview-site.mjs <name> out.png <yaw> <pitch> <radius> <x y z>`. Place each in this order: `<name>`,
+  `express-<name>`, `subway-exit-<name>`, and after placing one again, its `subway-exit-` again.
+  - `machupicchu.mjs`: Machu Picchu at two fifths of its size, x 482..668, z -968..-664 (30,000 commands, 28 minutes). The
+    trail climbs from the guardhouse through the city to the top of Huayna Picchu without a jump. The way down is in the storehouse.
+  - `pisa.mjs`: the Leaning Tower at one and a half times its size, with cathedral and baptistery, x -1108..-952, z -74..22
+    (6,400 commands). The stair in the tower's wall leads to every gallery. The way down is in the ticket office.
+  - `tajmahal.mjs`: the Taj Mahal with its gardens, x -1000..-860, z -262..-52 (7,000 commands).
+  - `greatwall.mjs`: 360 blocks of the Great Wall on a ridge, x -799..-402, z -106..-38 (8,600 commands): six watchtowers, and
+    a ramp from the meadow at the west end. The way down is in the fourth tower from the west.
+  - `himeji.mjs`: Himeji Castle on a hill by a lake, x -661..-556, z 203..337 (6,900 commands), with every floor of the keep
+    open. The way down is in the turret in the south-west corner. The tents by the shore, x -519..-507, are not part of it.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch), `road-coast`, and
   `road-chateau` (ranch gate along the lake and up the grand staircase to Terrasse Dufferin; its ground is in
@@ -58,16 +74,20 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
 - Secret bunker and subway, on purpose on no menu and without labels: `pack/scripts/subway.js` holds every position,
   `subway.mjs` the tunnels and stations, `bunker.mjs` the bunker and the hidden ways out, `pack/scripts/subwaylife.js` the
   carts and hatches. Floors are at y 12. Placed like the landmarks, in this order: `subway-red-north`, `subway-red-west`,
-  `subway-blue-west`, `subway-blue-east`, `subway-yellow`, `subway-bunker`, then `subway-exit-<station>` for all eight (the ninth, `pyramid`, belongs to the Shinkansen below).
+  `subway-blue-west`, `subway-blue-east`, `subway-yellow`, `subway-bunker`, then `subway-exit-<station>` for all eight (the others belong to the Shinkansen below).
   At the very end send the bunker's `farmland`, `wheat` and `carrots` fills once more: crops pop off until the light settles.
   Preview with `node preview-bunker.mjs out.png`. After placing a landmark again, or `pimp:build force`, place its
   `subway-exit-` again. After placing one of the lines or the bunker again, place everything after it in that order again:
   each closes its walls first. Wait until all the land is loaded; a fill into land that is not loaded does nothing. A new site must stay above y 24 or clear of the lines. `lab/acts/subway.mjs` rides every line.
-- Shinkansen from Bunker Central to the Great Pyramid, 27 seconds without a stop: positions and speed in
+- Shinkansen between Bunker Central, the Great Pyramid and the five landmarks above. The first to board picks where to go; every
+  ride takes 19 to 21 seconds at 60 blocks a second, with the middle left out in the dark. Stations, positions and speed are in
   `pack/scripts/shinkansen.js`, the driver in `shinkansenlife.js`, halls and tunnel in `shinkansen.mjs`, the train in
   `guards/make-shinkansen.mjs` and its sounds in `guards/make-sounds.mjs`. The model and sounds need a restart; the driver does not.
   Place it after the subway and the bunker, in this order: `express-bunker`, `express-pyramid`, `express-1` to `express-5`, then
   `subway-exit-pyramid`. After placing the pyramid again, place `subway-exit-pyramid` again. `lab/acts/shinkansen.mjs` rides it.
+  A new station needs a line in `STATIONS`, one in `THEMES` in `shinkansen.mjs`, a hatch in `subway.js`, and its announcements. It
+  gets 414 blocks of tunnel of its own, which must stay clear of the others; the tests check that. Place a station before you
+  deploy the script that names it, or the menu sends people into solid rock.
 - World Builds, one add-on for another world, such as one on an iPad: `node pack-builds.mjs <folder>` writes
   `WorldBuilds.mcaddon`. `buildpack/scripts/buildings.js` lists what its menu offers: the ranch and Buckingham Palace. The
   menu builds around the player and can put the land back. It is version 2 of the older Lon Lon Ranch pack: keep its pack id

@@ -57,5 +57,10 @@ export const HATCHES = {
   ranch: hatch(172, 64, -46, "spruce_planks", -1, "spruce_button", [[172, -74, 174, -48]]),
   chateau: hatch(510, 117, -62, "polished_andesite", -1, "stone_button", [[503, -66, 512, -64], [503, -74, 505, -67]]),
   palace: hatch(39, 70, 190, "polished_diorite", 1, "stone_button", [[39, 192, 47, 194]]),
-  pyramid: hatch(-3184, 40, 2918, "sandstone", -1, "stone_button", [[-3184, 2902, -3182, 2916]]), // to the Shinkansen: shinkansen.js
+  pyramid: hatch(-3184, 40, 2918, "sandstone", -1, "stone_button", [[-3184, 2902, -3182, 2916]]), // to the Shinkansen: shinkansen.js, as are the next ones
+  machupicchu: hatch(555, 131, -688, "packed_mud", -1, "stone_button", [[555, -704, 557, -690]]),
+  pisa: hatch(-1032, 69, -53, "polished_diorite", 1, "stone_button", [[-1032, -51, -1030, -46], [-1037, -48, -1033, -46]]),
+  tajmahal: hatch(-927, 64, -74, "smooth_red_sandstone", -1, "stone_button", [[-927, -88, -925, -76]]),
+  greatwall: hatch(-557, 129, -49, "polished_andesite", 1, "stone_button", [[-557, -47, -555, -42], [-562, -44, -558, -42]]),
+  himeji: hatch(-647, 88, 322, "dark_oak_planks", -1, "stone_button", [[-647, 315, -645, 320], [-652, 315, -648, 317]]),
 };

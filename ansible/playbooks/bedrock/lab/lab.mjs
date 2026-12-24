@@ -5,12 +5,13 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { withExperiment } from "./leveldat.mjs";
-import { rank, tilesFor } from "./flat.mjs";
+import { lakes, rank, tilesFor } from "./flat.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname, NAME = process.env.LAB_NAME ?? "bedrock-lab", LEVEL = "Bedrock level", HOST = process.env.LAB_SSH ?? "root@bedrock", PACKS = "/data/development_behavior_packs";
 const IMAGE = readFileSync(join(ROOT, "docker-compose.yml"), "utf8").match(/image: (\S*minecraft-bedrock-server\S*)/)[1];
 const USAGE = `lab.mjs start [archive.tar.gz]        copy the newest backup of the live world (or this one) and start it
 lab.mjs flat <width> <depth> <x1> <z1> <x2> <z2>   rank the flattest dry, unbuilt sites in an area
+lab.mjs water <size> <x1> <z1> <x2> <z2>             squares of open water, nearest to the first corner first
 lab.mjs scan <design>                  what people built where a design would go
 lab.mjs place <design> | check <design>            place it and compare, or only compare, every block
 lab.mjs act <file.mjs> <x> <y> <z>     let a simulated player join there and run a test (acts/ranch.mjs)
@@ -69,6 +70,9 @@ else if (cmd === "console" && args.length) { const since = now(); docker("exec",
 else if (cmd === "flat" && args.length === 6 && args.every((a) => Number.isInteger(+a))) {
   const [w, d, ...area] = args.map(Number), out = await run({ name: "flat", tiles: tilesFor(area) }), best = rank(out.filter((q) => q.kind === "row").map((q) => q.data), w, d);
   if (!best.length) console.log("No site of that size without buildings."); for (const s of best) console.log(`x ${s.x}..${s.x + s.w - 1}, z ${s.z}..${s.z + s.d - 1}: ground y ${s.y} (${s.low}..${s.high}), ${s.rough.toFixed(1)} blocks off level on average, ${Math.round(s.wet * 100)}% water`);
+} else if (cmd === "water" && args.length === 5 && args.every((a) => Number.isInteger(+a))) {
+  const [size, ...area] = args.map(Number), out = await run({ name: "flat", tiles: tilesFor(area) }), best = lakes(out.filter((q) => q.kind === "row").map((q) => q.data), size, area);
+  if (!best.length) console.log("No open water of that size."); for (const s of best) console.log(`x ${s.x}..${s.x + size - 1}, z ${s.z}..${s.z + size - 1}: ${Math.round(s.dry * 100)}% land, ${Math.round(s.far)} blocks away`);
 } else if (cmd === "scan" && args[0]) { const { box, areas } = await design(args[0]), s = (await run({ name: "scan", box, areas })).find((q) => q.kind === "scan").data; console.log(`Checked ${s.checked} blocks.\n${Object.keys(s.built).length ? `Not natural:\n${table(s.built)}` : "Nothing built there."}\n${Object.keys(s.animals).length ? `Living there:\n${table(s.animals)}` : "No animals."}`); }
 else if (/^(place|check)$/.test(cmd) && args[0]) { const c = (await run({ name: cmd, ...(await design(args[0])) })).find((q) => q.kind === "compare").data; console.log(`${c.checked} blocks compared, ${c.different} different.${c.different ? `\n${table(c.wrong)}` : ""}`); }
 else if (cmd === "act" && args.length === 4 && args.slice(1).every((a) => Number.isFinite(+a))) {

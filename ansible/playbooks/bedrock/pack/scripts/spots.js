@@ -10,5 +10,11 @@ export const SPOTS = {
   palace: { name: "Buckingham Palace", at: { x: 90.5, y: 71, z: 113.5 }, look: { x: 90.5, y: 82, z: 146 } },
   frontenac: { name: "Château Frontenac", at: { x: 370.5, y: 118, z: -61.5 }, look: { x: 451, y: 151, z: -68 } },
   pyramid: { name: "Great Pyramid of Giza", at: { x: -3170.5, y: 71, z: 2767.5 }, look: { x: -3182, y: 120, z: 2914 } },
+  liberty: { name: "Statue of Liberty", at: { x: 300.5, y: 65, z: -1201.5 }, look: { x: 300, y: 154, z: -1280 } },
+  machupicchu: { name: "Machu Picchu", at: { x: 530.5, y: 144, z: -713.5 }, look: { x: 560, y: 150, z: -880 } },
+  pisa: { name: "Leaning Tower of Pisa", at: { x: -1005.5, y: 70, z: 9.5 }, look: { x: -982, y: 109, z: -30 } },
+  tajmahal: { name: "Taj Mahal", at: { x: -924.5, y: 65, z: -79.5 }, look: { x: -930, y: 98, z: -198 } },
+  greatwall: { name: "Great Wall of China", at: { x: -563.5, y: 130, z: -48.5 }, look: { x: -626, y: 125, z: -98 } },
+  himeji: { name: "Himeji Castle", at: { x: -599.5, y: 65, z: 208.5 }, look: { x: -608, y: 112, z: 300 } },
   colosseum: { name: "Colosseum", at: { x: -195.5, y: 67, z: -96.5 }, look: { x: -233, y: 90, z: -97 } },
 };

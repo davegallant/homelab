@@ -5,8 +5,9 @@ import { UNDER } from "./bunker.mjs";
 import { design } from "./designs.mjs";
 import { HATCHES, FLOOR } from "../pack/scripts/subway.js";
 import { open } from "./underground.mjs";
+import { STATIONS } from "../pack/scripts/shinkansen.js";
 
-const { bunker: rooms, ...exits } = UNDER, ORDER = [...Object.keys(SUBWAY), "bunker"].map((s) => `subway-${s}`).concat("express-bunker", "express-pyramid", Object.keys(exits).map((s) => `subway-${s}`));
+const { bunker: rooms, ...exits } = UNDER, ORDER = [...Object.keys(SUBWAY), "bunker"].map((s) => `subway-${s}`).concat(Object.keys(STATIONS).map((s) => `express-${s}`), Object.keys(exits).map((s) => `subway-${s}`));
 // Plays every fill in the order it is sent. Whenever a cell opens, no side may be raw ground: water and gravel would come in.
 test("walls go in before anything is dug, across all sections in order", () => {
   const w = new Map(), leaks = [], sides = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]];
