@@ -18,6 +18,7 @@ import { himeji } from "./himeji.mjs";
 import { eiffel } from "./eiffel.mjs";
 import { petra } from "./petra.mjs";
 import { niagara } from "./niagara.mjs";
+import { kruger } from "./kruger.mjs";
 import { liberty } from "./liberty.mjs";
 import { pyramid } from "./pyramid.mjs";
 import { BOXES } from "../pack/scripts/crab.js";
@@ -60,7 +61,7 @@ test("every CN Tower elevator stop opens into a room people can walk around", ()
 test("every labelled landmark has a safe place to teleport to", () => {
   const labels = [...readFileSync(new URL("../pack/scripts/signpoints.js", import.meta.url), "utf8").matchAll(/^ {2}(\w+): \{ at:/gm)].map((m) => m[1]).filter((k) => k !== "fuji"); // Fuji's trail and summit are in features.js
   assert.deepEqual(Object.keys(SPOTS).sort(), labels.sort());
-  const all = { ...LANDMARKS, colosseum: colosseum(), palace: palace(), frontenac: frontenac(), pyramid: pyramid(), liberty: liberty(), machupicchu: machupicchu(), pisa: pisa(), bigben: bigben(), tajmahal: tajmahal(), greatwall: greatwall(), himeji: himeji(), northpole: northpole(), concert: concert(), eiffel: eiffel(), petra: petra(), niagara: niagara() };
+  const all = { ...LANDMARKS, colosseum: colosseum(), palace: palace(), frontenac: frontenac(), pyramid: pyramid(), liberty: liberty(), machupicchu: machupicchu(), pisa: pisa(), bigben: bigben(), tajmahal: tajmahal(), greatwall: greatwall(), himeji: himeji(), northpole: northpole(), concert: concert(), eiffel: eiffel(), petra: petra(), niagara: niagara(), kruger: kruger() };
   for (const [id, { at, look }] of Object.entries(SPOTS)) {
     const cells = all[id === "edgewalk" ? "cntower" : id].cells, [x, y, z] = [at.x, at.y, at.z].map(Math.floor);
     for (const h of [0, 1]) assert(!solid(cells.get(`${x},${y + h},${z}`)), `${id} is blocked`);

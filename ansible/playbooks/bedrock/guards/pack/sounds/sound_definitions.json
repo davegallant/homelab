@@ -673,6 +673,133 @@
           "stream": true
         }
       ]
+    },
+    "pimp.kruger.lion": {
+      "category": "neutral",
+      "min_distance": 12,
+      "max_distance": 90,
+      "sounds": [
+        {
+          "name": "sounds/kruger/lion",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.kruger.elephant": {
+      "category": "neutral",
+      "min_distance": 10,
+      "max_distance": 70,
+      "sounds": [
+        {
+          "name": "sounds/kruger/elephant",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.kruger.hippo": {
+      "category": "neutral",
+      "min_distance": 10,
+      "max_distance": 70,
+      "sounds": [
+        {
+          "name": "sounds/kruger/hippo",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.kruger.hyena": {
+      "category": "neutral",
+      "min_distance": 10,
+      "max_distance": 75,
+      "sounds": [
+        {
+          "name": "sounds/kruger/hyena",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.kruger.eagle": {
+      "category": "neutral",
+      "min_distance": 12,
+      "max_distance": 80,
+      "sounds": [
+        {
+          "name": "sounds/kruger/eagle",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.kruger.zebra": {
+      "category": "neutral",
+      "min_distance": 8,
+      "max_distance": 50,
+      "sounds": [
+        {
+          "name": "sounds/kruger/zebra",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.kruger.engine": {
+      "category": "neutral",
+      "min_distance": 6,
+      "max_distance": 30,
+      "sounds": [
+        {
+          "name": "sounds/kruger/engine",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.kruger.day": {
+      "category": "ambient",
+      "min_distance": 20,
+      "max_distance": 100,
+      "sounds": [
+        {
+          "name": "sounds/kruger/day",
+          "volume": 1,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.kruger.night": {
+      "category": "ambient",
+      "min_distance": 20,
+      "max_distance": 100,
+      "sounds": [
+        {
+          "name": "sounds/kruger/night",
+          "volume": 1,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_kruger": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_kruger",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_kruger": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_kruger",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
     }
   }
 }

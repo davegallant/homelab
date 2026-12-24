@@ -24,7 +24,8 @@
         "bigben": "textures/entity/linemap/bigben",
         "eiffel": "textures/entity/linemap/eiffel",
         "petra": "textures/entity/linemap/petra",
-        "niagara": "textures/entity/linemap/niagara"
+        "niagara": "textures/entity/linemap/niagara",
+        "kruger": "textures/entity/linemap/kruger"
       },
       "geometry": {
         "default": "geometry.pimp.linemap"

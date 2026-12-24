@@ -19,19 +19,20 @@ export function site([x1, y1, z1], [x2, y2, z2], [X, Y, Z] = [0, 0, 0]) {
   const id = (b) => { if (!ids.has(b)) { if (names.length > 255) throw new Error("too many kinds of blocks"); ids.set(b, names.length); names.push(b); } return ids.get(b); };
   const put = (x, y, z, b) => { if (!inside(x, y, z)) throw new Error(`outside the site: ${x} ${y} ${z}`); grid[at(x, y, z)] = id(b); }, get = (x, y, z) => (inside(x, y, z) ? names[grid[at(x, y, z)]] : "");
   const box = (a, b, c, d, e, f, m) => { for (let y = b; y <= e; y++) for (let z = c; z <= f; z++) for (let x = a; x <= d; x++) put(x, y, z, m); };
-  const done = () => { const placed = gridBoxes(grid, names, size, from); placed.boxes.sort((a, b) => (a[6] === "water") - (b[6] === "water")); return { cells: { get: (k) => { const [x, y, z] = k.split(",").map(Number); return get(x - X, y - Y, z - Z) || undefined; } }, get, grid, names, size, from, ...placed }; }; // water last, when its basin is there
+  const done = () => { const placed = gridBoxes(grid, names, size, from); placed.boxes.sort((a, b) => wetness(a[6]) - wetness(b[6])); return { cells: { get: (k) => { const [x, y, z] = k.split(",").map(Number); return get(x - X, y - Y, z - Z) || undefined; } }, get, grid, names, size, from, ...placed }; }; // water when its basin is there, and what grows beside it after that
   return { put, get, box, inside, done };
 }
 
-// Boxes that rebuild a grid when placed in order. The commonest blocks go first and may run through later ones.
+// Boxes that rebuild a grid when placed in order. The commonest blocks go first and may run through later ones; plants need their ground first, water comes last and runs through nothing, and reeds need the water.
+const wetness = (b) => (b === "reeds" ? 2 : b === "water" ? 1 : 0);
 export function gridBoxes(grid, names, [W, H, D], [X, Y, Z]) {
   const count = new Array(names.length).fill(0); for (const q of grid) count[q]++;
-  const loose = (b) => /^(lantern|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy|.*azalea$|flower_pot)/.test(names[b]), order = names.map((_, i) => i).slice(2).sort((a, b) => loose(a) - loose(b) || count[b] - count[a]); order.unshift(1);
+  const loose = (b) => /^(lantern|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy|.*azalea$|flower_pot|.*dry_grass)/.test(names[b]), order = names.map((_, i) => i).slice(2).sort((a, b) => wetness(names[a]) - wetness(names[b]) || loose(a) - loose(b) || count[b] - count[a]); order.unshift(1);
   const rank = new Array(names.length).fill(-1); order.forEach((b, i) => { rank[b] = i; }); const done = new Uint8Array(grid.length), boxes = []; let min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
   const at = (x, y, z) => (y * D + z) * W + x;
   for (const b of order) for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
     if (grid[at(x, y, z)] !== b || done[at(x, y, z)]) continue;
-    const fits = (x1, y1, z1, x2, y2, z2) => { for (let q = y1; q <= y2; q++) for (let w = z1; w <= z2; w++) for (let u = x1; u <= x2; u++) if (rank[grid[at(u, q, w)]] < rank[b]) return false; return true; };
+    const fits = (x1, y1, z1, x2, y2, z2) => { for (let q = y1; q <= y2; q++) for (let w = z1; w <= z2; w++) for (let u = x1; u <= x2; u++) if (rank[grid[at(u, q, w)]] < rank[b] || (names[b] === "water" && grid[at(u, q, w)] !== b)) return false; return true; };
     let x2 = x, y2 = y, z2 = z; while (x2 + 1 < W && fits(x2 + 1, y, z, x2 + 1, y, z)) x2++;
     while (z2 + 1 < D && fits(x, y, z2 + 1, x2, y, z2 + 1)) z2++;
     while (y2 + 1 < H && (x2 - x + 1) * (z2 - z + 1) * (y2 - y + 2) <= 32768 && fits(x, y2 + 1, z, x2, y2 + 1, z2)) y2++;

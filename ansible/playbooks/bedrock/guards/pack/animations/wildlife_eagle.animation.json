@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.pimp.eagle.live":{"loop":true,"bones":{"head":{"rotation":["v.g * 0 + math.sin(v.t * 40) * 1.5","(1 - v.g) * math.clamp(q.target_y_rotation, -35, 35) + math.sin(v.t * 23) * 5",0]}}}}}

@@ -1,5 +1,6 @@
 import { world, system } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
+import { krugerList } from "./krugerlife.js";
 import { PEOPLE, LOOKS, HERDS, TALK, beat } from "./guides.js";
 
 // Brings the people and animals of the far landmarks to life. People exist only while somebody is near enough to see them
@@ -37,8 +38,8 @@ function graze() {
   });
 }
 function talk(p, who) {
-  const { hello, facts } = TALK[who.look]; let n = talking.get(p.id)?.who === who.id ? talking.get(p.id).n : 0;
-  const show = (text) => { talking.set(p.id, { who: who.id, n, open: true }); return new ActionFormData().title(who.name).body(text).button("Tell me more").button("Goodbye").show(p).then(({ selection }) => { n = (n + 1) % facts.length; talking.set(p.id, { who: who.id, n }); if (selection === 0 && p.isValid) return show(facts[n]); }, () => talking.delete(p.id)); };
+  const { hello, facts } = TALK[who.talk ?? who.look]; let n = talking.get(p.id)?.who === who.id ? talking.get(p.id).n : 0;
+  const show = (text) => { talking.set(p.id, { who: who.id, n, open: true }); const form = new ActionFormData().title(who.name).body(text).button("Tell me more").button("Goodbye"); if (who.talk === "bush") form.button("Which animals have I seen?"); return form.show(p).then(({ selection }) => { n = (n + 1) % facts.length; talking.set(p.id, { who: who.id, n }); if (selection === 2 && p.isValid) return show(krugerList(p).join("\n")); if (selection === 0 && p.isValid) return show(facts[n]); }, () => talking.delete(p.id)); };
   return show(`${hello}\n\n${facts[n]}`);
 }
 const safely = (f) => (...a) => { try { f(...a); } catch (e) { console.warn(`[pimp] guides: ${e}`); } };

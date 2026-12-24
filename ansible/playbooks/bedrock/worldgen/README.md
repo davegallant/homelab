@@ -100,6 +100,12 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   one and adds the distance to each landmark's sign; "Find the nearest train" in the World Menu leads there with a trail of sparks.
 - "Teleport" in the World Menu is in alphabetical order. It jumps only to places in the first build (`features.js`). For every station it puts
   the player on board at the nearest one, and the train takes them there (`rideTo` in `shinkansenlife.js`, tried by `lab/acts/booked.mjs`).
+- Kruger National Park: `kruger.mjs` (the Sabie, Skukuza camp, the Selati bridge, a waterhole with a hide, Lake Panic, a koppie), over
+  the savanna recorded in `kruger.json` and `kruger-trees.json`. `kruger-data.mjs` prints `pack/scripts/krugerdata.js`: the drive's line and
+  where animals can stand; print it again after a change to the land. `pack/scripts/kruger.js` lists the animals (`KINDS`, `HERDS`),
+  `krugerlife.js` keeps them in place and runs the game drive, the voices and each player's list with the Big Five. Their models, coats and
+  movements come from `guards/make-wildlife.mjs`, the car and the sounds from `guards/make-safari.mjs` (needs ffmpeg). `lab/acts/kruger.mjs`
+  counts the animals and rides the whole drive.
 - Secret bunker: `bunker.mjs` has its rooms and the hidden ways down to every station,
   `pack/scripts/hatches.js` their positions, `hatchlife.js` the hatches that open and close. Floors are at y 12. Preview with
   `node preview-bunker.mjs out.png`. At the very end send the `bunker` design's `farmland`, `wheat` and `carrots` fills once more:
