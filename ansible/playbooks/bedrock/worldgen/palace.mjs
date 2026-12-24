@@ -111,7 +111,9 @@ export function palace() {
   const chandelier = (x, z, top, big) => { for (const q of [x, x + 1]) { put(q, top, z, GOLD); put(q, top - 1, z, "glowstone"); put(q, top - 2, z, HANG); } if (big) for (const q of [x - 1, x + 2]) { put(q, top, z, GOLD); put(q, top - 1, z, HANG); } };
   const carpet = (x1, z1, x2, z2, f, main, rim) => box(x1, f, z1, x2, f, z2, (x, q, z) => (air(x, q, z) ? `${x === x1 || x === x2 || z === z1 || z === z2 ? rim : main}_carpet` : undefined));
   const set = (x, f, z, b) => { put(x, f, z, b); }, sofa = (x1, x2, f, z, d, kind = "mangrove") => box(x1, f, z, x2, f, z, stair(kind, d));
-  const table = (x1, z1, x2, z2, f, wood = "dark_oak") => { box(x1, f, z1, x2, f, z2, slab(wood, "top")); for (let x = x1; x <= x2; x += 3) put(x, f + 1, Math.round((z1 + z2) / 2), CANDLES); };
+  // Table tops stand on legs: upturned stairs at the ends and edges, and a pedestal every fourth block of a long one
+  const top = (x, z, x1, z1, x2, z2, wood) => (x1 === x2 ? `${wood}_planks` : x === x1 || x === x2 ? stair(wood, x === x1 ? "w" : "e", true) : z1 !== z2 && (z === z1 || z === z2) ? stair(wood, z === z1 ? "n" : "s", true) : z1 === z2 && (x - x1) % 4 === 0 ? `${wood}_planks` : slab(wood, "top"));
+  const table = (x1, z1, x2, z2, f, wood = "dark_oak") => { box(x1, f, z1, x2, f, z2, (x, q, z) => top(x, z, x1, z1, x2, z2, wood)); for (let x = x1; x <= x2; x += 3) put(x, f + 1, Math.round((z1 + z2) / 2), CANDLES); };
   const hearth = (x, f, z, dz) => { box(x - 1, f, z, x + 2, f + 2, z, STONE); box(x, f, z, x + 1, f, z, "campfire"); box(x, f + 1, z, x + 1, f + 1, z, "air"); put(x - 1, f + 3, z, CANDLES); put(x + 2, f + 3, z, CANDLES); };
   const bed = (x, f, z, colour) => { box(x, f, z, x + 1, f, z + 2, `${colour}_wool`); box(x, f, z, x + 1, f, z, "white_wool"); box(x - 1, f, z - 0, x - 1, f + 2, z, "dark_oak_fence"); box(x + 2, f, z, x + 2, f + 2, z, "dark_oak_fence"); for (const q of [x - 1, x + 2]) box(q, f, z + 3, q, f + 2, z + 3, "dark_oak_fence"); box(x - 1, f + 3, z, x + 2, f + 3, z + 3, `${colour}_wool`); };
   const pictures = [], picture = (x, f, z, turn, i) => { pictures.push([x, f, z]); const c = ["blue", "red", "green", "yellow", "purple", "cyan", "orange", "light_blue"][i % 8]; for (let k = -1; k <= 2; k++) for (let q = -1; q <= 2; q++) { const edge = k < 0 || k > 1 || q < 0 || q > 1, at = turn ? [x, f + q, z + k] : [x + k, f + q, z]; if (/terracotta|smooth_quartz/.test(get(...at))) put(...at, edge ? GOLD : `${c}_glazed_terracotta|facing_direction=${2 + ((k + 2 * q) % 4)}`); } };
@@ -184,7 +186,7 @@ export function palace() {
   /* ---- Furniture for the quieter rooms. It only goes where there is floor and space ---- */
   const free = (x, f, z) => air(x, f, z) && air(x, f + 1, z) && !air(x, f - 1, z), add = (x, f, z, b) => { if (free(x, f, z)) put(x, f, z, b); }, row = (x1, x2, f, z, b) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) add(x, f, z, b); };
   const tub = (x, f, z) => add(x, f, z, "flowering_azalea"), lamp = (x, f, z, wood = "dark_oak") => { if (free(x, f, z)) { put(x, f, z, `${wood}_planks`); put(x, f + 1, z, STAND); } };
-  const desk = (x, f, z, wood = "dark_oak") => { if (![0, 1, 2].every((k) => free(x + k, f, z) && free(x + k, f, z + 1))) return; for (const k of [0, 1, 2]) put(x + k, f, z, slab(wood, "top")); put(x, f + 1, z, CANDLES); put(x + 1, f, z + 1, stair(wood, "s")); };
+  const desk = (x, f, z, wood = "dark_oak") => { if (![0, 1, 2].every((k) => free(x + k, f, z) && free(x + k, f, z + 1))) return; for (const k of [0, 1, 2]) put(x + k, f, z, top(x + k, z, x, z, x + 2, z, wood)); put(x, f + 1, z, CANDLES); put(x + 1, f, z + 1, stair(wood, "s")); };
   const shelves = (x1, x2, f, z, tall) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) for (let q = f; q < f + tall && air(x, q, z); q++) put(x, q, z, "bookshelf"); };
   each((s, X, span) => {
     // Quadrangle side, ground floor: the 1844 Room and the Household Dining Room
