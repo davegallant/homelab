@@ -26,6 +26,6 @@ test("the signs that hold back a lift's water hang on solid walls", () => {
 });
 test("farmland goes in after the air above it, and crops after that", () => {
   const list = design("subway-bunker").boxes, first = (r) => list.findIndex((q) => r.test(q[6])), last = (r) => list.findLastIndex((q) => r.test(q[6]));
-  assert(first(/^farmland/) > last(/^air/)); assert(first(/^(wheat|carrots)/) > last(/^farmland/));
+  assert(first(/^farmland/) > last(/^air/)); assert(first(/^farmland/) > last(/^water/)); assert(first(/^(wheat|carrots)/) > last(/^farmland/));
 });
 test("a drop's pool pushes people back up", () => { for (const [id, { drop: d }] of Object.entries(HATCHES)) assert.equal(new Map(UNDER[`exit-${id}`]().cells).get(`${d.x},${FLOOR - 3},${d.z}`), "soul_sand"); });

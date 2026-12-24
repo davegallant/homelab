@@ -28,7 +28,7 @@ export default async ({ player, world, dim, wait, check, log }) => {
   // Find the first stop of the line that starts here
   const first = STOPS.filter((s) => s.button && !STOPS.some((q) => q.next === s.station && q.line === s.line && q.dir === s.dir)).find((s) => { const p = STATIONS[s.station].platforms[s.line]; return near(p.x, p.z, 3); });
   if (!first) return check("a route starts here", false);
-  const halfway = at().z > 190; // 60.5 13 190.5 gets out halfway; 60.5 13 189.5 rides to the end
+  const halfway = at().x > 61.2; // 62.5 13 190.5 gets out halfway; 60.5 13 190.5 rides to the end
   const name = `${first.line} ${first.dir > 0 ? "out" : "back"}`, ride = STOPS.filter((s) => s.line === first.line && s.dir === first.dir);
   // A simulated player does not load the land ahead while it rides, as a real one does: keep the line loaded
   const land = LINES[first.line].corners.flatMap(([a, b], i, all) => { if (!i) return []; const [p, q] = all[i - 1], [x1, x2] = [Math.min(a, p) - 7, Math.max(a, p) + 7], [z1, z2] = [Math.min(b, q) - 7, Math.max(b, q) + 7], out = []; for (let x = x1; x <= x2; x += 144) for (let z = z1; z <= z2; z += 144) out.push([x, z, Math.min(x + 143, x2), Math.min(z + 143, z2)]); return out; });
@@ -38,13 +38,13 @@ export default async ({ player, world, dim, wait, check, log }) => {
   const post = (s) => go(STATIONS[s.station].platforms[s.line].x + 0.5, STATIONS[s.station].platforms[s.line].z + 0.5);
   await post(first); check(`${name}: the button works`, player.interactWithBlock(first.button)); await wait(4); player.interactWithBlock(first.button); await wait(3);
   check(`${name}: pressing leaves the brake on`, dim.getBlock(first.rail)?.permutation.getState("rail_data_bit") === false); await wait(27);
-  { const wolf = dim.spawnEntity("minecraft:wolf", { x: first.rail.x + 0.5, y: FLOOR + 1.5, z: first.rail.z + 0.5 }), c = carts()[0]; c?.getComponent("rideable").addRider(wolf); await wait(20); check(`${name}: an animal cannot take the cart`, c?.isValid && Math.hypot(c.location.x - first.rail.x - 0.5, c.location.z - first.rail.z - 0.5) < 2 && !c.getComponent("rideable").getRiders().length); wolf.remove(); }
+  { const wolf = dim.spawnEntity("minecraft:wolf", { x: first.rail.x + 0.5, y: FLOOR + 1.5, z: first.rail.z + 0.5 }), c = carts()[0]; c?.getComponent("rideable").addRider(wolf); await wait(20); check(`${name}: an animal cannot take the cart`, c?.isValid && Math.hypot(c.location.x - first.rail.x - 0.5, c.location.z - first.rail.z - 0.5) < 2 && !c.getComponent("rideable").getRiders().length); if (wolf.isValid) wolf.remove(); }
   check(`${name}: two presses bring one cart`, carts().length === 1, carts().length);
   const sign = SIGNS.find((g) => g.station === first.station && g.line === first.line); check(`${name}: the sign has the name`, dim.getBlock(sign.at)?.getComponent("sign")?.getText()?.includes(STATIONS[first.station].name));
   const cart = carts()[0]; player.interactWithEntity(cart); await wait(6); check(`${name}: they can sit in it`, seat()?.id === cart?.id); if (!seat()) return;
   if (name === "yellow back" && halfway) { // get out halfway: the cart goes, the way is walkable, and the next cart gets past
-    await wait(200); const lost = at(); seat()?.getComponent("rideable").ejectRiders(); await wait(230); check(`${name}: an abandoned cart is cleared away`, carts().length === 0, carts().length);
-    const z0 = at(), x = z0.x + 12; check(`${name}: they can walk on through the tunnel`, await go(x, 190.5, 200), `${lost.x.toFixed(0)} to ${at().x.toFixed(0)}`); return;
+    await wait(200); const lost = at(); { const l = seat().location; seat().getComponent("rideable").ejectRiders(); await wait(4); player.teleport({ x: l.x, y: FLOOR + 1, z: l.z }); } await wait(230); check(`${name}: an abandoned cart is cleared away`, carts().length === 0, carts().length);
+    const z0 = at(), x = z0.x + 12; check(`${name}: they can walk on through the tunnel`, await go(x, 190.5, 200), `${lost.x.toFixed(1)} ${lost.z.toFixed(1)} to ${at().x.toFixed(1)} ${at().y.toFixed(1)} ${at().z.toFixed(1)}, seated ${!!seat()}, from ${z0.x.toFixed(1)}`); return;
   }
   for (const s of ride.slice(1)) {
     const t0 = Date.now(); let still = 0, prev = { x: 1e9, z: 0 }; await wait(40); for (let t = 0; t < 1500 && still < 5; t += 4) { await wait(4); const l = cart.location; still = Math.hypot(l.x - prev.x, l.z - prev.z) < 0.02 ? still + 1 : 0; prev = l; }

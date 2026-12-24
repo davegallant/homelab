@@ -59,6 +59,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   `subway.mjs` the tunnels and stations, `bunker.mjs` the bunker and the hidden ways out, `pack/scripts/subwaylife.js` the
   carts and hatches. Floors are at y 12. Placed like the landmarks, in this order: `subway-red-north`, `subway-red-west`,
   `subway-blue-west`, `subway-blue-east`, `subway-yellow`, `subway-bunker`, then `subway-exit-<station>` for all eight.
+  At the very end send the bunker's `farmland`, `wheat` and `carrots` fills once more: crops pop off until the light settles.
   Preview with `node preview-bunker.mjs out.png`. After placing a landmark again, or `pimp:build force`, place its
   `subway-exit-` again. After placing one of the lines or the bunker again, place everything after it in that order again:
   each closes its walls first. Wait until all the land is loaded; a fill into land that is not loaded does nothing. A new site must stay above y 24 or clear of the lines. `lab/acts/subway.mjs` rides every line.
