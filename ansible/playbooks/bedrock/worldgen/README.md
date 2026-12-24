@@ -41,7 +41,8 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   `frontenac` (about 29,000 commands, 30 minutes); preview with `node preview-frontenac.mjs out.png 70 22`. It stands on the
   plateau east of the ranch, x 368..560, z -146..0. The outline is from OpenStreetMap (ODbL); the rooms are invented.
   `frontenac.json` is the ground from before. Paintings: send `node frontenac-paintings.mjs` once, with the site loaded; it
-  uses the palace's picture files, so the server must already have them. `lab/acts/frontenac.mjs` walks through it.
+  uses the palace's picture files, so the server must already have them. `lab/acts/frontenac.mjs` walks
+  through it. `lab.mjs place` reports one "air -> bed" per bed: the game adds the foot of a bed itself.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch) and `road-coast`. They follow the
   ground in `roads.json`, recorded before they were built. `pimp:build force` closes both gates; place the roads again.

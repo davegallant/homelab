@@ -33,7 +33,7 @@ test("lamps, candles, carpets and plants have something to hold them, and water 
   const bad = []; grid.forEach((b, i) => { const n = names[b]; if (n === "water") { for (const o of [1, -1, W, -W, -W * D]) if (soft(names[grid[i + o]])) bad.push(place(i)); return; } if (!/^lantern|carpet|candle|poppy|allium|cornflower|daisy|azalea|flower_pot/.test(n)) return; const o = names[grid[i + (/hanging=true/.test(n) ? W * D : -W * D)]]; if (soft(o) || o === "water" || (/poppy|allium|cornflower|daisy|azalea/.test(n) && !/grass_block|moss/.test(o))) bad.push(`${place(i)} on ${o}`); });
   assert.deepEqual([bad.length, bad.slice(0, 12)], [0, []]);
 });
-test("boxes rebuild every block within the fill limit", () => { const got = new Uint8Array(grid.length), id = new Map(names.map((n, i) => [n, i])); for (const [a, b, c, x, y, z, m] of boxes) { assert((x - a + 1) * (y - b + 1) * (z - c + 1) <= 32768); for (let q = b; q <= y; q++) for (let w = c; w <= z; w++) got.fill(id.get(m), ((q - Y0) * D + w - Z0) * W + a - X0, ((q - Y0) * D + w - Z0) * W + x - X0 + 1); } assert(Buffer.from(got).equals(Buffer.from(grid))); });
+test("boxes rebuild every block within the fill limit", () => { const got = new Uint8Array(grid.length), id = new Map(names.map((n, i) => [n, i])); for (const [a, b, c, x, y, z, m] of boxes) { assert((x - a + 1) * (y - b + 1) * (z - c + 1) <= 32768); for (let q = b; q <= y; q++) for (let w = c; w <= z; w++) got.fill(id.get(m), ((q - Y0) * D + w - Z0) * W + a - X0, ((q - Y0) * D + w - Z0) * W + x - X0 + 1); const bed = /^bed\|direction=(\d)/.exec(m); if (bed) { const [i, j] = [[0, -1], [1, 0], [0, 1], [-1, 0]][bed[1]]; got[((b - Y0) * D + c + j - Z0) * W + a + i - X0] = id.get(m.replace("true", "false")); /* the game adds the foot */ } } assert(Buffer.from(got).equals(Buffer.from(grid))); });
 test("stays on its own land", () => { assert(bounds.min[0] > 271 && bounds.max[1] < 320); assert(inFrontenac({ x: 427, y: G + 1, z: -20 })); });
 test("stairs have headroom, and no floor ends in an open drop", () => { // learnt from the palace
   const T = [[1, 0], [-1, 0], [0, 1], [0, -1]], bad = []; let stairs = 0;
@@ -52,4 +52,8 @@ test("upstairs doorways are clear, two steps deep on both sides", () => {
   const bad = []; assert(doorways.length > 300, `${doorways.length} doorways`);
   for (const [x, f, z, i, j] of doorways) for (let k = -2; k <= 2; k++) for (const h of [f, f + 1]) { const b = get(x + i * k, h, z + j * k); if (!soft(b) && !/terracotta|brick|stone|glass|fence|_planks$|spruce_stairs/.test(b)) bad.push(`${b} at ${x + i * k},${h},${z + j * k}`); if (b === "dark_oak_planks" && h === f && k && get(x + i * k, h + 1, z + j * k) !== b && soft(get(x + i * k, h + 2, z + j * k)) && /lantern|candle/.test(get(x + i * k, h + 1, z + j * k))) bad.push(`table at ${x + i * k},${h},${z + j * k}`); }
   assert.deepEqual([bad.length, bad.slice(0, 12)], [0, []]);
+});
+test("every bed is a real one with both halves", () => {
+  let beds = 0; const bad = []; grid.forEach((b, i) => { const m = /^bed\|direction=(\d),head_piece_bit=(\w+)/.exec(names[b]); if (!m) return; beds++; const [dx, dz] = [[0, 1], [-1, 0], [0, -1], [1, 0]][m[1]], s = m[2] === "true" ? -1 : 1; if (names[grid[i + s * (dx + dz * W)]] !== `bed|direction=${m[1]},head_piece_bit=${m[2] === "true" ? "false" : "true"}`) bad.push(place(i)); });
+  assert.deepEqual(bad, []); assert(beds > 400, `${beds / 2} beds`);
 });

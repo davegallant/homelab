@@ -120,7 +120,10 @@ export function frontenac() {
       const colour = COLOURS[mod(Math.floor((inTower(x, z) ? z : c.room.along) / 8) + F, 5)];
       const add = (b, lift) => { if (!clear.has(`${x},${F},${z}`) && air(x, F + 1, z) && air(x, F + 2, z) && !air(x, F, z)) { put(x, F + 1, z, b); if (lift) put(x, F + 2, z, lift); } };
       if (v === 4 && u === 4) soft(x, top, z, HANG);
-      if (v === 2 || v === 3) { if (u === 1) add("white_wool"); else if (u === 2 || u === 3) add(`${colour}_wool`); } // a double bed
+      if ((v === 2 || v === 3) && u === 2) { // two beds side by side; the pillow is towards the wall
+        const flat = !inTower(x, z) && (c.room.out === "n" || c.room.out === "s"), i = flat ? -1 : 0, j = flat ? 0 : -1, open = (a, b) => !clear.has(`${a},${F},${b}`) && air(a, F + 1, b) && air(a, F + 2, b) && !air(a, F, b);
+        if (open(x, z) && open(x + i, z + j) && !inStairs(x + i, z + j)) { const way = flat ? 1 : 2; put(x, F + 1, z, `bed|direction=${way},head_piece_bit=false`); put(x + i, F + 1, z + j, `bed|direction=${way},head_piece_bit=true`); }
+      }
       if (v === 2) { if (u === 4) add("dark_oak_planks", STAND); else if (u === 5) add("dark_oak_planks", CANDLES); else if (u === 6 || u === 7) add("bookshelf", u === 7 ? "bookshelf" : undefined); }
       if (v === 3 && u === 7) add("moss_block", F % 8 === 2 ? "flowering_azalea" : "azalea"); else if (u >= 4 && u <= 6 && (v === 3 || v === 4)) add(u === 5 ? "white_carpet" : `${colour}_carpet`);
       if (inTower(x, z) && v === 7) { if (u === 1 || u === 2) add(stair("mangrove", x < 13 ? "e" : "w")); else if (u === 6) add("cauldron|cauldron_liquid=water,fill_level=6"); else if (u === 7) add("barrel|facing_direction=1,open_bit=false"); } }
@@ -213,5 +216,8 @@ export function frontenac() {
   { const x = -44, z = 50; box(x - 3, 1, z - 3, x + 3, 1, z + 3, TRIM); box(x - 2, 2, z - 2, x + 2, 3, z + 2, ASHLAR); box(x - 1, 4, z - 1, x + 1, 9, z + 1, "smooth_quartz"); box(x - 2, 10, z - 2, x + 2, 10, z + 2, TRIM); box(x, 11, z - 1, x, 12, z + 1, "waxed_weathered_copper"); put(x, 12, z, "waxed_weathered_copper"); box(x, 13, z - 1, x, 14, z + 1, "waxed_weathered_copper"); put(x, 15, z, "waxed_weathered_copper"); put(x - 1, 14, z + 1, "waxed_weathered_copper"); put(x - 1, 15, z + 1, "waxed_weathered_copper"); }
 
   const cells = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return get(x - O.x, y - G, z - O.z) || undefined; } };
-  return { name: "Château Frontenac", view: [O.x - 65.5, G + 1, O.z + 14.5], look: [O.x + 15, G + 34, O.z + 8], doorways, cells, get, grid, names, size: [W, H, D], from: [O.x + X0, G + LOW, O.z + Z0], ...gridBoxes(grid, names, [W, H, D], [O.x + X0, G + LOW, O.z + Z0]) };
+  // The game turns whichever half of a bed is placed into its head and adds the foot itself: clear both, then place the heads last
+  const from = [O.x + X0, G + LOW, O.z + Z0], bare = grid.map((b) => (names[b].startsWith("bed|") ? 1 : b)), placed = gridBoxes(bare, names, [W, H, D], from);
+  grid.forEach((b, i) => { if (/^bed.*head_piece_bit=true/.test(names[b])) { const p = [from[0] + (i % W), from[1] + Math.floor(i / W / D), from[2] + (Math.floor(i / W) % D)]; placed.boxes.push([...p, ...p, names[b]]); } });
+  return { name: "Château Frontenac", view: [O.x - 65.5, G + 1, O.z + 14.5], look: [O.x + 15, G + 34, O.z + 8], doorways, cells, get, grid, names, size: [W, H, D], from, ...placed };
 }
