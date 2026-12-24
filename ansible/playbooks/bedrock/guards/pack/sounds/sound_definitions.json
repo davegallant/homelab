@@ -892,6 +892,17 @@
           "stream": true
         }
       ]
+    },
+    "pimp.lodge.count": {
+      "category": "neutral",
+      "min_distance": 8,
+      "max_distance": 30,
+      "sounds": [
+        {
+          "name": "sounds/lodge/count",
+          "volume": 1
+        }
+      ]
     }
   }
 }

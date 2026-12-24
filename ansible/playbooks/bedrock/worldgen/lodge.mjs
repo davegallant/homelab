@@ -2,7 +2,7 @@
 // that the script needs, and the slides' ways, are in pack/scripts/lodge.js. The ground before is in lodge.json.
 import { readFileSync } from "node:fs";
 import { hash, noise, site, survey } from "./grid.mjs";
-import { G, HALL, WING, MID, TOP, BOWL, RIDES, LANDING, WAVES, depth, TUBS, BUCKET, LIFT, BOUNCE, ARCADE, SHOP, RANGE, WAND, HOWL, QUEST, SIGNS } from "../pack/scripts/lodge.js";
+import { G, HALL, WING, MID, TOP, BOWL, RIDES, CAPSULE, LANDING, WAVES, depth, TUBS, BUCKET, LIFT, BOUNCE, ARCADE, SHOP, RANGE, WAND, HOWL, QUEST, SIGNS } from "../pack/scripts/lodge.js";
 export const SITE = { x1: -680, z1: 484, x2: -588, z2: 573 }, LOW = 98, HIGH = 150, FLOORS = [G, G + 6, G + 11, G + 16], EAVE = G + 21;
 const WAYS = { e: 0, w: 1, s: 2, n: 3 }, stair = (id, d, up = false) => `${id}_stairs|weirdo_direction=${WAYS[d]},upside_down_bit=${up}`, LOG = (k, a = "y") => `${k}_log|pillar_axis=${a}`; // stairs rise towards d
 const HALF = (k) => `${k}_slab|minecraft:vertical_half=bottom`, HANG = "lantern|hanging=true", LAMP = "lantern|hanging=false", FENCE = "spruce_fence", BUTTON = (k) => `${k}_button|facing_direction=1`;
@@ -114,10 +114,12 @@ export function lodge() {
   // The tornado: a funnel, open at the top
   for (let y = Math.floor(BOWL.y1) - 1; y <= BOWL.y2 + 2; y++) { const t = Math.max(0, Math.min(1, (y - BOWL.y1) / (BOWL.y2 - BOWL.y1))), R = 1.3 + (BOWL.r - 1.3) * t + 1.6; for (let x = Math.floor(BOWL.x) - 9; x <= BOWL.x + 9; x++) for (let z = Math.floor(BOWL.z) - 9; z <= BOWL.z + 9; z++) { const d = Math.hypot(x + 0.5 - BOWL.x, z + 0.5 - BOWL.z), key = `${x},${y},${z}`; if (d < R && y >= BOWL.y1 - 0.5) inner.set(key, 1); else if (d < R + 1.5) shell.set(key, ["yellow_concrete", "purple_concrete", "magenta_concrete"][Math.floor(((Math.atan2(z + 0.5 - BOWL.z, x + 0.5 - BOWL.x) / Math.PI) * 3 + y * 0.35 + 12) % 3)]); } }
   const flood = (x, y, z) => water.has(`${x},${y},${z}`); for (const [k, b] of shell) { if (inner.has(k)) continue; const [x, y, z] = k.split(",").map(Number); if (x < SITE.x1 || y <= G || flood(x, y, z)) continue; put(x, y, z, b); } for (const k of inner.keys()) { const [x, y, z] = k.split(",").map(Number); if (x < SITE.x1 || y <= G) continue; put(x, y, z, "air"); }
+  // Wolf Tail's capsule, with its doorway on the deck
+  box(CAPSULE.x1, TOP, CAPSULE.z1, CAPSULE.x2, TOP, CAPSULE.z2, CAPSULE.floor); put(CAPSULE.door.x, TOP, CAPSULE.door.z, DECK); for (const y of [TOP + 1, TOP + 2]) for (const x of [CAPSULE.door.x, CAPSULE.door.x + 1]) put(x, y, CAPSULE.door.z, "air");
   // Legs under the slides outside
   for (const [x, z] of [[-673, 502], [-678, 519], [-676, 540], [-667, 540], [-671, 507]]) { let y = HIGH; while (y > G && !(shell.has(`${x},${y},${z}`) && !inner.has(`${x},${y},${z}`))) y--; let low = y; while (shell.has(`${x},${low - 1},${z}`)) low--; for (let q = (top.get(`${x},${z}`) ?? G) + 1; q < low; q++) if (get(x, q, z) === "air") put(x, q, z, "light_gray_concrete"); }
   /* ---- Pads, magic things, signs ---- */
-  const PAD = { tornado: "yellow_concrete", drop: "red_concrete", rapids: "light_blue_concrete", cub: "orange_concrete", river: "green_concrete" }; for (const [id, r] of Object.entries(RIDES)) put(r.pad[0], id === "river" ? G : id === "cub" ? G + 8 : TOP, r.pad[1], PAD[id]);
+  const PAD = { tornado: "yellow_concrete", drop: "red_concrete", rapids: "light_blue_concrete", cub: "orange_concrete", river: "green_concrete" }; for (const [id, r] of Object.entries(RIDES)) if (!r.capsule) put(r.pad[0], id === "river" ? G : id === "cub" ? G + 8 : TOP, r.pad[1], PAD[id]);
   for (const q of QUEST) put(...q.at.map(Math.floor), q.block); for (const { at, post: p } of SIGNS) put(...at, `standing_sign|ground_sign_direction=${p}`); for (const [x, z] of [[-660, 500], [-660, 540], [-626, 556], [-626, 499], [-656, 538], [-633, 541]]) if (get(x, G, z) !== "water") put(x, G, z, "sea_lantern");
   const placed = done(); return (made = { name: "Great Wolf Lodge", view: [-592.5, G + 1, MID + 0.5], look: [-603, G + 14, MID + 0.5], water, inner, land: (x, z) => top.get(`${x},${z}`), ...placed });
 }

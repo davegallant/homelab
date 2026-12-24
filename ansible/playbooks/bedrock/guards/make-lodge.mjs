@@ -1,8 +1,8 @@
 // Draws the rafts and the animals of Great Wolf Lodge, and makes its sounds. After a change raise the version of the resource pack.
-//   nix shell nixpkgs#ffmpeg -c node make-lodge.mjs
+//   nix shell nixpkgs#ffmpeg -c node make-lodge.mjs          the countdown needs Kokoro, as in make-sounds.mjs
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { png } from "./model.mjs";
-import { R as RATE, TAU, define, level, ogg, silence } from "./synth.mjs";
+import { R as RATE, TAU, define, join, level, ogg, silence, speak } from "./synth.mjs";
 import { RIDES, BUDDIES } from "../pack/scripts/lodge.js";
 const S = 128, json = (p, v) => { const f = new URL(p, import.meta.url); mkdirSync(new URL(".", f), { recursive: true }); writeFileSync(f, JSON.stringify(v) + "\n"); }, file = (p, b) => { const f = new URL(p, import.meta.url); mkdirSync(new URL(".", f), { recursive: true }); writeFileSync(f, b); };
 // Each part of a model takes its colour from a field of the texture, so that another texture gives another animal
@@ -49,3 +49,5 @@ const save = (n, len, f, loud, dist) => { const o = silence(len); for (let i = 0
 const hiss = (a) => { let low = 0; return () => { low += a * (noise() - low); return low; }; }; { const lo = hiss(0.12), hi = hiss(0.5); save("splash", 1.6, (t) => (lo() * 2.4 + hi() * 0.6) * Math.min(1, t / 0.02) * Math.exp(-t * 3) , 0.6, 40); }
 { const lo = hiss(0.08), hi = hiss(0.4); save("rush", 3.2, (t) => (lo() * 2.5 + hi() * 0.5) * ramp(t, 3.2, 0.1, 1.2), 0.6, 45); } { const lo = hiss(0.05); save("wave", 2, (t) => lo() * Math.sin((t / 2) * Math.PI) ** 2, 0.45, 30); }
 save("bell", 1.6, (t) => [[880, 1], [2217, 0.5], [3520, 0.25], [1320, 0.35]].reduce((s, [f, a]) => s + a * Math.sin(TAU * f * t), 0) * Math.exp(-t * 3.4) * Math.min(1, t / 0.004), 0.45, 50); save("horn", 2.2, (t) => [1, 2, 3, 4, 5].reduce((s, k) => s + Math.sin(TAU * 185 * k * t) / k + Math.sin(TAU * 233 * k * t) / k, 0) * ramp(t, 2.2, 0.08, 0.3), 0.45, 60);
+// The countdown of Wolf Tail: each word starts on its second
+{ const words = await Promise.all(["Three!", "Two!", "One!"].map((w) => speak("am_michael", w, 1))); ogg(dir, "count", join(...words.map((w) => { const o = silence(1); o.set(w.subarray(0, o.length)); return o; })), 3); define({ "pimp.lodge.count": { category: "neutral", min_distance: 8, max_distance: 30, sounds: [{ name: "sounds/lodge/count", volume: 1 }] } }); }

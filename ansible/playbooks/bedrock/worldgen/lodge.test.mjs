@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { each, floating, nearby, onFoot, rebuilds } from "./gridcheck.mjs";
 import { survey } from "./grid.mjs";
 import { lodge, trail, SITE, FLOORS } from "./lodge.mjs";
-import { G, TOP, RIDES, WAVES, depth, TUBS, BUCKET, LIFT, RANGE, WAND, HOWL, QUEST, BUDDIES, SIGNS, inLodge, inHall } from "../pack/scripts/lodge.js";
+import { G, TOP, RIDES, CAPSULE, WAVES, depth, TUBS, BUCKET, LIFT, RANGE, WAND, HOWL, QUEST, BUDDIES, SIGNS, inLodge, inHall } from "../pack/scripts/lodge.js";
 import { path } from "./paths.mjs";
 import { PEOPLE, beat } from "../pack/scripts/guides.js";
 import { HATCHES } from "../pack/scripts/hatches.js";
@@ -21,7 +21,7 @@ test("on foot from the porch to everything there is", () => {
   for (const t of TUBS) from("a hot tub", t.x, G + 1, t.z, t.r + 2);
   for (const b of BUDDIES) { const [x, y, z] = b.at.map(Math.floor); from(b.id, x, y, z); assert(open(block(x, y, z)) && open(block(x, y + 1, z)) && solid(block(x, y - 1, z)), `${b.id} stands in ${block(x, y, z)} on ${block(x, y - 1, z)}`); } });
 test("the slides are clear for a rider's head and go down to water", () => {
-  for (const [id, r] of Object.entries(RIDES)) { for (let s = 0; s <= r.length; s += 0.25) { const q = r.at(s); for (const h of [0.55, 1, 1.8]) { const [x, y, z] = [q.x, q.y + h, q.z].map(Math.floor), b = block(x, y, z); assert(open(b) || b === "water", `${id} at ${s}: ${b} ${x} ${y} ${z}`); } }
+  for (const [id, r] of Object.entries(RIDES)) { for (let s = 0; s <= r.length; s += 0.25) { const q = r.at(s); for (const h of [0.55, 1, 1.8]) { const [x, y, z] = [q.x, q.y + h, q.z].map(Math.floor), b = block(x, y, z); assert(open(b) || b === "water" || (r.capsule && y === TOP && b === CAPSULE.floor), `${id} at ${s}: ${b} ${x} ${y} ${z}`); } }
     const e = r.at(r.length); assert(water.has(`${Math.floor(e.x)},${G},${Math.floor(e.z)}`), `${id} ends in water`); assert(r.ticks > 40 && r.ticks < 700, `${id} ${r.ticks}`); let last = 0.1, d = 0; while (d < r.length - 0.05) { const v = r.next(last, d); assert(v > 0.02 && v <= r.fast + 1e-9, `${id} ${v}`); d += v; last = v; }
     if (!r.loop) for (let s = 1; s < r.length; s += 0.5) assert(r.at(s).y <= r.at(s - 1).y + 0.75, `${id} climbs at ${s}`); } });
 test("no slide runs through another", () => { const ids = Object.keys(RIDES).filter((i) => i !== "river"); for (const a of ids) for (const b of ids) if (a < b) for (const [s, x, y, z] of RIDES[a].way) if (s > 5 && y > G + 1.5) for (const [t, i, j, k] of RIDES[b].way) if (t > 5 && j > G + 1.5) assert(Math.hypot(x - i, z - k) > 1.6 || Math.abs(y - j) > 2.6, `${a} ${s.toFixed(0)} and ${b} ${t.toFixed(0)} at ${x.toFixed()} ${y.toFixed()} ${z.toFixed()}`); });
@@ -45,3 +45,4 @@ test("the viewing spot is on the porch", () => { assert.deepEqual(SPOTS.lodge.at
 test("fits the site and the server", () => assert(bounds.min[0] >= SITE.x1 && bounds.max[0] <= SITE.x2 && bounds.min[2] >= SITE.z1 && bounds.max[2] <= SITE.z2 && boxes.length < 20000));
 test("boxes rebuild every block", () => assert(rebuilds(design)));
 test("the lifeguards keep dry feet and are in nobody's way", () => { const us = PEOPLE.filter((p) => p.site === "lodge"); assert.equal(us.length, 4); for (const p of us) for (let t = 0; t < 1200; t += 5) { const q = beat(p, t), [x, y, z] = [q.x, q.y, q.z].map(Math.floor); assert.equal(block(x, y, z), "air", `${p.id} ${x} ${y} ${z}`); assert.equal(block(x, y + 1, z), "air"); assert(solid(block(x, y - 1, z)), `${p.id} on ${block(x, y - 1, z)}`); from(p.id, x, y, z); for (const r of Object.values(RIDES)) assert(Math.hypot(r.pad[0] - x, r.pad[1] - z) > 1.5, `${p.id} on a pad`); } });
+test("Wolf Tail: a closed capsule with one doorway over a straight shaft", () => { const { x1, x2, z1, z2, floor, door, catch: low } = CAPSULE; for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) { assert.equal(get(x, TOP, z), floor); for (let y = low - 1; y < TOP + 3; y++) if (y !== TOP) assert.equal(block(x, y, z), "air", `${x} ${y} ${z}`); } for (const y of [TOP + 1, TOP + 2]) for (let x = x1 - 1; x <= x2 + 1; x++) for (let z = z1 - 1; z <= z2 + 1; z++) { if (x >= x1 && x <= x2 && z >= z1 && z <= z2) continue; if (Math.abs(x + 658) + Math.abs(z - 502) === 4) continue; assert.equal(solid(block(x, y, z)), !(x === door.x && z === door.z), `${x} ${y} ${z} ${block(x, y, z)}`); } const r = RIDES.drop; for (const q of r.way) if (q[2] > low) assert(Math.hypot(q[1] + 657.5, q[3] - 502.5) < 0.2, q.join()); });
