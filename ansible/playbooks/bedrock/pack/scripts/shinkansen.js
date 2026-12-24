@@ -30,6 +30,9 @@ export const STATIONS = {
   ranch: { name: "Lon Lon Ranch", origin: [189.5, -74.5], way: [0, 1], side: [-1, 0] },
   chateau: { name: "Château Frontenac", origin: [487.5, -78.5], way: [1, 0], side: [0, 1] },
   palace: { name: "Buckingham Palace", origin: [56.5, 171.5], way: [0, 1], side: [-1, 0] },
+  bigben: { name: "Big Ben", origin: [-262.5, 748.5], way: [-1, 0], side: [0, -1] },
+  eiffel: { name: "Eiffel Tower", origin: [265.5, 783.5], way: [1, 0], side: [0, 1] },
+  petra: { name: "Petra", origin: [-2704.5, 3164.5], way: [1, 0], side: [0, -1] },
 };
 export const NEW = Object.keys(STATIONS).slice(2); // those with a tunnel of their own
 export const spotAt = (id, e, p = 0) => { const { origin: o, way: w, side: s } = STATIONS[id]; return { x: o[0] + e * w[0] + p * s[0], y: FLOOR + 1, z: o[1] + e * w[1] + p * s[1] }; };

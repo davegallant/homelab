@@ -6,9 +6,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { STATIONS, MAP } from "../pack/scripts/shinkansen.js";
 const W = 1024, H = 512, INK = "#14233c", json = (p, v) => { const f = new URL(p, import.meta.url); mkdirSync(new URL(".", f), { recursive: true }); writeFileSync(f, JSON.stringify(v, null, 2) + "\n"); };
 // Where each station is on the map: roughly true, north up. The label goes above (-1) or below (1), to the right (0) or left (4), or below to the right (3)
-const AT = { bunker: [470, 270, 3], claw: [470, 104, 4], fuji: [470, 184, 4], machupicchu: [820, 118, 1], cntower: [640, 270, -1], ranch: [790, 270, 1], chateau: [888, 270, -1], palace: [592, 392, 0],
-  colosseum: [350, 270, -1], greatwall: [262, 270, 1], tajmahal: [176, 270, -1], pisa: [104, 270, 1], himeji: [328, 412, 0], pyramid: [110, 426, 1] };
-const LINES = [["#d8232a", "claw", "fuji", "bunker", "palace"], ["#2b9348", "bunker", [622, 118], "machupicchu"], ["#1c5fb8", "bunker", "cntower", "ranch", "chateau"], ["#ef7d00", "bunker", "colosseum", "greatwall", "tajmahal", "pisa"], ["#e0559a", "bunker", "himeji"], ["#c79a1b", "bunker", [390, 350], [186, 350], "pyramid"]];
+const AT = { bunker: [470, 270, 3], claw: [470, 104, 4], fuji: [470, 184, 4], machupicchu: [820, 118, 1], cntower: [640, 270, -1], ranch: [790, 270, 1], chateau: [888, 270, -1], palace: [592, 392, 0], eiffel: [664, 464, 0],
+  colosseum: [350, 270, -1], greatwall: [262, 270, 1], tajmahal: [176, 270, -1], pisa: [104, 270, 1], himeji: [366, 374, 1], pyramid: [110, 426, 1],
+  bigben: [470, 456, 0], petra: [240, 426, 1] };
+const LINES = [["#6b4fa0", "bunker", "bigben"], ["#d8232a", "claw", "fuji", "bunker", "palace", "eiffel"], ["#2b9348", "bunker", [622, 118], "machupicchu"], ["#1c5fb8", "bunker", "cntower", "ranch", "chateau"], ["#ef7d00", "bunker", "colosseum", "greatwall", "tajmahal", "pisa"], ["#e0559a", "bunker", "himeji"], ["#c79a1b", "bunker", [390, 350], [186, 350], "pyramid"], ["#c79a1b", "bunker", [390, 350], [240, 350], "petra"]];
 if (Object.keys(STATIONS).some((id) => !AT[id])) throw new Error("A station has no place on the map");
 const xy = (q) => (Array.isArray(q) ? q : AT[q]).slice(0, 2).join(" "), esc = (s) => s.replace("&", "&amp;");
 function svg(here) {
@@ -19,7 +20,7 @@ function svg(here) {
 <text x="30" y="42" font-size="30" fill="#fff">Shinkansen</text><text x="${W - 30}" y="41" font-size="24" fill="#fff" text-anchor="end">Every train goes straight to the station you pick</text>
 ${LINES.map(([c, ...q]) => `<polyline points="${q.map(xy).join(" ")}" fill="none" stroke="${c}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}${stops.join("")}
 <circle cx="${hx}" cy="${hy}" r="24" fill="none" stroke="#c8102e" stroke-width="7"/><circle cx="${hx}" cy="${hy}" r="8" fill="#c8102e"/>
-<circle cx="782" cy="452" r="15" fill="none" stroke="#c8102e" stroke-width="6"/><circle cx="782" cy="452" r="5" fill="#c8102e"/><text x="808" y="461" font-size="25" fill="#c8102e">You are here</text></svg>`;
+<circle cx="790" cy="190" r="15" fill="none" stroke="#c8102e" stroke-width="6"/><circle cx="790" cy="190" r="5" fill="#c8102e"/><text x="816" y="199" font-size="25" fill="#c8102e">You are here</text></svg>`;
 }
 const IDS = Object.keys(STATIONS), dir = new URL("pack/textures/entity/linemap/", import.meta.url); mkdirSync(dir, { recursive: true });
 for (const id of IDS) writeFileSync(new URL(`${id}.png`, dir), execFileSync("rsvg-convert", ["-"], { input: svg(id), maxBuffer: 1 << 26 }));

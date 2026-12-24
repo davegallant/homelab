@@ -32,7 +32,7 @@ function greet(p, tapped) {
 function wave() { for (const q of PEOPLE) { const e = who.get(q.id); if (!e?.isValid || !q.wave) continue; const near = world.getAllPlayers().some((p) => Math.hypot(p.location.x - q.at.x, p.location.z - q.at.z) < 12); if (e.getProperty("pimp:wave") !== near) e.setProperty("pimp:wave", near); } }
 // Only for those who are there, so it costs nobody else anything
 function sparkle(p) {
-  const a = Math.random() * 2 * Math.PI, h = Math.random() * 40, r = 13 * (1 - h / 43) + 0.8; p.spawnParticle("pimp:twinkle", { x: CENTRE.x + 0.5 + Math.cos(a) * r, y: GROUND + 5 + h, z: CENTRE.z + 0.5 + Math.sin(a) * r }, tint(pick(COLORS)));
+  const a = Math.random() * 2 * Math.PI, h = Math.random() * 40, r = 13 * (1 - h / 43) + 0.8; const q = { x: CENTRE.x + 0.5 + Math.cos(a) * r, y: GROUND + 5 + h, z: CENTRE.z + 0.5 + Math.sin(a) * r }; if (dim().isChunkLoaded(q)) p.spawnParticle("pimp:twinkle", q, tint(pick(COLORS))); // from the rim, the tree may still be loading
 }
 const hush = (p) => { for (const c of CAROLS) p.runCommand(`stopsound @s pimp.carol.${c}`); };
 function sing(players, now) {
@@ -41,7 +41,7 @@ function sing(players, now) {
 }
 function burst(n) {
   const q = { x: CENTRE.x + 0.5 + (Math.random() - 0.5) * 60, y: GROUND + 62 + Math.random() * 16, z: CENTRE.z + 0.5 + (Math.random() - 0.5) * 50 }, big = n % 6 === 5;
-  for (const p of here(60)) { for (let k = 0; k < (big ? 3 : 1); k++) p.spawnParticle("pimp:burst", { x: q.x + k * 4, y: q.y + k * 3, z: q.z }, tint(pick(COLORS))); p.playSound(big ? "firework.large_blast" : "firework.blast", { location: { ...p.location, y: p.location.y + 12 }, volume: 0.7, pitch: 0.9 + Math.random() * 0.3 }); }
+  if (dim().isChunkLoaded(q)) for (const p of here(60)) { for (let k = 0; k < (big ? 3 : 1); k++) p.spawnParticle("pimp:burst", { x: q.x + k * 4, y: q.y + k * 3, z: q.z }, tint(pick(COLORS))); p.playSound(big ? "firework.large_blast" : "firework.blast", { location: { ...p.location, y: p.location.y + 12 }, volume: 0.7, pitch: 0.9 + Math.random() * 0.3 }); }
 }
 export function show(count = 45) { let n = 0; const id = system.runInterval(() => { safe(() => burst(n)); if (++n >= count) system.clearRun(id); }, 14); console.warn("[pimp] snow village: the show starts"); }
 const safe = (f) => { try { f(); } catch (e) { console.warn(`[pimp] snow village: ${e}`); } };

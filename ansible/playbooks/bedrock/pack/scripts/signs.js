@@ -18,6 +18,9 @@ export const SIGNS = {
   greatwall: { at: [-567, 133.5, -50], text: "§l§6Great Wall of China\n§rChina, this brick wall from about 1570\nAll its walls together are 21,000 km long\nSmoke from the towers warned of an attack" },
   himeji: { at: [-603, 69, 212], text: "§l§dHimeji Castle, the White Heron\n§rJapan, its great keep from 1609\nNever taken in battle: 83 buildings and a maze of gates\nClimb all six floors to the top" },
   northpole: { at: [21, 73, 299], text: "§l§cSnow Village\n§rMerry Christmas! Santa has a present for you every day\nSkate on the rink, look into the six houses\nFireworks every night" },
+  bigben: { at: [-226, 111.5, 640], text: "§l§6Big Ben and the Palace of Westminster\n§rLondon, 1859. Big Ben is the bell, not the tower\nIts hands show the time here, and it strikes the hour\nTake the stairs up behind the dials to the bells" },
+  eiffel: { at: [338, 92.5, 824], text: "§l§6Eiffel Tower\n§rParis, 1889, built by Gustave Eiffel for a world fair\nIt was to stand for 20 years. 18,000 iron parts, 2.5 million rivets\nClimb from the south-east foot. The lift to the top is on the second floor" },
+  petra: { at: [-2644, 74.5, 3164], text: "§l§cPetra: the Treasury\n§rJordan, first century, carved by the Nabataeans\nNo treasure: it was a king's tomb\nTombs and a theatre lie down the street to the west" },
   colosseum: { at: [-205, 70.5, -101], text: "§l§6Colosseum\n§rRome, opened in 80 AD, with room for 50,000\nSailors worked the awning that shaded the seats\nFight the beasts from the World Menu" },
   fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
 };

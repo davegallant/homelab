@@ -18,7 +18,10 @@
             "Texture.cntower",
             "Texture.ranch",
             "Texture.chateau",
-            "Texture.palace"
+            "Texture.palace",
+            "Texture.bigben",
+            "Texture.eiffel",
+            "Texture.petra"
           ]
         }
       },

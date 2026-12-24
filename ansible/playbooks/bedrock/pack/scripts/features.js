@@ -15,6 +15,7 @@ import { SEAT, inColosseum } from "./colosseum.js";
 import { TAG, MIDDLE, leave, startArena, tickArena, clearMobs, onWin } from "./arena.js";
 import { ranchBuilt } from "./ranchlife.js";
 import { startTravel, travelMenu } from "./travel.js";
+import { adventureMenu } from "./adventures.js";
 
 const dim = () => world.getDimension("overworld");
 // Design coordinates face west; the placed site is turned to face south.
@@ -49,7 +50,7 @@ async function choose(p, title, entries) {
   if (selection !== undefined && p.isValid) await entries[selection][1]();
 }
 const menu = (p) => choose(p, "World Menu", [
-  ["§9Visit another world", () => travelMenu(p)], ["§3Teleport", () => teleportMenu(p)],
+  ["§9Visit another world", () => travelMenu(p)], ["§3Teleport", () => teleportMenu(p)], ["§6Adventures", () => adventureMenu(p)],
   ["§4Fight in the arena", () => startArena(p)], ["§5Launch fireworks", () => fireworks()], ["§2Claim a plot", () => claim(p)],
 ]);
 function teleportMenu(p) {

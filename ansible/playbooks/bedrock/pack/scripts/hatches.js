@@ -19,4 +19,7 @@ export const HATCHES = {
   tajmahal: hatch(-927, 64, -74, "smooth_red_sandstone", -1, "stone_button", [[-927, -88, -925, -76]]),
   greatwall: hatch(-557, 129, -49, "polished_andesite", 1, "stone_button", [[-557, -47, -555, -42], [-562, -44, -558, -42]]),
   himeji: hatch(-647, 88, 322, "dark_oak_planks", -1, "stone_button", [[-647, 315, -645, 320], [-652, 315, -648, 317]]),
+  bigben: hatch(-288, 107, 731, "polished_andesite", 1, "stone_button", [[-288, 733, -286, 739]]),
+  eiffel: hatch(288, 88, 800, "polished_andesite", -1, "stone_button", [[288, 792, 290, 798]]),
+  petra: hatch(-2682, 70, 3147, "cut_red_sandstone", 1, "stone_button", [[-2682, 3149, -2680, 3155]]),
 };

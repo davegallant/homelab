@@ -429,6 +429,84 @@
           "stream": true
         }
       ]
+    },
+    "pimp.shinkansen.welcome_bigben": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_bigben",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_bigben": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_bigben",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_eiffel": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_eiffel",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_eiffel": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_eiffel",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_petra": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_petra",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_petra": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_petra",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
     }
   }
 }

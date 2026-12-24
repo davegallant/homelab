@@ -57,7 +57,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   pedestal, winding stairs to the crown and a ladder to the torch. There is no road or station: use the World Menu.
 - A new large design starts from `grid.mjs` (the site, the ground surveyed before, noise, and the fills), its tests from
   `gridcheck.mjs`, which finds floating blocks and walks the design on foot.
-- Five more far landmarks, each with a `.json` of the ground from before, a hidden way down to its own Shinkansen station, and
+- Six more far landmarks, each with a `.json` of the ground from before, a hidden way down to its own Shinkansen station, and
   a preview: `node preview-site.mjs <name> out.png <yaw> <pitch> <radius> <x y z>`. Place each in this order: `<name>`,
   `express-<name>`, `exit-<name>`, and after placing one again, its `exit-` again.
   - `machupicchu.mjs`: Machu Picchu at two fifths of its size, x 482..668, z -968..-664 (30,000 commands, 28 minutes). The
@@ -69,11 +69,16 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
     a ramp from the meadow at the west end. The way down is in the fourth tower from the west.
   - `himeji.mjs`: Himeji Castle on a hill by a lake, x -661..-556, z 203..337 (6,900 commands), with every floor of the keep
     open. The way down is in the turret in the south-west corner. The tents by the shore, x -519..-507, are not part of it.
+  - `bigben.mjs`: Big Ben with the Palace of Westminster on a river of its own, x -332..-212, z 598..750 (7,900 commands), with
+    a stair to the belfry. The dials follow the game's time and strike the hour (`pack/scripts/bigben.js`, `bigbenlife.js`,
+    tried by `lab/acts/bigben.mjs`), which needs `dodaylightcycle` on. The way down is in the Victoria Tower.
 - Snow village: `northpole.mjs`, x -25..57, z 286..369 (3,000 commands), a Christmas tree with six cottages, a rink and a sleigh.
   Place it as `northpole`; it has no station. `pack/scripts/northpole.js` says where people stand and what Santa gives, and
   `northpolelife.js` runs him (one present each a day), the elves, the snow, the carols and the fireworks at night. The people come
   from `guards/make-people.mjs`, where another person is one entry in `PEOPLE`; the particles from `make-sparks.mjs`, the carols
   from `make-carols.mjs`. `lab/acts/northpole.mjs` walks through it.
+  - `petra.mjs`: Petra in the badlands south-east of the Great Pyramid, x -2706..-2602, z 3081..3204 (9,200 commands). A winding
+    canyon leads from the river to the Treasury; a street of tombs and a theatre lie west of it. The way down is in the middle tomb.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch), `road-coast`, and
   `road-chateau` (ranch gate along the lake and up the grand staircase to Terrasse Dufferin; its ground is in
@@ -83,7 +88,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   `node preview-bunker.mjs out.png`. At the very end send the `bunker` design's `farmland`, `wheat` and `carrots` fills once more:
   crops pop off until the light settles. After placing a landmark again, or `pimp:build force`, place its `exit-` again.
   `lab/acts/hatches.mjs` goes up and down one of them.
-- Shinkansen between Bunker Central and every landmark but the Statue of Liberty: 14 stations. The first to board picks where to go;
+- Shinkansen between Bunker Central and every landmark but the Statue of Liberty: 17 stations. The first to board picks where to go;
   every ride takes 19 to 21 seconds at 60 blocks a second, with the middle left out in the dark. Stations, positions and speed are in
   `pack/scripts/shinkansen.js`, the driver in `shinkansenlife.js`, halls and tunnel in `shinkansen.mjs`. The train is made by
   `guards/make-shinkansen.mjs`, its sounds by `make-sounds.mjs`, and the line map in every station by `make-map.mjs`; a change of
@@ -96,6 +101,17 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   `lab.mjs scan express-<name>` shows what people built there. A new site must stay above y 24. Place a station before you deploy
   the script that names it, or the menu sends people into solid rock.
   Until 24 December 2026 seven of the landmarks had a subway with minecarts instead. Its tunnels are filled in.
+- Adventures in the World Menu (`pack/scripts/adventures.js`; the rules are in the three files below): nothing is placed, the script
+  uses what stands there. For a new landmark add a line to `GOALS` in `passport.js` (a spot where no teleport lands); the
+  last trail always needs all of them, but whoever has it keeps it. `RACES` in `races.js` holds start, checkpoints and end;
+  `HUNTS` in `hunts.js` the riddles and chests, which the script puts back when they are gone. Whoever changes a landmark
+  runs `adventures.test.mjs`: it checks every spot against the designs. `lab/acts/adventures.mjs` plays all of it.
+- Tricks round the castle, `tricks.mjs`: design `pads` is the floors of eight launch pads, `secrets` three rooms dug in walls that
+  were solid. `pack/scripts/pads.js` has the pads and their arcs, `padlife.js` flies people along them; `secrets.js` has the doors,
+  riddles and what opens them, `secretlife.js` moves them. Both leave a pad or room alone that is not placed. Building the castle
+  again removes them: place them again. `fetch.js` and `fetchlife.js` let tamed wolves fetch a stick; they need no blocks.
+  `lab/acts/pads.mjs`, `secrets.mjs` and `fetch.mjs` try them. The game does not tell add-ons whether a wolf sits, so that is worked
+  out from its owner's touch and from whether it walks.
 - World Builds, one add-on for another world, such as one on an iPad: `node pack-builds.mjs <folder>` writes
   `WorldBuilds.mcaddon`. `buildpack/scripts/buildings.js` lists what its menu offers: the ranch and Buckingham Palace. The
   menu builds around the player and can put the land back. It is version 2 of the older Lon Lon Ranch pack: keep its pack id

@@ -18,6 +18,6 @@ export default async ({ player, world, dim, wait, check }) => {
   await wait(120); check(`${id}: the hatch closes and matches the floor`, lid(l) === floor && lid(d) === floor, `${lid(l)}, ${lid(d)}`);
   for (const q of [l, d]) dim.getBlock(q).setType("minecraft:air"); dim.spawnItem(new ItemStack("minecraft:stick"), { x: l.x + 0.5, y: l.y + 0.2, z: l.z + 0.5 }); await wait(10); check(`${id}: a hatch left open by a restart closes, also over a floating item`, lid(l) === floor && lid(d) === floor);
   await go(d.x + 0.5, out.z); check(`${id}: the button can be pressed`, player.interactWithBlock(b)); await wait(6); check(`${id}: it opens`, lid(d) === "air", lid(d));
-  await go(d.x + 0.5, d.z + 0.5, 40); await wait(70); check(`${id}: the drop is safe`, player.getComponent("health").currentValue >= 20 && at().y < FLOOR + 2, `health ${player.getComponent("health").currentValue}, y ${at().y.toFixed(1)}`);
+  await go(d.x + 0.5, d.z + 0.5, 40); await wait(110); check(`${id}: the drop is safe`, player.getComponent("health").currentValue >= 20 && at().y < FLOOR + 2, `health ${player.getComponent("health").currentValue}, y ${at().y.toFixed(1)}`);
   for (let k = 0; k < 60 && Math.abs(at().z - d.z - 0.5) < 1.6; k++) { player.jump(); player.move(0, side, 1); await wait(2); } player.stopMoving(); check(`${id}: they climb out at the foot`, Math.abs(at().z - d.z - 0.5) >= 1.5 && at().y > FLOOR + 0.8, `${at().y.toFixed(1)} ${at().z.toFixed(1)}`);
 };

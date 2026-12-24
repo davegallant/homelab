@@ -20,7 +20,10 @@
         "cntower": "textures/entity/linemap/cntower",
         "ranch": "textures/entity/linemap/ranch",
         "chateau": "textures/entity/linemap/chateau",
-        "palace": "textures/entity/linemap/palace"
+        "palace": "textures/entity/linemap/palace",
+        "bigben": "textures/entity/linemap/bigben",
+        "eiffel": "textures/entity/linemap/eiffel",
+        "petra": "textures/entity/linemap/petra"
       },
       "geometry": {
         "default": "geometry.pimp.linemap"

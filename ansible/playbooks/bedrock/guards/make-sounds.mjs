@@ -20,7 +20,8 @@ const CHIME = bells([[0, 67, 1], [0.3, 72, 1], [0.6, 76, 1], [0.9, 79, 1.6], [0.
 const NAMES = { bunker: ["バンカー・セントラル", "Bunker Central"], pyramid: ["ギザの、だいピラミッド", "the Great Pyramid"], machupicchu: ["マチュピチュ", "Machu Picchu"], pisa: ["ピサの、しゃとう", "the Leaning Tower of Pisa"],
   tajmahal: ["タージ・マハル", "the Taj Mahal"], greatwall: ["ばんりの、ちょうじょう", "the Great Wall of China"], himeji: ["ひめじじょう", "Himeji Castle"],
   claw: ["クラブ・クロー", "the Crab Claw"], fuji: ["ふじさん", "Mount Fuji"], colosseum: ["コロッセオ", "the Colosseum"], cntower: ["シーエヌ・タワー", "the CN Tower"],
-  ranch: ["ロンロン、ぼくじょう", "Lon Lon Ranch"], chateau: ["シャトー・フロントナック", "the Château Frontenac"], palace: ["バッキンガム、きゅうでん", "Buckingham Palace"] };
+  ranch: ["ロンロン、ぼくじょう", "Lon Lon Ranch"], chateau: ["シャトー・フロントナック", "the Château Frontenac"], palace: ["バッキンガム、きゅうでん", "Buckingham Palace"],
+  bigben: ["ビッグ・ベン", "Big Ben"], eiffel: ["エッフェルとう", "the Eiffel Tower"], petra: ["ペトラ", "Petra"] };
 for (const [id, [ja, en]] of Object.entries(NAMES)) { const say = async (j, e) => join(CHIME, await speak("jf_alpha", j, 0.95), silence(0.4), await speak("af_heart", e, 1));
   ogg(`welcome_${id}`, await say(`この電車は、${ja}ゆきです。`, `Welcome aboard. This train is bound for ${en}.`));
   ogg(`soon_${id}`, await say(`まもなく、終点、${ja}です。`, `We will soon arrive at ${en}.`)); }

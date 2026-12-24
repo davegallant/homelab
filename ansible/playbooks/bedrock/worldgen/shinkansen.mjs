@@ -17,6 +17,9 @@ const THEMES = {
   colosseum: { wall: "smooth_sandstone", rib: "quartz_pillar|pillar_axis=y", floor: "cut_sandstone" }, cntower: { wall: "white_concrete", rib: "red_concrete", floor: "smooth_stone" },
   ranch: { wall: "spruce_planks", rib: "hay_block|pillar_axis=y", floor: "oak_planks" }, chateau: { wall: "brick_block", rib: "waxed_copper", floor: "polished_andesite" },
   palace: { wall: "smooth_quartz", rib: "gold_block", floor: "polished_diorite" },
+  bigben: { wall: "smooth_sandstone", rib: "green_concrete", floor: "polished_andesite" },
+  eiffel: { wall: "smooth_sandstone", rib: "waxed_exposed_copper", floor: "polished_diorite" },
+  petra: { wall: "smooth_red_sandstone", rib: "pink_terracotta", floor: "cut_red_sandstone" },
 };
 // The concourse between the bunker's hallway and its platform. It belongs to the bunker's rooms, so it is there before the hall
 let hub; export function concourse() {
