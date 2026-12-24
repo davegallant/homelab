@@ -98,7 +98,8 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   only the train goes from there to the others.
 - Station signs: `pack/scripts/stationsigns.js` finds the nearest way down to a train, `stationsignlife.js` hangs a label over every
   one and adds the distance to each landmark's sign; "Find the nearest train" in the World Menu leads there with a trail of sparks.
-- The World Menu teleports only to Bunker Central and to places in the first build (`features.js`): everything else is reached by train or on foot.
+- "Teleport" in the World Menu is in alphabetical order. It jumps only to places in the first build (`features.js`). For every station it puts
+  the player on board at the nearest one, and the train takes them there (`rideTo` in `shinkansenlife.js`, tried by `lab/acts/booked.mjs`).
 - Secret bunker: `bunker.mjs` has its rooms and the hidden ways down to every station,
   `pack/scripts/hatches.js` their positions, `hatchlife.js` the hatches that open and close. Floors are at y 12. Preview with
   `node preview-bunker.mjs out.png`. At the very end send the `bunker` design's `farmland`, `wheat` and `carrots` fills once more:

@@ -1,13 +1,14 @@
 import { world, system } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { FLOOR } from "./hatches.js";
+import { nearest } from "./stationsigns.js";
 import { STATIONS, LEG, DARK, ROOM, SIGNS, MAPS, spotAt, stop, yawOf, speed, lost, boards, near, pieces } from "./shinkansen.js";
 
 // Drives the Shinkansen. Step over the yellow line beside it to get a seat; the first on board picks where to, and it leaves a few
 // seconds later. There is one train. While nobody rides it, it is wherever somebody waits.
 const ID = "pimp:shinkansen", WAIT = 80, AHEAD = 40, IDLE = 200, SOON = 260, STOP = 24, IDS = Object.keys(STATIONS); // SOON: blocks before the stop where the last announcement starts, so that it ends before the doors open
 const dim = () => world.getDimension("overworld"), here = () => world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld"), say = (p, t) => p.onScreenDisplay.setActionBar(t);
-let train, at = IDS[0], to, asked, trip, leave, idleSince = 0; const behind = new Set(), astray = new Map(), named = new Set(); // at: the station it is in; to: where the riders want to go
+let train, at = IDS[0], to, asked, trip, leave, idleSince = 0; const behind = new Set(), astray = new Map(), named = new Set(), booked = new Map(); // booked: who picked a place in the World Menu, and where to; at: the station it is in; to: where the riders want to go
 // Sounds are in the resource pack (guards/make-sounds.mjs). hear: play one; quiet: stop them, for somebody who leaves early
 const hear = (p, s) => p.playSound(`pimp.shinkansen.${s}`), quiet = (p) => { for (const s of ["ride", "melody", ...IDS.flatMap((q) => [`welcome_${q}`, `soon_${q}`])]) p.runCommand(`stopsound @s pimp.shinkansen.${s}`); };
 const riders = () => (train?.isValid ? train.getComponent("rideable")?.getRiders() ?? [] : []).filter((e) => e.typeId === "minecraft:player");
@@ -65,13 +66,27 @@ function arrive(now) {
   train.getComponent("rideable").ejectRiders();
   on.forEach((p, i) => { quiet(p); p.teleport(platform(at, i), { dimension: dim(), rotation: { x: 0, y: yawOf(STATIONS[at].side) } }); p.playSound("random.orb"); p.onScreenDisplay.setTitle(`§b${STATIONS[at].name}`, { fadeInDuration: 5, stayDuration: 40, fadeOutDuration: 10 }); });
 }
+// The World Menu's rides: to the platform of the nearest station, and from there straight into a seat
+export function rideTo(p, id) {
+  if (trip?.people.includes(p.id)) return p.sendMessage("§e[Shinkansen] You are already on your way.");
+  const from = p.dimension.id === "minecraft:overworld" ? nearest(p.location).id : "bunker"; behind.add(p.id); p.teleport(platform(from), { dimension: dim(), facingLocation: stop(from) }); p.playSound("random.orb");
+  if (from === id) { booked.delete(p.id); p.sendMessage(`§b[Shinkansen]§r This is the station of ${STATIONS[id].name}.`); return; }
+  booked.set(p.id, { to: id, from }); p.sendMessage(`§b[Shinkansen]§r To ${STATIONS[id].name}. The train takes you there from ${STATIONS[from].name}.`);
+}
 function board(players) {
   for (const p of players) {
-    if (p.getComponent("riding")) { behind.delete(p.id); continue; }
+    const b = booked.get(p.id);
+    if (p.getComponent("riding")) { behind.delete(p.id); if (b && riders().some((q) => q.id === p.id)) { to ??= b.to; booked.delete(p.id); } continue; }
+    if (b && b.from === at) { // whoever goes elsewhere waits for the next one
+      if (riders().length && to !== b.to) say(p, "§eThe next train is yours"); else if (train.getComponent("rideable").addRider(p)) to = b.to; else say(p, "§eFull. Wait for the next one");
+      continue;
+    }
     if (!boards(p.location, at)) behind.add(p.id); // after getting off, step back behind the line first
     else if (behind.delete(p.id) && !train.getComponent("rideable").addRider(p)) say(p, "§eFull. Wait for the next one");
   }
 }
+// For the test world's player, who opens no menu: a tag ride_<station> books a ride
+function tagged(players) { for (const p of players) for (const id of IDS) if (p.removeTag(`ride_${id}`)) rideTo(p, id); }
 // The first on board picks. Closing the menu brings it back a little later. A tag to_<station> answers it for the test world's player
 function ask(p, now) {
   const others = IDS.filter((id) => id !== at), from = at, tag = others.find((id) => p.hasTag(`to_${id}`)); if (tag) { to = tag; return; }
@@ -80,6 +95,7 @@ function ask(p, now) {
   f.show(p).then((r) => { if (asked !== mine) return; if (r.canceled) mine.until = system.currentTick + 60; else if (at === from && !trip && riders().some((q) => q.id === p.id)) to = others[r.selection]; }, () => { mine.until = system.currentTick + 60; });
 }
 function rest(now, players) {
+  for (const [id, b] of booked) { const p = players.find((q) => q.id === id); if (!p || (!near(p.location, b.from) && now % 100 === 0)) booked.delete(id); else if (!near(p.location, b.from)) continue; else if (at !== b.from || !train?.isValid) say(p, "§eYour train is coming"); }
   const wait = new Map(IDS.map((id) => [id, players.filter((p) => near(p.location, id))])), others = IDS.filter((id) => id !== at && wait.get(id).length);
   if (!wait.get(at).length && !others.length) { if (train?.isValid) train.remove(); train = undefined; if (have.size) hold([]); reset(); return; } // before its land is unloaded with it
   if (now % 20 === 0) sweep();
@@ -109,5 +125,5 @@ function maps(players) {
 }
 const safe = (f) => { try { f(); } catch (e) { console.warn(`[pimp] shinkansen: ${e}`); } };
 export function startShinkansen() {
-  system.runInterval(() => { const now = system.currentTick, players = here(); safe(() => (trip ? drive(now) : rest(now, players))); if (now % 10 === 0) safe(() => rescue(now, players)); if (now % 40 === 0) safe(() => name(players)); if (now % 40 === 20) safe(() => maps(players)); }, 1);
+  system.runInterval(() => { const now = system.currentTick, players = here(); safe(() => (trip ? drive(now) : rest(now, players))); if (now % 10 === 0) safe(() => rescue(now, players)); if (now % 40 === 0) { safe(() => name(players)); safe(() => tagged(players)); } if (now % 40 === 20) safe(() => maps(players)); }, 1);
 }

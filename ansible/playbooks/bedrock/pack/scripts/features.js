@@ -7,7 +7,8 @@ import { fujiDone } from "./fujibuild.js";
 import { CLAW } from "./crab.js";
 import { crabDone } from "./crabbuild.js";
 import { ARCHES } from "./arches.js";
-import { stop } from "./shinkansen.js";
+import { STATIONS } from "./shinkansen.js";
+import { rideTo } from "./shinkansenlife.js";
 import { leadToStation } from "./stationsignlife.js";
 import { inRanch } from "./ranch.js";
 import { inPalace } from "./palace.js";
@@ -22,18 +23,16 @@ import { protectMenu } from "./protectlife.js";
 const dim = () => world.getDimension("overworld");
 // Design coordinates face west; the placed site is turned to face south.
 const at = (x, y, z) => ({ x: O.x + z + 0.5, y: O.y + y, z: O.z + SIZE - 1 - x + 0.5 });
-// The castle's own land and the trains. Every other place is reached by train or on foot
-const TRAINS = "§bShinkansen station (Bunker Central)", HIKED = "pimp:fuji";
+// The castle's own land. To every other place the menu takes people by train
+const HIKED = "pimp:fuji";
 const PLACES = {
-  [TRAINS]: stop("bunker", 6),
   "Village square": at(24, 0, 80), "Castle courtyard": at(81, 6, 80), "Throne room": at(106, 6, 80), "Keep gallery": at(124, 65, 80),
   Coaster: at(50, 1, 137), "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
 };
-const FACING = { [TRAINS]: stop("bunker") };
 const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;
 const onFuji = (p) => p.x >= REGION.x && p.x < REGION.x + REGION.w && p.z >= REGION.z && p.z < REGION.z + REGION.d && p.y > 50;
-const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim(), ...(FACING[name] && { facingLocation: FACING[name] }) }); p.playSound("mob.endermen.portal"); };
+const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim() }); p.playSound("mob.endermen.portal"); };
 const safely = (f) => () => { try { f(); } catch (e) { console.warn(`[pimp] ${e}`); } };
 let done = () => false;
 
@@ -57,7 +56,8 @@ const menu = (p) => choose(p, "World Menu", [
   ...(isBuilder(p) ? [["§8Landmark protection", () => protectMenu(p)]] : []),
 ]);
 function teleportMenu(p) {
-  return choose(p, "Teleport", [...Object.keys(PLACES).map((n) => [n, () => go(p, n)]), ["Back to world spawn", () => goToSpawn(p)]]);
+  const rides = Object.entries(STATIONS).map(([id, s]) => [s.name, `${s.name}\n§1by Shinkansen`, () => rideTo(p, id)]), jumps = [...Object.keys(PLACES).map((n) => [n, n, () => go(p, n)]), ["Back to world spawn", "Back to world spawn", () => goToSpawn(p)]];
+  return choose(p, "Teleport", [...rides, ...jumps].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, text, f]) => [text, f]));
 }
 function goToSpawn(p) {
   const q = p.getSpawnPoint(), w = world.getDefaultSpawnLocation(), y = w.y > 319 ? dim().getTopmostBlock({ x: w.x, z: w.z })?.y : w.y;
