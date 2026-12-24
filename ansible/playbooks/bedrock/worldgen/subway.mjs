@@ -1,6 +1,7 @@
 // The secret subway: tunnels and stations, in sections small enough to place. Positions: pack/scripts/subway.js.
 import { FLOOR, LINES, STATIONS, STOPS, SIGNS, HALL, track } from "../pack/scripts/subway.js";
 import { Cells } from "./landmarks.mjs";
+import { open } from "./underground.mjs";
 const F = FLOOR + 1, WALL = "polished_deepslate", TILE = "deepslate_tiles", LAMP = "sea_lantern";
 const RISE = { e: 0, w: 1, s: 2, n: 3 }, bench = (d) => `spruce_stairs|weirdo_direction=${RISE[d]},upside_down_bit=false`;
 // Walls, ribs and floor of each station, after the landmark above
@@ -58,7 +59,12 @@ export const SUBWAY = {
   "red-north": [[-109, -644, -95, -78]], "red-west": [[-314, -92, -110, -78]],
   "blue-west": [[-60, -86, 217, -74]], "blue-east": [[218, -86, 514, -74]], yellow: [[178, -73, 192, 197], [46, 183, 177, 197]],
 };
+const within = (id, x, z) => SUBWAY[id].some(([a, e, p, q]) => x >= a && x <= p && z >= e && z <= q);
 export function section(id) {
-  const legs = SUBWAY[id], c = new Cells(); for (const [k, b] of network()) { const [x, , z] = k.split(",").map(Number); if (legs.some(([a, e, p, q]) => x >= a && x <= p && z >= e && z <= q)) c.set(k, b); }
-  return { cells: c, legs };
+  const all = network(), later = Object.keys(SUBWAY).slice(Object.keys(SUBWAY).indexOf(id) + 1), c = new Cells(), plugs = new Set();
+  for (const [k, b] of all) {
+    const [x, y, z] = k.split(",").map(Number); if (!within(id, x, z)) continue; c.set(k, b); if (!open(b)) continue;
+    for (const [i, l] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = `${x + i},${y},${z + l}`; if (!within(id, x + i, z + l) && all.has(n) && later.some((q) => within(q, x + i, z + l))) plugs.add(n); }
+  }
+  return { cells: c, legs: SUBWAY[id], plugs };
 }

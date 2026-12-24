@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SUBWAY } from "./subway.mjs";
+import { UNDER } from "./bunker.mjs";
+import { design } from "./designs.mjs";
+import { HATCHES, FLOOR } from "../pack/scripts/subway.js";
+import { open } from "./underground.mjs";
+
+// Plays every fill in the order it is sent. Whenever a cell opens, no side may be raw ground: water and gravel would come in.
+test("walls go in before anything is dug, across all sections in order", () => {
+  const w = new Map(), leaks = [], sides = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]];
+  for (const id of [...Object.keys(SUBWAY), ...Object.keys(UNDER)]) for (const [x1, y1, z1, x2, y2, z2, b] of design(`subway-${id}`).boxes) {
+    for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) w.set(`${x},${y},${z}`, b);
+    if (!open(b) || y1 >= 48) continue; // higher up is the landmarks' own ground
+    for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) for (const [i, j, l] of sides) if (!w.has(`${x + i},${y + j},${z + l}`)) leaks.push(`${id}: ${x},${y},${z} ${b}`);
+  }
+  assert.deepEqual(leaks.slice(0, 5), []);
+});
+test("the finished blocks are the designed ones", async () => {
+  const { everything } = await import("./bunker.mjs"), w = new Map();
+  for (const id of [...Object.keys(SUBWAY), ...Object.keys(UNDER)]) for (const [x1, y1, z1, x2, y2, z2, b] of design(`subway-${id}`).boxes) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) w.set(`${x},${y},${z}`, b);
+  const want = everything(); assert.equal(w.size, want.size); for (const [k, b] of want) assert.equal(w.get(k), b, k);
+});
+test("the signs that hold back a lift's water hang on solid walls", () => {
+  for (const [id, { lift: l, side }] of Object.entries(HATCHES)) { const c = new Map(UNDER[`exit-${id}`]().cells); for (const y of [FLOOR + 1, FLOOR + 2]) { assert.equal(c.get(`${l.x},${y},${l.z + side}`), "wall_sign|facing_direction=5"); assert.equal(c.get(`${l.x - 1},${y},${l.z + side}`), "polished_deepslate", id); } }
+});

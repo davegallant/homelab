@@ -1,10 +1,12 @@
-// Checks shared by the subway's and the bunker's tests, on cells: "x,y,z" -> block. Undefined is unknown rock, cave or lake.
+// Digging and checks shared by the subway and the bunker, on cells: "x,y,z" -> block. Undefined is unknown rock, cave or lake.
+import { Cells, boxes } from "./landmarks.mjs";
 export const at = (c, x, y, z) => c.get(`${x},${y},${z}`);
 const OPEN = /^(air|water|(golden_)?rail|stone_button|wall_sign|lantern|.*carpet|bed|chest|ladder|wheat|carrots|potatoes|flower_pot|.*fence|.*_wall$|.*_stairs|.*_slab|.*torch|bookshelf_none)/;
 const LAMP = /^(sea_lantern|lantern|glowstone|shroomlight)/, FREE = /^(air|(golden_)?rail|stone_button|wall_sign|.*carpet)/;
 const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], split = (k) => k.split(",").map(Number);
 export const free = (b) => b !== undefined && FREE.test(b);
 const firm = (b) => b !== undefined && !OPEN.test(b);
+export const open = (b) => OPEN.test(b);
 // Where the outside could leak in: open cells with a side that the design does not cover. outside(x, y, z) marks doors.
 export function sealed(cells, outside = () => false) {
   const bad = [];
@@ -23,4 +25,11 @@ export function walk(cells, start) {
   const stand = (x, y, z) => free(at(cells, x, y, z)) && free(at(cells, x, y + 1, z)) && (firm(at(cells, x, y - 1, z)) || /_stairs|_slab/.test(at(cells, x, y - 1, z) ?? "")), seen = new Set([start.join()]), q = [start];
   while (q.length) { const [x, y, z] = q.pop(); for (const [i, l] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const d of [0, 1, -1]) { const n = [x + i, y + d, z + l], k = n.join(); if (!seen.has(k) && stand(...n)) { seen.add(k); q.push(n); } } }
   return seen;
+}
+// Boxes that never let water or gravel in: everything goes in solid first, then the open cells are dug out of it.
+// plugs are cells of a later section that this one leaves closed for now.
+export function dig(cells, plugs = []) {
+  const FILL = "polished_deepslate", solid = new Cells(), rest = new Cells(); for (const [k, b] of cells) { solid.set(k, open(b) ? FILL : b); if (open(b)) rest.set(k, b); } for (const k of plugs) solid.set(k, FILL);
+  const loose = (q) => /^(bed|wall_sign|(golden_)?rail|.*carpet|.*button)/.test(q[6]), dug = boxes(rest), wet = (q) => q[6] === "water";
+  return [...boxes(solid), ...dug.filter((q) => !loose(q) && !wet(q)), ...dug.filter((q) => loose(q)), ...dug.filter(wet)];
 }

@@ -54,7 +54,7 @@ export function exit(c, id) {
   carve(foot, open, (x, y) => (y === FLOOR ? "deepslate_tiles" : WALL), id === "bunker" ? new Map([...network(), ...UNDER.bunker().cells]) : undefined); for (const [k, b] of foot) if (b === "air" || !c.has(k)) c.set(k, b);
   // A lamp in the passage's floor every third block, off the shaft
   for (const [a, b, p, q] of ways) for (let x = a; x <= p; x += 1) for (let z = b; z <= q; z++) if ((x - a) % 3 === 1 && (z - b) % 3 === (q - b < 3 ? (q - b) >> 1 : 1)) c.put(x, FLOOR, z, "sea_lantern");
-  c.put(l.x, FLOOR, l.z, "soul_sand"); c.box(l.x, F, l.z, l.x, l.y - 1, l.z, "water"); c.box(l.x, F, l.z + s, l.x, F + 1, l.z + s, `wall_sign|facing_direction=${s > 0 ? 3 : 2}`);
+  c.put(l.x, FLOOR, l.z, "soul_sand"); c.box(l.x, F, l.z, l.x, l.y - 1, l.z, "water"); c.box(l.x, F, l.z + s, l.x, F + 1, l.z + s, "wall_sign|facing_direction=5");
   c.box(d.x, FLOOR - 2, d.z, d.x, FLOOR, d.z, "water"); c.box(d.x, F, d.z, d.x, d.y - 1, d.z, "air");
   c.put(l.x, l.y, l.z, floor); c.put(d.x, d.y, d.z, floor); c.put(button.x, button.y, button.z, look);
   return c;
