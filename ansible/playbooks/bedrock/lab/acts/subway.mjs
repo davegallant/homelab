@@ -2,6 +2,7 @@
 //   Rides:  lab.mjs act acts/subway.mjs -101.5 13 -630.5 (red out) | -299.5 13 -84.5 (red back) | -45.5 13 -79.5 (blue out)
 //           500.5 13 -79.5 (blue back) | 185.5 13 -59.5 (yellow out) | 60.5 13 190.5 (yellow back)
 //   Exits:  the passage at the foot of one, two blocks from the lift, as printed by: node lab/acts/subway-starts.mjs
+import { ItemStack } from "@minecraft/server";
 import { FLOOR, STOPS, STATIONS, HATCHES, SIGNS, LINES } from "./subway.js";
 export default async ({ player, world, dim, wait, check, log }) => {
   const at = () => player.location, near = (x, z, d) => Math.hypot(at().x - x - 0.5, at().z - z - 0.5) < d, seat = () => player.getComponent("riding")?.entityRidingOn, carts = () => dim.getEntities({ type: "minecraft:minecart", tags: ["pimp:subway"] });
@@ -19,7 +20,7 @@ export default async ({ player, world, dim, wait, check, log }) => {
     for (let k = 0; k < 40 && Math.floor(at().z) === l.z; k++) { player.move(0, side, 1); await wait(2); } player.stopMoving(); await wait(10);
     const out = at(); check(`${id}: they step out onto the floor`, Math.abs(out.y - l.y - 1) < 0.6, `${out.x.toFixed(1)} ${out.y.toFixed(1)} ${out.z.toFixed(1)}`);
     await wait(120); check(`${id}: the hatch closes and matches the floor`, lid(l) === floor && lid(d) === floor, `${lid(l)}, ${lid(d)}`);
-    for (const q of [l, d]) dim.getBlock(q).setType("minecraft:air"); await wait(10); check(`${id}: a hatch left open by a restart closes`, lid(l) === floor && lid(d) === floor);
+    for (const q of [l, d]) dim.getBlock(q).setType("minecraft:air"); dim.spawnItem(new ItemStack("minecraft:stick"), { x: l.x + 0.5, y: l.y + 0.2, z: l.z + 0.5 }); await wait(10); check(`${id}: a hatch left open by a restart closes, also over a floating item`, lid(l) === floor && lid(d) === floor);
     await go(d.x + 0.5, out.z); check(`${id}: the button can be pressed`, player.interactWithBlock(b)); await wait(6); check(`${id}: it opens`, lid(d) === "air", lid(d));
     await go(d.x + 0.5, d.z + 0.5, 40); await wait(70); check(`${id}: the drop is safe`, player.getComponent("health").currentValue >= 20 && at().y < FLOOR + 2, `health ${player.getComponent("health").currentValue}, y ${at().y.toFixed(1)}`);
     for (let k = 0; k < 60 && Math.abs(at().z - d.z - 0.5) < 1.6; k++) { player.jump(); player.move(0, side, 1); await wait(2); } player.stopMoving(); check(`${id}: they climb out at the foot`, Math.abs(at().z - d.z - 0.5) >= 1.5 && at().y > FLOOR + 0.8, `${at().y.toFixed(1)} ${at().z.toFixed(1)}`);
