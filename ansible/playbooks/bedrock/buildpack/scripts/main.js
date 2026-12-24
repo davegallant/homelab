@@ -4,20 +4,19 @@ import { world, system, ItemStack, BlockPermutation, BlockVolume, PlayerPermissi
 import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
 import { BUILDINGS } from "./buildings.js";
 
-const STAR = "minecraft:nether_star", NAME = "§6World Builds", PIECE = 48, SPEED = 10;
+const STAR = "minecraft:nether_star", NAME = "§6World Builds", OLD = "§6Lon Lon Ranch", PIECE = 48, SPEED = 10;
 const dim = () => world.getDimension("overworld"), wait = (n) => new Promise((r) => system.runTimeout(r, n));
 const isBuilder = (p) => p.playerPermissionLevel === PlayerPermissionLevel.Operator;
 const tell = (text) => { for (const p of world.getAllPlayers()) p.onScreenDisplay.setActionBar(text); };
 let busy = false;
 // Where a building is, and how far along: undefined, "building", "built" or "undoing". Both outlast a restart.
-const key = (id, what) => `builds:${id}:${what}`;
-const stage = (id) => world.getDynamicProperty(key(id, "stage")), setStage = (id, s) => world.setDynamicProperty(key(id, "stage"), s);
-const offset = (id) => JSON.parse(world.getDynamicProperty(key(id, "place")) ?? "null");
-function settle(id, to) { world.setDynamicProperty(key(id, "place"), to && JSON.stringify(to)); if (to) BUILDINGS[id].move?.(to); }
+const stage = (id) => world.getDynamicProperty(BUILDINGS[id].keep.stage), setStage = (id, s) => world.setDynamicProperty(BUILDINGS[id].keep.stage, s);
+const offset = (id) => JSON.parse(world.getDynamicProperty(BUILDINGS[id].keep.place) ?? "null");
+function settle(id, to) { world.setDynamicProperty(BUILDINGS[id].keep.place, to && JSON.stringify(to)); if (to) BUILDINGS[id].move?.(to); }
 
 // Properties reach the disk only now and then, so a crash can lose them while the blocks stay. A saved structure is
 // written at once: once the land is saved, one more is named after the place, builds:palace_at_12_m64_7 (m for minus).
-const flag = (id) => `builds:${id}_at_`, flags = (id) => world.structureManager.getWorldStructureIds().filter((q) => q.startsWith(flag(id)));
+const flag = (id) => BUILDINGS[id].keep.flag, flags = (id) => world.structureManager.getWorldStructureIds().filter((q) => q.startsWith(flag(id)));
 function plant(id) { const o = offset(id), a = area(id), at = { x: a.x1, y: a.y1, z: a.z1 }; world.structureManager.createFromWorld(flag(id) + [o.x, o.y, o.z].join("_").replaceAll("-", "m"), dim(), at, at, { includeEntities: false, saveMode: StructureSaveMode.World }); }
 function recover(id) { const [q] = flags(id); if (!q || stage(id)) return; const [x, y, z] = q.slice(flag(id).length).replaceAll("m", "-").split("_").map(Number); settle(id, { x, y, z }); setStage(id, "building"); }
 
@@ -45,7 +44,7 @@ async function load(id) {
 // The land as it was, in pieces the game can save
 function pieces(id) {
   const a = area(id), out = [];
-  for (let x = a.x1; x <= a.x2; x += PIECE) for (let z = a.z1; z <= a.z2; z += PIECE) out.push({ id: `builds:${id}_before_${out.length}`, from: { x, y: a.y1, z }, to: { x: Math.min(x + PIECE - 1, a.x2), y: a.y2, z: Math.min(z + PIECE - 1, a.z2) } });
+  for (let x = a.x1; x <= a.x2; x += PIECE) for (let z = a.z1; z <= a.z2; z += PIECE) out.push({ id: `${BUILDINGS[id].keep.land}${out.length}`, from: { x, y: a.y1, z }, to: { x: Math.min(x + PIECE - 1, a.x2), y: a.y2, z: Math.min(z + PIECE - 1, a.z2) } });
   return out;
 }
 const known = new Map(), permutation = (text) => {
@@ -73,9 +72,9 @@ export async function build(id) {
   setStage(id, "built"); unload(); tell(`§6${name} is ready!`); console.warn(`[builds] built ${id}`);
 }
 export async function undo(id) {
-  setStage(id, "undoing"); await load(id); const all = pieces(id); strip(id, ["minecraft:painting", "pimp:guard"]);
+  setStage(id, "undoing"); await load(id); const all = pieces(id); strip(id, ["minecraft:painting", "pimp:guard"]); const clear = () => BUILDINGS[id].leave?.((l) => within(id, l)); clear();
   for (const { id: piece, from } of all) { if (world.structureManager.get(piece)) world.structureManager.place(piece, dim(), from, { includeEntities: false }); await wait(4); }
-  strip(id, ["minecraft:item"]); for (const { id: piece } of all) world.structureManager.delete(piece); for (const q of flags(id)) world.structureManager.delete(q);
+  clear(); strip(id, ["minecraft:item"]); for (const { id: piece } of all) world.structureManager.delete(piece); for (const q of flags(id)) world.structureManager.delete(q);
   setStage(id, undefined); settle(id, undefined); unload(); tell("The land is back as it was"); console.warn(`[builds] undone ${id}`);
 }
 async function run(job, id) {
@@ -116,10 +115,10 @@ async function open(p, id) {
 }
 function giveStar(p) {
   const bag = p.getComponent("minecraft:inventory")?.container; if (!bag) return;
-  for (let i = 0; i < bag.size; i++) if (bag.getItem(i)?.nameTag === NAME) return;
+  for (let i = 0; i < bag.size; i++) { const it = bag.getItem(i); if (it?.nameTag === NAME) return; if (it?.nameTag === OLD) { it.nameTag = NAME; bag.setItem(i, it); return; } }
   const star = new ItemStack(STAR, 1); star.nameTag = NAME; star.keepOnDeath = true; bag.addItem(star);
 }
-world.afterEvents.itemUse.subscribe(({ source, itemStack }) => { if (itemStack.nameTag === NAME) menu(source).catch((e) => console.warn(`[builds] ${e}`)); });
+world.afterEvents.itemUse.subscribe(({ source, itemStack }) => { if (itemStack.nameTag === NAME || itemStack.nameTag === OLD) menu(source).catch((e) => console.warn(`[builds] ${e}`)); });
 world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(() => { if (player.isValid) giveStar(player); }, 40));
 world.afterEvents.entitySpawn.subscribe(({ entity }) => system.runTimeout(() => {
   try { if (entity.isValid && entity.dimension.id === "minecraft:overworld" && !entity.nameTag && entity.matches({ families: ["monster"] }) && Object.keys(BUILDINGS).some((id) => stage(id) === "built" && within(id, entity.location))) entity.remove(); } catch {}

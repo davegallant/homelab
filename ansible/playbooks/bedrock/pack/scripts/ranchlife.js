@@ -1,13 +1,14 @@
 import { world, system, ItemStack } from "@minecraft/server";
-import { SITE, CORRAL, SONG, HORSES, HERDS, INGO, Race, inRanch } from "./ranch.js";
+import { GROUND, SITE, CORRAL, SONG, HORSES, HERDS, INGO, Race, inRanch } from "./ranch.js";
 
 // Lon Lon Ranch: tame, saddled horses, the herds, Ingo's race and Epona's Song. Does nothing until the ranch is built.
 const TAG = "ranch", BEST = "pimp:ranch", HORSE = "minecraft:horse", WAIT = 200, HERD_WAIT = 12000;
+const KEEP = { initialPersistence: true }; // or the game removes animals far from any player
 const dim = () => world.getDimension("overworld"), at = (id) => `ranch_${id}`;
 const guard = (f) => (...a) => { try { return f(...a); } catch (e) { console.warn(`[pimp] ranch: ${e}`); } };
-const corners = () => [SITE.x1, SITE.x2].flatMap((x) => [SITE.z1, SITE.z2].map((z) => ({ x, y: SITE.y1, z })));
+const corners = () => [SITE.x1, SITE.x2].flatMap((x) => [SITE.z1, SITE.z2].map((z) => ({ x, y: GROUND, z })));
 let known = false, open = () => true;
-export const ranchBuilt = () => open() && (known ||= dim().isChunkLoaded(corners()[0]) && dim().getBlock(corners()[0])?.typeId === "minecraft:stone_bricks");
+export const ranchBuilt = () => open() && (known ||= dim().isChunkLoaded(corners()[0]) && dim().getBlock({ ...corners()[0], y: SITE.y1 })?.typeId === "minecraft:stone_bricks");
 const visitors = () => world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld" && Math.hypot(p.location.x - CORRAL.x, p.location.z - CORRAL.z) < 120);
 const ridden = (h) => (h.getComponent("minecraft:rideable")?.getRiders().length ?? 0) > 0;
 const speed = (horse) => (horse.name ? 0.3 : 0.24);
@@ -16,7 +17,7 @@ const speed = (horse) => (horse.name ? 0.3 : 0.24);
 function newHorse(horse) {
   const [x, y, z] = horse.at;
   for (let i = 0; i < 300; i++) {
-    const h = dim().spawnEntity(HORSE, { x, y, z }), colour = h.getComponent("minecraft:variant")?.value, mark = h.getComponent("minecraft:mark_variant")?.value;
+    const h = dim().spawnEntity(HORSE, { x, y, z }, KEEP), colour = h.getComponent("minecraft:variant")?.value, mark = h.getComponent("minecraft:mark_variant")?.value;
     if (h.getComponent("minecraft:is_baby") || colour !== horse.colour || (horse.marks && !horse.marks.includes(mark))) { h.remove(); continue; }
     h.addTag(TAG); h.addTag(at(horse.id)); if (horse.name) h.nameTag = horse.name;
     h.getComponent("minecraft:tamemount").tame(false);
@@ -49,7 +50,7 @@ function tendHerd([type, x, y, z, n], i) {
   const h = herds[i], now = system.currentTick; h.since ||= now;
   if (now - h.since < WAIT || now < h.next) return;
   h.next = now + HERD_WAIT;
-  for (let k = dim().getEntities({ tags: [at(`herd${i}`)] }).length; k < n; k++) { const e = dim().spawnEntity(`minecraft:${type}`, { x: x + (k % 3) - 1, y, z: z + (k % 2) }); e.addTag(TAG); e.addTag(at(`herd${i}`)); }
+  for (let k = dim().getEntities({ tags: [at(`herd${i}`)] }).length; k < n; k++) { const e = dim().spawnEntity(`minecraft:${type}`, { x: x + (k % 3) - 1, y, z: z + (k % 2) }, KEEP); e.addTag(TAG); e.addTag(at(`herd${i}`)); }
 }
 // The ranch is wider than the land the game loads around one player, so keep all of it loaded while somebody is there
 let held;
@@ -105,9 +106,9 @@ export function playSong(p) {
   for (const [t, pitch] of TUNE) system.runTimeout(guard(() => dim().playSound("note.flute", { x: SONG.x + 0.5, y: SONG.y, z: SONG.z + 0.5 }, { pitch, volume: 2 })), t + 1);
   system.runTimeout(guard(() => { playing = false; if (p.isValid && inRanch(p.location)) callEpona(p); }), 76);
 }
-// isOpen lets ranchpack pause the ranch while it is being built or taken away
-export function startRanch(isOpen = open) {
-  open = isOpen;
+// isOpen lets buildpack pause the ranch while it is being built or taken away
+export function startRanch(isOpen) {
+  if (isOpen) { open = isOpen; known = true; } // it knows; on a superflat world the corner stone is below the bottom
   system.runInterval(guard(tend), 40); system.runInterval(guard(tickRaces), 2);
   world.afterEvents.buttonPush.subscribe(guard(({ source, block }) => { if (source?.typeId === "minecraft:player" && block.x === SONG.x && block.y === SONG.y && block.z === SONG.z && ranchBuilt()) playSong(source); }));
   world.afterEvents.playerLeave.subscribe(({ playerId }) => races.delete(playerId));

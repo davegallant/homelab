@@ -2,14 +2,14 @@
   "format_version": 2,
   "header": {
     "name": "World Builds",
-    "description": "Builds famous places around you. Use the World Builds star.",
-    "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e401",
-    "version": [1, 0, 0],
+    "description": "Builds places around you: Lon Lon Ranch, Buckingham Palace. Use the World Builds star.",
+    "uuid": "f2f6c1de-6f5c-4b0e-9a55-0d6f0a7c3e01",
+    "version": [2, 0, 0],
     "min_engine_version": [1, 26, 60]
   },
   "modules": [
-    { "type": "data", "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e402", "version": [1, 0, 0] },
-    { "type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e403", "version": [1, 0, 0] }
+    { "type": "data", "uuid": "8e4b7d12-3c6a-4f0e-9b27-61d5a0c8e402", "version": [2, 0, 0] },
+    { "type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "f2f6c1de-6f5c-4b0e-9a55-0d6f0a7c3e02", "version": [2, 0, 0] }
   ],
   "dependencies": [
     { "module_name": "@minecraft/server", "version": "2.12.0" },

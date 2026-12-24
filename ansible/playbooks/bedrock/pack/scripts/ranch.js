@@ -53,7 +53,7 @@ export const HERDS = [
   ["chicken", 168.5, Y, -50.5, 5], ["chicken", 142.5, Y, -38.5, 3],
 ];
 
-// ranchpack builds the ranch elsewhere. Moves every position above; importers see the new values.
+// buildpack builds the ranch elsewhere. Moves every position above; importers see the new values.
 export function moveRanch(dx, dy, dz) {
   GROUND += dy; LINE += dx;
   SITE.x1 += dx; SITE.x2 += dx; SITE.z1 += dz; SITE.z2 += dz; SITE.y1 += dy; SITE.y2 += dy;

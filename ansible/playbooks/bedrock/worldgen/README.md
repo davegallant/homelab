@@ -46,11 +46,9 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch) and `road-coast`. They follow the
   ground in `roads.json`, recorded before they were built. `pimp:build force` closes both gates; place the roads again.
-- The ranch as an add-on for another world, such as one on an iPad: `node pack-ranch.mjs <empty folder>`, then zip the
-  folder's contents as `LonLonRanch.mcpack`. `ranchpack/` holds its menu, which builds the ranch around the player and can
-  put the land back. Raise both versions in its `manifest.json` before giving out a changed file.
-- World Builds, one add-on for such a world that holds all other buildings: `node pack-builds.mjs <folder>` writes
-  `WorldBuilds.mcaddon`. `buildpack/scripts/buildings.js` lists what its menu offers, so far Buckingham Palace. To give out a
-  change, raise every version in `buildpack/manifest.json` and `looks.manifest.json`. The ranch keeps its own pack: worlds
-  that have it need it for their horses.
+- World Builds, one add-on for another world, such as one on an iPad: `node pack-builds.mjs <folder>` writes
+  `WorldBuilds.mcaddon`. `buildpack/scripts/buildings.js` lists what its menu offers: the ranch and Buckingham Palace. The
+  menu builds around the player and can put the land back. It is version 2 of the older Lon Lon Ranch pack: keep its pack id
+  and the `lonlon:` names, or ranches built with either stop working. To give out a change, raise every version in
+  `buildpack/manifest.json` and `looks.manifest.json`.
 - World backup from before the first build: `/root/world-backup-pre-pimp-20261223` on the host.
