@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { each, floating, nearby, onFoot, rebuilds } from "./gridcheck.mjs";
 import { greatwall, SITE } from "./greatwall.mjs";
-import { HATCHES } from "../pack/scripts/subway.js";
+import { HATCHES } from "../pack/scripts/hatches.js";
 const design = greatwall(), { boxes, get, bounds, view, towers, pts, ground } = design;
 const open = (b) => /^(air|lantern)/.test(b), solid = (b) => b && !open(b) && !/fence|wall$|campfire/.test(b);
 const seen = onFoot(get, [Math.floor(view[0]), view[1], Math.floor(view[2])], { open, solid }), near = nearby(seen);

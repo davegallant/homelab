@@ -1,31 +1,29 @@
-// The bunker below the castle, and the hidden shafts between the landmarks and their stations. Place after the subway lines.
-import { FLOOR, LINES, HATCHES } from "../pack/scripts/subway.js";
+// The bunker below the castle, and the hidden shafts between the landmarks and their stations. Place before the Shinkansen.
+import { FLOOR, HATCHES } from "../pack/scripts/hatches.js";
 import { Cells } from "./landmarks.mjs";
-import { network, shell, hollow } from "./subway.mjs";
-import { HALLS, STATION } from "./shinkansen.mjs";
-import { STATIONS } from "../pack/scripts/shinkansen.js";
+import { shell, hollow } from "./underground.mjs";
+import { HALLS, STATION, concourse } from "./shinkansen.mjs";
 const F = FLOOR + 1, WALL = "polished_deepslate", GLOW = "shroomlight", RISE = { e: 0, w: 1, s: 2, n: 3 };
 const stair = (id, d) => `${id}_stairs|weirdo_direction=${RISE[d]},upside_down_bit=false`, log = (axis) => `stripped_dark_oak_log|pillar_axis=${axis}`, BARREL = "barrel|facing_direction=1";
 // Inside of each room: [x1, z1, x2, z2]
 export const ROOMS = { map: [-94, -116, -82, -106], store: [-80, -116, -72, -106], farm: [-64, -116, -52, -106], bunks: [-94, -100, -82, -88], armoury: [-80, -100, -72, -88], lounge: [-70, -100, -52, -88] };
-const HALLWAY = [[-95, -104, -48, -102], [-50, -101, -48, -87]], DOORS = [[-96, -104, -96, -102], [-50, -86, -48, -86], [-89, -105, -87, -105], [-77, -105, -75, -105], [-59, -105, -57, -105], [-89, -101, -87, -101], [-77, -101, -75, -101], [-62, -101, -60, -101]];
+const HALLWAY = [[-95, -104, -48, -102], [-50, -101, -48, -87]], DOORS = [[-50, -86, -48, -86], [-89, -105, -87, -105], [-77, -105, -75, -105], [-59, -105, -57, -105], [-89, -101, -87, -101], [-77, -101, -75, -101], [-62, -101, -60, -101]];
 const FLOORS = { map: "polished_blackstone", store: "spruce_planks", farm: "mossy_stone_bricks", bunks: "dark_oak_planks", armoury: "polished_andesite", lounge: "dark_oak_planks" };
 
-// Keep what the lines already built: open cells stay open, walls stay in the station's style
-function carve(c, open, material, was = network()) { const mine = new Cells(); shell(mine, open, material); for (const [k, b] of mine) if (open.has(k) || !was.has(k)) c.set(k, b); }
+// Keep what the station already built: open cells stay open, walls stay in its style
+function carve(c, open, material, was) { const mine = new Cells(); shell(mine, open, material); for (const [k, b] of mine) if (open.has(k) || !was.has(k)) c.set(k, b); }
 
 export function bunker(c) {
+  const hub = concourse(); for (const [k, b] of hub) c.set(k, b);
   const open = new Map(), inRoom = (x, z) => Object.keys(ROOMS).find((id) => { const [a, b, p, q] = ROOMS[id]; return x >= a && x <= p && z >= b && z <= q; });
   for (const [a, b, p, q] of Object.values(ROOMS)) hollow(open, a, F, b, p, F + 4, q); for (const [a, b, p, q] of HALLWAY) hollow(open, a, F, b, p, F + 3, q); for (const [a, b, p, q] of DOORS) hollow(open, a, F, b, p, F + 2, q);
-  carve(c, open, (x, y, z) => (y === FLOOR ? FLOORS[inRoom(x, z)] ?? "deepslate_tiles" : (x + 2 * z) % 11 === 0 ? "cracked_deepslate_bricks" : y === F ? WALL : "deepslate_bricks"));
+  carve(c, open, (x, y, z) => (y === FLOOR ? FLOORS[inRoom(x, z)] ?? "deepslate_tiles" : (x + 2 * z) % 11 === 0 ? "cracked_deepslate_bricks" : y === F ? WALL : "deepslate_bricks"), hub);
   const put = (x, y, z, b) => c.put(x, y, z, b), box = (...q) => c.box(...q);
   for (let x = -93; x <= -48; x += 5) put(x, F + 4, -103, GLOW); for (const z of [-99, -94, -89]) put(-49, F + 4, z, GLOW); for (const x of [-88, -76, -61]) for (const z of [-105, -101]) put(x, F + 3, z, GLOW);
   for (const [a, b, p, q] of Object.values(ROOMS)) for (let x = a + 1; x < p + 2; x += 3) for (let z = b + 1; z < q + 2; z += 3) put(Math.min(x, p), F + 5, Math.min(z, q), GLOW);
 
-  // Map room: the lines on the north wall, west on the left, and a table
-  { const dot = (u, v, b) => put(-94 + u, F + 4 - v, -117, b), run = (u1, v1, u2, v2, b) => { for (let u = Math.min(u1, u2); u <= Math.max(u1, u2); u++) for (let v = Math.min(v1, v2); v <= Math.max(v1, v2); v++) dot(u, v, b); };
-    run(0, 0, 12, 4, "black_concrete"); run(4, 0, 4, 2, LINES.red.color); run(0, 2, 4, 2, LINES.red.color); run(4, 2, 12, 2, LINES.blue.color); run(9, 3, 9, 4, LINES.yellow.color); run(6, 4, 9, 4, LINES.yellow.color);
-    for (const [u, v] of [[4, 0], [4, 1], [0, 2], [7, 2], [9, 2], [12, 2], [6, 4]]) dot(u, v, "sea_lantern"); dot(4, 2, "gold_block");
+  // Map room: the line map hangs on the north wall (shinkansen.js MAPS), before a table
+  { box(-94, F, -117, -82, F + 4, -117, "black_concrete");
     box(-90, F, -112, -86, F, -110, "dark_oak_planks"); box(-90, F + 1, -112, -86, F + 1, -110, "green_carpet"); put(-88, F + 1, -111, "lantern|hanging=false"); for (const x of [-90, -88, -86]) { put(x, F, -113, stair("spruce", "n")); put(x, F, -109, stair("spruce", "s")); }
     for (const x of [-94, -82]) box(x, F, -115, x, F + 2, -112, "bookshelf"); }
   // Bunks: beds along the south wall, two high at the ends, each with a barrel. The game adds the foot of a bed itself.
@@ -53,7 +51,7 @@ export function exit(c, id) {
   if (id === "fuji") shrine(c);
   c.box(l.x - 1, FLOOR - 3, l.z - 1, d.x + 1, l.y - 1, l.z + 1, WALL);
   const foot = new Map(); for (const [a, b, p, q] of ways) hollow(open, a, F, b, p, F + 3, q); hollow(open, d.x, F, d.z + s, d.x, F + 2, d.z + s); hollow(open, l.x, F, l.z + s, l.x, F + 1, l.z + s);
-  carve(foot, open, (x, y) => (y === FLOOR ? "deepslate_tiles" : WALL), id === "bunker" ? new Map([...network(), ...UNDER.bunker().cells]) : Object.hasOwn(STATIONS, id) ? STATION(id) : undefined); for (const [k, b] of foot) if (b === "air" || !c.has(k)) c.set(k, b);
+  carve(foot, open, (x, y) => (y === FLOOR ? "deepslate_tiles" : WALL), id === "bunker" ? UNDER.bunker() : STATION(id)); for (const [k, b] of foot) if (b === "air" || !c.has(k)) c.set(k, b);
   // A lamp in the passage's floor every third block, off the shaft
   for (const [a, b, p, q] of ways) for (let x = a; x <= p; x += 1) for (let z = b; z <= q; z++) if ((x - a) % 3 === 1 && (z - b) % 3 === (q - b < 3 ? (q - b) >> 1 : 1)) c.put(x, FLOOR, z, "sea_lantern");
   c.put(l.x, FLOOR, l.z, "soul_sand"); c.box(l.x, F, l.z, l.x, l.y - 1, l.z, "water"); c.box(l.x, F, l.z + s, l.x, F + 1, l.z + s, "wall_sign|facing_direction=5");
@@ -71,8 +69,7 @@ export function shrine(c) {
   c.put(x2 - 1, y + 3, l.z, "lantern|hanging=true");
   return c;
 }
-const around = (cells) => { const p = [...cells.keys()].map((k) => k.split(",").map(Number)); return [[0, 2, Math.min], [0, 2, Math.max]].flatMap(([a, b, f]) => [a, b].map((i) => p.reduce((m, q) => f(m, q[i]), p[0][i]))); };
-const alone = (f) => () => { const cells = f(new Cells()); return { cells, legs: [around(cells)] }; };
-export const UNDER = { bunker: alone(bunker), ...Object.fromEntries(Object.keys(HATCHES).map((id) => [`exit-${id}`, alone((c) => exit(c, id))])) };
-// The whole underground but for the Shinkansen's tunnel, in the order it is placed
-export function everything() { const c = new Cells(network()), { bunker: rooms, ...exits } = UNDER; for (const q of [rooms().cells, ...HALLS(), ...Object.values(exits).map((f) => f().cells)]) for (const [k, b] of q) c.set(k, b); return c; }
+const memo = {}, alone = (id, f) => () => (memo[id] ??= f(new Cells()));
+export const UNDER = { bunker: alone("bunker", bunker), ...Object.fromEntries(Object.keys(HATCHES).map((id) => [`exit-${id}`, alone(`exit-${id}`, (c) => exit(c, id))])) };
+// The whole underground but for the tunnel to the pyramid, in the order it is placed
+export function everything() { const c = new Cells(), { bunker: rooms, ...exits } = UNDER; for (const q of [rooms(), ...HALLS(), ...Object.values(exits).map((f) => f())]) for (const [k, b] of q) c.set(k, b); return c; }

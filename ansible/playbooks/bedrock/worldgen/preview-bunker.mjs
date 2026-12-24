@@ -1,4 +1,4 @@
-// node preview-bunker.mjs out.png <yaw> <pitch>   The bunker and its two platforms with the ceilings off
+// node preview-bunker.mjs out.png <yaw> <pitch>   The bunker and its concourse with the ceilings off
 import { writeFileSync } from "node:fs";
 import { everything } from "./bunker.mjs";
 import { render, color } from "./render.mjs";

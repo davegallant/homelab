@@ -1,11 +1,10 @@
 // The Shinkansen's halls and its tunnel, 4,300 blocks across the grain of the grid. Positions: pack/scripts/shinkansen.js.
-// The halls are cells like the subway's. The tunnel between them is boxes, row by row (a row is one z): solid first, then dug out.
-import { FLOOR } from "../pack/scripts/subway.js";
+// The halls are cells. The tunnel between them is boxes, row by row (a row is one z): solid first, then dug out.
+import { FLOOR } from "../pack/scripts/hatches.js";
 import { START, LENGTH, HALL, IN, WIDE, STUB, STATIONS, NEW, SIGNS, SIDE, WAY, at, along, spotAt, local } from "../pack/scripts/shinkansen.js";
 import { Cells, bounds } from "./landmarks.mjs";
-import { dig } from "./underground.mjs";
+import { dig, hollow, shell } from "./underground.mjs";
 import { areas } from "./areas.mjs";
-import { hollow, shell, network } from "./subway.mjs";
 const F = FLOOR + 1, WALL = 1.5, WHITE = "white_concrete", BLUE = "blue_concrete", TILE = "deepslate_tiles", RAIL = "polished_andesite", LAMP = "sea_lantern", HIGH = 5, TALL = 7;
 const THEMES = {
   bunker: { wall: WHITE, rib: "light_gray_concrete", floor: "smooth_stone" }, pyramid: { wall: "smooth_sandstone", rib: "gold_block", floor: "cut_sandstone" },
@@ -14,7 +13,22 @@ const THEMES = {
   greatwall: { wall: "smooth_stone", rib: "red_concrete", floor: "polished_andesite" },
   himeji: { wall: "white_concrete", rib: "pink_concrete", floor: "polished_andesite" },
   machupicchu: { wall: "polished_diorite", rib: "mossy_stone_bricks", floor: "polished_andesite" },
+  claw: { wall: "white_concrete", rib: "orange_concrete", floor: "smooth_quartz" }, fuji: { wall: "white_terracotta", rib: "red_concrete", floor: "spruce_planks" },
+  colosseum: { wall: "smooth_sandstone", rib: "quartz_pillar|pillar_axis=y", floor: "cut_sandstone" }, cntower: { wall: "white_concrete", rib: "red_concrete", floor: "smooth_stone" },
+  ranch: { wall: "spruce_planks", rib: "hay_block|pillar_axis=y", floor: "oak_planks" }, chateau: { wall: "brick_block", rib: "waxed_copper", floor: "polished_andesite" },
+  palace: { wall: "smooth_quartz", rib: "gold_block", floor: "polished_diorite" },
 };
+// The concourse between the bunker's hallway and its platform. It belongs to the bunker's rooms, so it is there before the hall
+let hub; export function concourse() {
+  if (hub) return hub; const c = (hub = new Cells()), open = new Map(), [x1, z1, x2, z2] = [-58, -85, -42, -75]; hollow(open, x1, F, z1, x2, F + 5, z2);
+  shell(c, open, (x, y, z) => (y === FLOOR ? "smooth_stone" : y > F + 5 ? WHITE : y === F + 1 ? BLUE : (x < x1 || x > x2 ? z + 80 : x + 50) % 4 === 0 ? "light_gray_concrete" : WHITE));
+  for (let x = x1 + 2; x <= x2; x += 4) for (const z of [-83, -80, -77]) c.put(x, F + 6, z, LAMP);
+  for (const x of [-57, -53, -46, -42]) for (const z of [-84, -76]) c.put(x, FLOOR, z, LAMP); for (const x of [-54, -45]) for (const z of [-82, -78]) c.put(x, FLOOR, z, LAMP);
+  c.box(-49, FLOOR, -85, -49, FLOOR, -80, "yellow_concrete"); c.box(-58, FLOOR, -80, -49, FLOOR, -80, "yellow_concrete"); // a line on the floor leads to the trains
+  for (const z of [-83, -77]) for (const x of [-56, -44]) { c.put(x, F, z, "flowering_azalea"); c.put(x, FLOOR, z, "moss_block"); }
+  for (const z of [-82, -81, -79, -78]) c.put(-42, F, z, "spruce_stairs|weirdo_direction=0,upside_down_bit=false"); // benches
+  return c;
+}
 const reach = Math.ceil((HALL + 14) * WAY[1]); // rows of tunnel that belong to a hall
 export const ROWS = [START.z + reach, Math.floor(at(LENGTH).z) - reach]; // the tunnel's own rows lie between these two
 const bed = (p) => (Math.abs(Math.abs(p) - 1.1) < 0.5 ? RAIL : TILE);
@@ -35,12 +49,11 @@ function hall(id) {
       c.set(`${x},${y},${z}`, b);
     }
   }
-  if (id === "bunker") { // the way in from the blue platform, through its west wall
-    const open = new Map(), was = network(), mine = new Cells(); hollow(open, -63, F, -81, -59, F + 3, -79); hollow(open, -63, F, -81, -61, F + 3, -62); hollow(open, -72, F, -64, -61, F + 3, -62);
+  if (id === "bunker") { // the way in from the concourse, through its west wall
+    const open = new Map(), was = concourse(), mine = new Cells(); hollow(open, -63, F, -81, -59, F + 3, -79); hollow(open, -63, F, -81, -61, F + 3, -62); hollow(open, -72, F, -64, -61, F + 3, -62);
     shell(mine, open, (x, y, z) => (y === FLOOR ? "smooth_stone" : y === F + 1 ? BLUE : WHITE));
     for (const [k, b] of mine) if (open.has(k) || (!was.has(k) && !c.has(k))) c.set(k, b);
     for (const [x, z] of [[-62, -80], [-62, -75], [-62, -70], [-62, -63], [-66, -63]]) c.put(x, FLOOR, z, LAMP); c.box(-59, FLOOR, -81, -59, FLOOR, -79, BLUE);
-    c.put(-91, F + 1, -117, WHITE); c.put(-92, F, -117, LAMP); // the pyramid on the map room's wall
   }
   for (const g of SIGNS) if (g.station === id) c.put(g.at.x, g.at.y, g.at.z, g.block);
   return c;
@@ -64,6 +77,6 @@ const box = (boxes) => { const f = (i, m) => boxes.reduce((v, b) => m(v, b[i]), 
 // Land along the tunnel, in areas of less than 100 chunks
 const land = (z1, z2) => { const out = []; for (let z = z1; z <= z2; z += 88) { const e = Math.min(z + 87, z2), x = [...cols(z, -IN, IN), ...cols(e, -IN, IN)]; out.push([Math.min(...x) - 12, z, Math.max(...x) + 12, e]); } return out; };
 const N = 5, cut = (i) => ROWS[0] + 1 + Math.round(((ROWS[1] - ROWS[0] - 1) * i) / N);
-const cells = (id) => () => { const c = STATION(id), b = bounds(c), all = id === "bunker" ? [[-130, -86, b.max[0], b.max[2]], [-94, -118, -90, -116]] : areas(b); return { boxes: dig(c), bounds: b, areas: all }; };
+const cells = (id) => () => { const c = STATION(id), b = bounds(c), all = areas(b); return { boxes: dig(c), bounds: b, areas: all }; };
 // In the order they are placed. The halls come first; each piece of tunnel then opens the solid end of the one before
 export const EXPRESS = { ...Object.fromEntries(Object.keys(STATIONS).map((id) => [`express-${id}`, cells(id)])), ...Object.fromEntries(Array.from({ length: N }, (_, i) => [`express-${i + 1}`, () => { const z1 = cut(i), z2 = cut(i + 1) - 1, boxes = tunnel(z1, z2); return { boxes, bounds: box(boxes), areas: land(z1, z2 + 2) }; }])) };

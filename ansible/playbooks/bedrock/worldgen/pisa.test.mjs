@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { each, floating, nearby, onFoot, rebuilds } from "./gridcheck.mjs";
 import { pisa, GROUND as G, TOWER, DUOMO, BAPTISTERY, FLOORS, SITE, off } from "./pisa.mjs";
-import { HATCHES } from "../pack/scripts/subway.js";
+import { HATCHES } from "../pack/scripts/hatches.js";
 const design = pisa(), { boxes, get, bounds, view, from: [FX, FY, FZ] } = design, LOW = FY - G;
 const open = (b) => /^(air|lantern|red_carpet)/.test(b), solid = (b) => b && !open(b) && !/^(water|iron_bars|iron_chain|glass_pane|bell)|wall$/.test(b);
 const seen = onFoot(get, [Math.floor(view[0]), 1, Math.floor(view[2])], { open, solid }), near = nearby(seen);

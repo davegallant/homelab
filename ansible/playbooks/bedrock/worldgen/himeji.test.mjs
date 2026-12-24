@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { each, floating, nearby, onFoot, rebuilds } from "./gridcheck.mjs";
 import { himeji, SITE, KEEP, EAST, NORTH, TURRET, UPPER as U, LOWER, FLOORS } from "./himeji.mjs";
-import { HATCHES } from "../pack/scripts/subway.js";
+import { HATCHES } from "../pack/scripts/hatches.js";
 const design = himeji(), { boxes, get, bounds, view, trail } = design;
 const open = (b) => /^(air|lantern|pink_petals)/.test(b), solid = (b) => b && !open(b) && !/fence|wall$|leaves/.test(b);
 const seen = onFoot(get, [Math.floor(view[0]), view[1], Math.floor(view[2])], { open, solid }), near = nearby(seen);

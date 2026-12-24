@@ -1,0 +1,36 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.pimp.linemap": {
+      "arrays": {
+        "textures": {
+          "Array.maps": [
+            "Texture.bunker",
+            "Texture.pyramid",
+            "Texture.machupicchu",
+            "Texture.pisa",
+            "Texture.tajmahal",
+            "Texture.greatwall",
+            "Texture.himeji",
+            "Texture.claw",
+            "Texture.fuji",
+            "Texture.colosseum",
+            "Texture.cntower",
+            "Texture.ranch",
+            "Texture.chateau",
+            "Texture.palace"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.maps[q.property('pimp:station')]"
+      ]
+    }
+  }
+}

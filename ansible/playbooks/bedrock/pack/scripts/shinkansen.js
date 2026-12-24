@@ -1,6 +1,6 @@
-// The Shinkansen from Bunker Central to the Great Pyramid: every position, and how fast it goes. Pure: no Minecraft imports.
+// The Shinkansen between Bunker Central and every landmark: every position, and how fast it goes. Pure: no Minecraft imports.
 // a counts blocks along the line from its first wall, p blocks to its side; the platforms are on the positive side.
-import { FLOOR } from "./subway.js";
+import { FLOOR } from "./hatches.js";
 export const START = { x: -72, z: -74 }, HALL = 48, IN = 3.7, WIDE = 9.5; // a hall is HALL long; half the tunnel's width; how far a platform reaches
 const STOP = 24, END = { x: -3186, z: 2896 }, far = Math.hypot(END.x - START.x, END.z - START.z); // END: where the train stands at the pyramid
 export const LENGTH = Math.round(far + STOP), WAY = [(END.x - START.x) / far, (END.z - START.z) / far], SIDE = [WAY[1], -WAY[0]], YAW = (Math.atan2(-WAY[0], WAY[1]) * 180) / Math.PI;
@@ -23,6 +23,13 @@ export const STATIONS = {
   tajmahal: { name: "Taj Mahal", origin: [-950.5, -96.5], way: [1, 0], side: [0, 1] },
   greatwall: { name: "Great Wall of China", origin: [-569.5, -72.5], way: [0, 1], side: [1, 0] },
   himeji: { name: "Himeji Castle", origin: [-659.5, 345.5], way: [0, -1], side: [1, 0] },
+  claw: { name: "Crab Claw", origin: [-125.5, -633.5], way: [1, 0], side: [0, -1] },
+  fuji: { name: "Mount Fuji", origin: [-115.5, -272.5], way: [1, 0], side: [0, 1] },
+  colosseum: { name: "Colosseum", origin: [-287.5, -80.5], way: [0, -1], side: [-1, 0] },
+  cntower: { name: "CN Tower", origin: [39.5, -102.5], way: [1, 0], side: [0, -1] },
+  ranch: { name: "Lon Lon Ranch", origin: [189.5, -74.5], way: [0, 1], side: [-1, 0] },
+  chateau: { name: "Château Frontenac", origin: [487.5, -78.5], way: [1, 0], side: [0, 1] },
+  palace: { name: "Buckingham Palace", origin: [56.5, 171.5], way: [0, 1], side: [-1, 0] },
 };
 export const NEW = Object.keys(STATIONS).slice(2); // those with a tunnel of their own
 export const spotAt = (id, e, p = 0) => { const { origin: o, way: w, side: s } = STATIONS[id]; return { x: o[0] + e * w[0] + p * s[0], y: FLOOR + 1, z: o[1] + e * w[1] + p * s[1] }; };
@@ -36,6 +43,11 @@ export const pieces = (id) => Array.from({ length: PARTS }, (_, i) => { const q 
 export const lost = (l) => (l.y > FLOOR && l.y < FLOOR + 6 ? Object.keys(STATIONS).find((id) => { const [e, p] = local(id, l); return Math.abs(p) < IN + 0.5 && e > HALL + 30 && e < (NEW.includes(id) ? STUB : LENGTH / 2); }) : undefined);
 export const boards = (l, id) => { const [e, p] = local(id, l); return Math.abs(l.y - FLOOR - 1) < 2 && Math.abs(p) < 3.3 && Math.abs(e - STOP) < 15; }; // over the yellow line
 export const near = (l, id) => { const q = stop(id); return l.y < FLOOR + 14 && l.y > FLOOR - 4 && Math.hypot(l.x - q.x, l.z - q.z) < 60; };
+// The line map on the platform's back wall, e blocks in: clear of the ways in, which is why the bunker's is further along. Two more hang in its concourse and map room
+export const MAP = { e: 8, wide: 9, high: 4.5, up: 1.4 };
+const SLANTED = { bunker: 1, pyramid: 1 }; // the walls of these two are steps
+export const MAPS = [...Object.keys(STATIONS).map((id) => { const q = spotAt(id, id === "bunker" ? 24 : id === "pyramid" ? 29 : MAP.e, WIDE - (id in SLANTED ? 0.75 : 0.15)), s = STATIONS[id].side; return { station: id, at: { ...q, y: FLOOR + 1 + MAP.up }, yaw: yawOf([-s[0], -s[1]]) }; }),
+  { station: "bunker", at: { x: -49.5, y: FLOOR + 1 + MAP.up, z: -74.1 }, yaw: 180 }, { station: "bunker", at: { x: -87.5, y: FLOOR + 1.25, z: -115.9 }, yaw: 0 }];
 // Signs on the wall by the way to the platform, and on posts along the platforms. text is written by shinkansenlife.js
 const post = (id, e) => { const q = spotAt(id, e, 8.4), turn = Math.round((((yawOf(STATIONS[id].side) + 180) % 360) + 360) % 360 / 22.5) % 16; return { station: id, at: { x: Math.floor(q.x), y: FLOOR + 1, z: Math.floor(q.z) }, block: `standing_sign|ground_sign_direction=${turn}`, text: `§l${STATIONS[id].name}` }; }; // it faces the train
-export const SIGNS = [...Object.keys(STATIONS).flatMap((id) => [14, 34].map((e) => post(id, e))), ...[-82, -78].map((z) => ({ station: "bunker", at: { x: -58, y: FLOOR + 3, z }, block: "wall_sign|facing_direction=5", text: "§lShinkansen§r\nto the far\nlandmarks" }))];
+export const SIGNS = [...Object.keys(STATIONS).flatMap((id) => [14, 34].map((e) => post(id, e))), ...[-82, -78].map((z) => ({ station: "bunker", at: { x: -58, y: FLOOR + 3, z }, block: "wall_sign|facing_direction=5", text: "§lShinkansen§r\nto every\nlandmark" }))];

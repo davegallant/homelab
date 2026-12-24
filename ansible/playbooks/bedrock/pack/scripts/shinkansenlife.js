@@ -1,7 +1,7 @@
 import { world, system } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { FLOOR } from "./subway.js";
-import { STATIONS, LEG, DARK, ROOM, SIGNS, spotAt, stop, yawOf, speed, lost, boards, near, pieces } from "./shinkansen.js";
+import { FLOOR } from "./hatches.js";
+import { STATIONS, LEG, DARK, ROOM, SIGNS, MAPS, spotAt, stop, yawOf, speed, lost, boards, near, pieces } from "./shinkansen.js";
 
 // Drives the Shinkansen. Step over the yellow line beside it to get a seat; the first on board picks where to, and it leaves a few
 // seconds later. There is one train. While nobody rides it, it is wherever somebody waits.
@@ -99,7 +99,15 @@ function rescue(now, players) {
 function name(players) {
   for (const g of SIGNS) if (!named.has(g) && players.some((p) => Math.hypot(p.location.x - g.at.x, p.location.z - g.at.z) < 48 && p.location.y < FLOOR + 20)) { const s = dim().getBlock(g.at)?.getComponent("sign"); if (s) { s.setText(g.text); s.setWaxed(true); named.add(g); } }
 }
+// The line maps are entities (guards/make-map.mjs), one picture a station: hung when somebody comes near, and never two at one place
+function maps(players) {
+  for (const { station, at: q, yaw } of MAPS) {
+    if (!players.some((p) => Math.hypot(p.location.x - q.x, p.location.z - q.z) < 48 && p.location.y < FLOOR + 20) || !dim().isChunkLoaded(q) || !built(station)) continue;
+    const [first, ...more] = dim().getEntities({ type: "pimp:linemap", location: q, maxDistance: 1.5 }); for (const e of more) e.remove();
+    const e = first ?? dim().spawnEntity("pimp:linemap", q); if (e.getProperty("pimp:station") !== IDS.indexOf(station)) e.setProperty("pimp:station", IDS.indexOf(station)); if (Math.abs(((e.getRotation().y - yaw + 540) % 360) - 180) > 1) e.setRotation({ x: 0, y: yaw });
+  }
+}
 const safe = (f) => { try { f(); } catch (e) { console.warn(`[pimp] shinkansen: ${e}`); } };
 export function startShinkansen() {
-  system.runInterval(() => { const now = system.currentTick, players = here(); safe(() => (trip ? drive(now) : rest(now, players))); if (now % 10 === 0) safe(() => rescue(now, players)); if (now % 40 === 0) safe(() => name(players)); }, 1);
+  system.runInterval(() => { const now = system.currentTick, players = here(); safe(() => (trip ? drive(now) : rest(now, players))); if (now % 10 === 0) safe(() => rescue(now, players)); if (now % 40 === 0) safe(() => name(players)); if (now % 40 === 20) safe(() => maps(players)); }, 1);
 }

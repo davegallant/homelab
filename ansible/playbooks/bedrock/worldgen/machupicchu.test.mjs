@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { each, floating, onFoot, rebuilds } from "./gridcheck.mjs";
 import { machupicchu, SITE, PEAK, SUNDIAL, HUT, DOORS, WEST, PLAZA, EAST } from "./machupicchu.mjs";
-import { HATCHES } from "../pack/scripts/subway.js";
+import { HATCHES } from "../pack/scripts/hatches.js";
 const design = machupicchu(), { boxes, get, bounds, view, feet } = design;
 const open = (b) => /^(air|lantern|short_grass|poppy|dandelion|allium)/.test(b), solid = (b) => b && !open(b) && !/water|wall$|leaves/.test(b);
 // On foot, up half a block at a time or a whole one with a jump, and down three

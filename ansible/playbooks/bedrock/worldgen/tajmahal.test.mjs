@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { each, floating, nearby, rebuilds } from "./gridcheck.mjs";
 import { tajmahal, GROUND as G, ORIGIN as O, PLINTH as P, ROOF, GATE, MINARET } from "./tajmahal.mjs";
-import { HATCHES } from "../pack/scripts/subway.js";
+import { HATCHES } from "../pack/scripts/hatches.js";
 const design = tajmahal(), { boxes, get, bounds, view, from: [FX, FY, FZ] } = design, LOW = FY - G, X0 = FX - O.x, Z0 = FZ - O.z;
 const open = (b) => /^(air|lantern|ladder|poppy|oxeye|cornflower)/.test(b), ladder = (b) => /^ladder/.test(b), solid = (b) => b && !open(b) && !/^water|_wall$/.test(b), step = (b) => /stairs/.test(b);
 const seen = new Set(), queue = [[Math.floor(view[0]) - O.x, 1, Math.floor(view[2]) - O.z]], visit = (q) => { const k = q.join(); if (!seen.has(k)) { seen.add(k); queue.push(q); } }; seen.add(queue[0].join());

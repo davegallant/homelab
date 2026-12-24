@@ -196,6 +196,188 @@
         }
       ]
     },
+    "pimp.shinkansen.welcome_claw": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_claw",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_claw": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_claw",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_fuji": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_fuji",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_fuji": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_fuji",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_colosseum": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_colosseum",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_colosseum": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_colosseum",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_cntower": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_cntower",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_cntower": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_cntower",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_ranch": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_ranch",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_ranch": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_ranch",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_chateau": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_chateau",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_chateau": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_chateau",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_palace": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_palace",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_palace": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_palace",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
     "pimp.shinkansen.ride": {
       "category": "ui",
       "min_distance": 100000,

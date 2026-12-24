@@ -1,9 +1,11 @@
 // Walks to the Shinkansen, rides it to another station and gets off. One ride a run: lab.mjs act acts/shinkansen.mjs <start>
-// Starts: -55.5 13 -79.5 (blue platform) | -3181.5 13 2912.5 (the pyramid's hidden shaft) | 556.5 13 -695.5 (Machu Picchu's)
-// From the bunker it goes to the newest station, from there to the pyramid, from the pyramid to the bunker.
+// Starts: -55.5 13 -79.5 (the bunker's concourse) | -3181.5 13 2912.5 (the pyramid's hidden shaft) | 556.5 13 -695.5 (Machu Picchu's)
+// | or one printed by hatch-starts.mjs, for the Colosseum -299.5 13 -104.5 and for the ranch 177.5 13 -50.5, round their corners.
+// It rides to TO or, without one, from the bunker to the newest station, from there to the pyramid, from the pyramid to the bunker.
+const TO = undefined;
 import { STATIONS, stop, spotAt, local, near } from "./shinkansen.js";
 export default async ({ player, dim, wait, check, log }) => {
-  const IDS = Object.keys(STATIONS), l = () => player.location, trains = () => dim.getEntities({ type: "pimp:shinkansen" }), from = IDS.find((id) => near(l(), id)), to = from === "bunker" ? IDS.at(-1) : from === "pyramid" ? "bunker" : "pyramid", there = (id, q, p, far = 0.5) => { const [e, s] = local(id, q); return Math.abs(e - 24) < far && Math.abs(s - p) < 1.5; };
+  const IDS = Object.keys(STATIONS), l = () => player.location, trains = () => dim.getEntities({ type: "pimp:shinkansen" }), from = IDS.find((id) => near(l(), id)), to = TO ?? (from === "bunker" ? IDS.at(-1) : from === "pyramid" ? "bunker" : "pyramid"), there = (id, q, p, far = 0.5) => { const [e, s] = local(id, q); return Math.abs(e - 24) < far && Math.abs(s - p) < 1.5; };
   const go = async (x, z, ticks = 300) => { for (; ticks > 0; ticks -= 2) { const dx = x - l().x, dz = z - l().z, d = Math.hypot(dx, dz); if (d < 0.4) break; player.move(dx / d, dz / d, 1); await wait(2); } player.stopMoving(); await wait(4); return ticks > 0; };
   player.setGameMode("Survival"); player.addTag(`to_${to}`); await wait(60); log(`from ${from} to ${to}`);
   const door = spotAt(from, Math.min(40, Math.max(6, local(from, l())[0])), 7.5), wait0 = stop(from, 6), way = from === "bunker" ? [[-61.5, -79.5], [-61.5, -62.5], [-70.5, -62.5]] : [[door.x, door.z]]; let ok = true; for (const [x, z] of [...way, [wait0.x, wait0.z]]) ok = (await go(x, z)) && ok;

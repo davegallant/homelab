@@ -1,0 +1,33 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:linemap",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "bunker": "textures/entity/linemap/bunker",
+        "pyramid": "textures/entity/linemap/pyramid",
+        "machupicchu": "textures/entity/linemap/machupicchu",
+        "pisa": "textures/entity/linemap/pisa",
+        "tajmahal": "textures/entity/linemap/tajmahal",
+        "greatwall": "textures/entity/linemap/greatwall",
+        "himeji": "textures/entity/linemap/himeji",
+        "claw": "textures/entity/linemap/claw",
+        "fuji": "textures/entity/linemap/fuji",
+        "colosseum": "textures/entity/linemap/colosseum",
+        "cntower": "textures/entity/linemap/cntower",
+        "ranch": "textures/entity/linemap/ranch",
+        "chateau": "textures/entity/linemap/chateau",
+        "palace": "textures/entity/linemap/palace"
+      },
+      "geometry": {
+        "default": "geometry.pimp.linemap"
+      },
+      "render_controllers": [
+        "controller.render.pimp.linemap"
+      ]
+    }
+  }
+}
