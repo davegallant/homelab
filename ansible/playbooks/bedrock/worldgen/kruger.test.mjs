@@ -38,3 +38,8 @@ test("the checklist counts", () => { assert.equal(FIVE.length, 5); assert.deepEq
 test("the viewing spot is at the gate, free and firm", () => { assert.deepEqual(SPOTS.kruger.at, { x: view[0], y: view[1], z: view[2] }); assert(near(569, 64, 1034, 0)); assert(BRIDGE.y > 66); });
 test("fits the site and the server", () => assert(bounds.min[0] >= SITE.x1 && bounds.max[0] <= SITE.x2 && bounds.min[2] >= SITE.z1 && bounds.max[2] <= SITE.z2 && boxes.length < 20000, boxes.length));
 test("boxes rebuild every block", () => assert(rebuilds(design)));
+test("each bed's head lies the way the bed points, or the game turns it round", () => {
+  const way = [[0, 1], [-1, 0], [0, -1], [1, 0]]; let n = 0;
+  for (const [x, y, z, x2, , z2, b] of boxes) { const m = /^bed\|direction=(\d),head_piece_bit=(\w+)/.exec(b); if (!m) continue; assert(x === x2 && z === z2); const k = m[2] === "true" ? -1 : 1, [a, c] = way[m[1]]; assert.equal(get(x + k * a, y, z + k * c), `bed|direction=${m[1]},head_piece_bit=${k > 0}`); n++; }
+  assert.equal(n, 28); const beds = boxes.filter((q) => /^bed/.test(q[6])).map((q) => /true/.test(q[6])); assert.deepEqual(beds, [...beds].sort((a, b) => b - a), "heads first");
+});
