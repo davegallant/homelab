@@ -11,6 +11,7 @@ import { startGuards } from "./guardlife.js";
 import { startMummies } from "./mummylife.js";
 import { startHatches } from "./hatchlife.js";
 import { startShinkansen } from "./shinkansenlife.js";
+import { startNorthpole } from "./northpolelife.js";
 
 // Console only: scriptevent pimp:build [force], scriptevent pimp:fuji [force], scriptevent pimp:crab [force]
 system.afterEvents.scriptEventReceive.subscribe((e) => {
@@ -28,6 +29,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   startMummies();
   startHatches();
   startShinkansen();
+  startNorthpole();
   system.runTimeout(resumeBuild, 60);
   system.runTimeout(resumeFuji, 80);
   system.runTimeout(resumeCrab, 100);

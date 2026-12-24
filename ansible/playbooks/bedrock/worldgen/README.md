@@ -69,6 +69,11 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
     a ramp from the meadow at the west end. The way down is in the fourth tower from the west.
   - `himeji.mjs`: Himeji Castle on a hill by a lake, x -661..-556, z 203..337 (6,900 commands), with every floor of the keep
     open. The way down is in the turret in the south-west corner. The tents by the shore, x -519..-507, are not part of it.
+- Snow village: `northpole.mjs`, x -25..57, z 286..369 (3,000 commands), a Christmas tree with six cottages, a rink and a sleigh.
+  Place it as `northpole`; it has no station. `pack/scripts/northpole.js` says where people stand and what Santa gives, and
+  `northpolelife.js` runs him (one present each a day), the elves, the snow, the carols and the fireworks at night. The people come
+  from `guards/make-people.mjs`, where another person is one entry in `PEOPLE`; the particles from `make-sparks.mjs`, the carols
+  from `make-carols.mjs`. `lab/acts/northpole.mjs` walks through it.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch), `road-coast`, and
   `road-chateau` (ranch gate along the lake and up the grand staircase to Terrasse Dufferin; its ground is in

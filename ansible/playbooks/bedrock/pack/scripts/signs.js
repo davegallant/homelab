@@ -17,6 +17,7 @@ export const SIGNS = {
   tajmahal: { at: [-920, 68.5, -84], text: "§l§6Taj Mahal\n§rAgra, India, 1632 to 1653\nShah Jahan built it as the tomb of his wife Mumtaz\n20,000 people worked on it. Climb a minaret for the view" },
   greatwall: { at: [-567, 133.5, -50], text: "§l§6Great Wall of China\n§rChina, this brick wall from about 1570\nAll its walls together are 21,000 km long\nSmoke from the towers warned of an attack" },
   himeji: { at: [-603, 69, 212], text: "§l§dHimeji Castle, the White Heron\n§rJapan, its great keep from 1609\nNever taken in battle: 83 buildings and a maze of gates\nClimb all six floors to the top" },
+  northpole: { at: [21, 73, 299], text: "§l§cSnow Village\n§rMerry Christmas! Santa has a present for you every day\nSkate on the rink, look into the six houses\nFireworks every night" },
   colosseum: { at: [-205, 70.5, -101], text: "§l§6Colosseum\n§rRome, opened in 80 AD, with room for 50,000\nSailors worked the awning that shaded the seats\nFight the beasts from the World Menu" },
   fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
 };

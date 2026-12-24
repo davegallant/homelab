@@ -1,0 +1,41 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.pimp.person": {
+      "arrays": {
+        "textures": {
+          "Array.people": [
+            "Texture.santa",
+            "Texture.elf"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.people[q.property('pimp:who')]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "cap": "q.property('pimp:who') == 0 || q.property('pimp:who') == 1"
+        },
+        {
+          "beard": "q.property('pimp:who') == 0"
+        },
+        {
+          "belly": "q.property('pimp:who') == 0"
+        },
+        {
+          "ears": "q.property('pimp:who') == 1"
+        }
+      ]
+    }
+  }
+}

@@ -390,6 +390,45 @@
           "stream": true
         }
       ]
+    },
+    "pimp.carol.jingle": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/carols/jingle",
+          "volume": 0.45,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.carol.deck": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/carols/deck",
+          "volume": 0.45,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.carol.silent": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/carols/silent",
+          "volume": 0.45,
+          "is3D": false,
+          "stream": true
+        }
+      ]
     }
   }
 }

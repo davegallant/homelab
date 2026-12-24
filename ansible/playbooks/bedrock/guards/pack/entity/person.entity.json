@@ -1,0 +1,41 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:person",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "santa": "textures/entity/people/santa",
+        "elf": "textures/entity/people/elf"
+      },
+      "geometry": {
+        "default": "geometry.pimp.person"
+      },
+      "animations": {
+        "stand": "animation.pimp.person.stand",
+        "wave": "animation.pimp.person.wave",
+        "look": "animation.pimp.guard.look"
+      },
+      "scripts": {
+        "pre_animation": [
+          "variable.small = q.property('pimp:who') == 1;"
+        ],
+        "scale": "variable.small ? 0.7 : 1.0",
+        "animate": [
+          "look",
+          {
+            "wave": "q.property('pimp:wave')"
+          },
+          {
+            "stand": "!q.property('pimp:wave')"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pimp.person"
+      ]
+    }
+  }
+}

@@ -10,12 +10,13 @@ import { pisa } from "./pisa.mjs";
 import { tajmahal } from "./tajmahal.mjs";
 import { greatwall } from "./greatwall.mjs";
 import { himeji } from "./himeji.mjs";
+import { northpole } from "./northpole.mjs";
 import { ROADS } from "./roads.mjs";
 import { UNDER } from "./bunker.mjs";
 import { dig } from "./underground.mjs";
 import { areas } from "./areas.mjs";
 import { EXPRESS } from "./shinkansen.mjs";
-const WHOLE = { colosseum, palace, frontenac, pyramid, coffins, liberty, machupicchu, pisa, tajmahal, greatwall, himeji };
+const WHOLE = { colosseum, palace, frontenac, pyramid, coffins, liberty, machupicchu, pisa, tajmahal, greatwall, himeji, northpole };
 export const NAMES = [...Object.keys(LANDMARKS), ...Object.keys(WHOLE), ...Object.keys(ROADS).map((r) => `road-${r}`), ...Object.keys(UNDER), ...Object.keys(EXPRESS)];
 export function design(name) {
   if (Object.hasOwn(WHOLE, name)) { const c = WHOLE[name](); return { boxes: c.boxes, bounds: c.bounds, areas: areas(c.bounds) }; }

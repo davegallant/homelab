@@ -3,18 +3,11 @@
 //   docker run -d --rm --name kokoro-tts -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:v0.2.4
 //   nix shell nixpkgs#ffmpeg -c node make-sounds.mjs
 // After a change raise the version of the resource pack, as for the looks.
-import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
+import { R, TAU, bells, define, join, level, ogg as save, silence } from "./synth.mjs";
 import { LEG, DARK, speed, TOP } from "../pack/scripts/shinkansen.js";
-const R = 24000, OUT = new URL("pack/sounds/shinkansen/", import.meta.url), TAU = 2 * Math.PI; mkdirSync(OUT, { recursive: true });
-const hz = (n) => 440 * 2 ** ((n - 69) / 12), silence = (s) => new Float32Array(Math.round(s * R)), join = (...p) => { const o = new Float32Array(p.reduce((n, q) => n + q.length, 0)); let i = 0; for (const q of p) { o.set(q, i); i += q.length; } return o; };
-// Notes [start, midi note, length] like a small bell: a few overtones that fade at their own speed
-function bells(notes, total, fade = 1.1) {
-  const o = silence(total); for (const [t0, n, len = 1] of notes) { const f = hz(n), a = Math.round(t0 * R); for (let i = a; i < o.length; i++) { const t = (i - a) / R; if (t > len * 4) break; const rise = Math.min(1, t / 0.006); for (const [k, v, d] of [[1, 1, 1], [2, 0.35, 1.8], [3, 0.12, 2.6], [4.2, 0.06, 5]]) o[i] += rise * v * Math.exp((-t * d * fade) / len) * Math.sin(TAU * f * k * t); } }
-  return level(o, 0.5);
-}
-function level(o, top) { let m = 0; for (const v of o) m = Math.max(m, Math.abs(v)); return o.map((v) => (v * top) / (m || 1)); }
-function ogg(name, o, q = 3) { const raw = Buffer.alloc(o.length * 2); o.forEach((v, i) => raw.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), i * 2)); execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(R), "-ac", "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", String(q), new URL(`${name}.ogg`, OUT).pathname], { input: raw }); console.log(`${name}: ${(o.length / R).toFixed(1)} s`); }
+const OUT = new URL("pack/sounds/shinkansen/", import.meta.url); mkdirSync(OUT, { recursive: true });
+const ogg = (...q) => save(OUT, ...q);
 async function speak(voice, input, rate) {
   const r = await fetch("http://127.0.0.1:8880/v1/audio/speech", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "kokoro", voice, input, speed: rate, response_format: "pcm" }) }); if (!r.ok) throw new Error(await r.text());
   const b = Buffer.from(await r.arrayBuffer()), o = new Float32Array(b.length >> 1); for (let i = 0; i < o.length; i++) o[i] = b.readInt16LE(i * 2) / 32768;
@@ -38,4 +31,4 @@ for (const [id, [ja, en]] of Object.entries(NAMES)) { const say = async (j, e) =
   ogg("ride", level(o, 0.35), 0); }
 // Not placed anywhere in the world: a rider would be out of earshot within a second
 const flat = (f, volume, stream = true) => ({ category: "ui", min_distance: 100000, max_distance: 100000, sounds: [{ name: `sounds/shinkansen/${f}`, volume, is3D: false, stream }] });
-writeFileSync(new URL("../sound_definitions.json", OUT), JSON.stringify({ format_version: "1.14.0", sound_definitions: Object.fromEntries([["melody", 0.7], ...Object.keys(NAMES).flatMap((id) => [[`welcome_${id}`, 1], [`soon_${id}`, 1]]), ["ride", 0.6]].map(([f, v]) => [`pimp.shinkansen.${f}`, flat(f, v)])) }, null, 2) + "\n");
+define(Object.fromEntries([["melody", 0.7], ...Object.keys(NAMES).flatMap((id) => [[`welcome_${id}`, 1], [`soon_${id}`, 1]]), ["ride", 0.6]].map(([f, v]) => [`pimp.shinkansen.${f}`, flat(f, v)])));

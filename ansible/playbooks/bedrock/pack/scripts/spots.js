@@ -16,5 +16,6 @@ export const SPOTS = {
   tajmahal: { name: "Taj Mahal", at: { x: -924.5, y: 65, z: -79.5 }, look: { x: -930, y: 98, z: -198 } },
   greatwall: { name: "Great Wall of China", at: { x: -563.5, y: 130, z: -48.5 }, look: { x: -626, y: 125, z: -98 } },
   himeji: { name: "Himeji Castle", at: { x: -599.5, y: 65, z: 208.5 }, look: { x: -608, y: 112, z: 300 } },
+  northpole: { name: "Snow village", at: { x: 16.5, y: 69, z: 298.5 }, look: { x: 16, y: 96, z: 328 } },
   colosseum: { name: "Colosseum", at: { x: -195.5, y: 67, z: -96.5 }, look: { x: -233, y: 90, z: -97 } },
 };

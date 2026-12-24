@@ -1,0 +1,52 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.pimp.person.stand": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "math.sin(q.anim_time * 90) * 2",
+            0,
+            3
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.sin(q.anim_time * 90) * -2",
+            0,
+            -3
+          ]
+        },
+        "head": {
+          "position": [
+            0,
+            "math.sin(q.anim_time * 90) * 0.08",
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.person.wave": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            0,
+            0,
+            "145 + math.sin(q.anim_time * 720) * 20"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            0,
+            0,
+            -3
+          ]
+        }
+      }
+    }
+  }
+}
