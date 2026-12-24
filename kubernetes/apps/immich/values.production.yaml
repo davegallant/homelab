@@ -117,6 +117,9 @@ controllers:
           HOME: /tmp
           TRANSFORMERS_CACHE: /cache
           MACHINE_LEARNING_CACHE_FOLDER: /cache
+          # v4 defaults to v2 models, which it must download; the default-deny
+          # egress policy blocks that. Stay on the models already in the cache.
+          MACHINE_LEARNING_MODEL_REVISION: main
           MPLCONFIGDIR: /cache/matplotlib
         probes:
           startup:
@@ -286,6 +289,13 @@ persistence:
       immich:
         server:
           - path: /tmp
+  # v4 will keep re-downloadable data in /cache; the root filesystem is read-only.
+  server-cache:
+    type: emptyDir
+    advancedMounts:
+      immich:
+        server:
+          - path: /cache
   model-cache-local:
     type: persistentVolumeClaim
     # Reuse the populated test cache instead of creating a second 1.7 GiB copy.
