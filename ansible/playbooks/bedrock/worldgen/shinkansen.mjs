@@ -20,6 +20,7 @@ const THEMES = {
   bigben: { wall: "smooth_sandstone", rib: "green_concrete", floor: "polished_andesite" },
   eiffel: { wall: "smooth_sandstone", rib: "waxed_exposed_copper", floor: "polished_diorite" },
   petra: { wall: "smooth_red_sandstone", rib: "pink_terracotta", floor: "cut_red_sandstone" },
+  niagara: { wall: "light_blue_terracotta", rib: "white_concrete", floor: "polished_andesite" },
 };
 // The concourse between the bunker's hallway and its platform. It belongs to the bunker's rooms, so it is there before the hall
 let hub; export function concourse() {

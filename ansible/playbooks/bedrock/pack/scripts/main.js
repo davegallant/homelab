@@ -13,6 +13,7 @@ import { startHatches } from "./hatchlife.js";
 import { startShinkansen } from "./shinkansenlife.js";
 import { startNorthpole } from "./northpolelife.js";
 import { startBigBen } from "./bigbenlife.js";
+import { startNiagara } from "./niagaralife.js";
 import { startAdventures } from "./adventures.js";
 import { startPads } from "./padlife.js";
 import { startSecrets } from "./secretlife.js";
@@ -38,6 +39,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   startShinkansen();
   startNorthpole();
   startBigBen();
+  startNiagara();
   startAdventures();
   startPads();
   startSecrets();

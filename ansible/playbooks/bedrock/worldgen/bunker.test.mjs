@@ -19,6 +19,7 @@ import { greatwall } from "./greatwall.mjs";
 import { himeji } from "./himeji.mjs";
 import { eiffel } from "./eiffel.mjs";
 import { petra } from "./petra.mjs";
+import { niagara } from "./niagara.mjs";
 import { pyramid } from "./pyramid.mjs";
 import { GROUND as PG, ORIGIN as PO } from "../pack/scripts/pyramid.js";
 import { stop, STATIONS } from "../pack/scripts/shinkansen.js";
@@ -28,7 +29,7 @@ const castle = new Map([...rotate(build()).cells.values()].map((q) => [`${q.x + 
 const crab = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return CELLS.get(k) ?? BOXES.findLast(([a, b, c, d, e, f]) => x >= a && x <= d && y >= b && y <= e && z >= c && z <= f)?.[6]; } };
 const giza = pyramid(), tomb = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return giza.get(x - PO.x, y - PG, z - PO.z) || undefined; } };
 const PLATFORM = Object.fromEntries(Object.keys(STATIONS).map((id) => { const q = stop(id, 5); return [id, { x: Math.floor(q.x), z: Math.floor(q.z) }]; }));
-const MODELS = { pyramid: tomb, machupicchu: machupicchu().cells, pisa: pisa().cells, bigben: bigben().cells, tajmahal: tajmahal().cells, greatwall: greatwall().cells, himeji: himeji().cells, eiffel: eiffel().cells, petra: petra().cells, bunker: castle, claw: crab, colosseum: colosseum().cells, cntower: LANDMARKS.cntower.cells, ranch: LANDMARKS.ranch.cells, chateau: frontenac().cells, palace: palace().cells, fuji: shrine(new Cells()) };
+const MODELS = { pyramid: tomb, machupicchu: machupicchu().cells, pisa: pisa().cells, bigben: bigben().cells, tajmahal: tajmahal().cells, greatwall: greatwall().cells, himeji: himeji().cells, eiffel: eiffel().cells, petra: petra().cells, niagara: niagara().cells, bunker: castle, claw: crab, colosseum: colosseum().cells, cntower: LANDMARKS.cntower.cells, ranch: LANDMARKS.ranch.cells, chateau: frontenac().cells, palace: palace().cells, fuji: shrine(new Cells()) };
 const all = everything(), F = FLOOR + 1, ids = Object.keys(HATCHES);
 
 test("every station has a hidden exit", () => assert.deepEqual(ids.sort(), Object.keys(PLATFORM).sort()));

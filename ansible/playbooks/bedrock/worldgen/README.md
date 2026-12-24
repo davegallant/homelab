@@ -79,6 +79,10 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   from `make-carols.mjs`. `lab/acts/northpole.mjs` walks through it.
   - `petra.mjs`: Petra in the badlands south-east of the Great Pyramid, x -2706..-2602, z 3081..3204 (9,200 commands). A winding
     canyon leads from the river to the Treasury; a street of tombs and a theatre lie west of it. The way down is in the middle tomb.
+  - `niagara.mjs`: Niagara Falls in a gorge south-west of Himeji, x -724..-510, z 598..746 (8,000 commands). The water is real: falling
+    blocks (`liquid_depth=9`) with the pool below, so nothing keeps flowing. It is cold there: `niagaralife.js` melts ice on the river
+    and in the boat's way. The tunnel behind the falls starts in the house on Table Rock; the way down to the train is in the ticket
+    house. `guards/make-maid.mjs` draws the boat, the mist and the rainbow, and makes the roar.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch), `road-coast`, and
   `road-chateau` (ranch gate along the lake and up the grand staircase to Terrasse Dufferin; its ground is in
@@ -88,7 +92,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   `node preview-bunker.mjs out.png`. At the very end send the `bunker` design's `farmland`, `wheat` and `carrots` fills once more:
   crops pop off until the light settles. After placing a landmark again, or `pimp:build force`, place its `exit-` again.
   `lab/acts/hatches.mjs` goes up and down one of them.
-- Shinkansen between Bunker Central and every landmark but the Statue of Liberty: 17 stations. The first to board picks where to go;
+- Shinkansen between Bunker Central and every landmark but the Statue of Liberty: 18 stations. The first to board picks where to go;
   every ride takes 19 to 21 seconds at 60 blocks a second, with the middle left out in the dark. Stations, positions and speed are in
   `pack/scripts/shinkansen.js`, the driver in `shinkansenlife.js`, halls and tunnel in `shinkansen.mjs`. The train is made by
   `guards/make-shinkansen.mjs`, its sounds by `make-sounds.mjs`, and the line map in every station by `make-map.mjs`; a change of

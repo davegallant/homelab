@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:maid",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/maid"
+      },
+      "geometry": {
+        "default": "geometry.pimp.maid"
+      },
+      "render_controllers": [
+        "controller.render.pimp.maid"
+      ]
+    }
+  }
+}

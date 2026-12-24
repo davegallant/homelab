@@ -507,6 +507,55 @@
           "stream": true
         }
       ]
+    },
+    "pimp.niagara.roar": {
+      "category": "ambient",
+      "min_distance": 25,
+      "max_distance": 130,
+      "sounds": [
+        {
+          "name": "sounds/niagara/roar",
+          "volume": 1,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_niagara": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_niagara",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_niagara": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_niagara",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.niagara.horn": {
+      "category": "neutral",
+      "min_distance": 20,
+      "max_distance": 90,
+      "sounds": [
+        {
+          "name": "sounds/niagara/horn",
+          "volume": 0.8
+        }
+      ]
     }
   }
 }

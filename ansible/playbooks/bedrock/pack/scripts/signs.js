@@ -21,6 +21,7 @@ export const SIGNS = {
   bigben: { at: [-226, 111.5, 640], text: "§l§6Big Ben and the Palace of Westminster\n§rLondon, 1859. Big Ben is the bell, not the tower\nIts hands show the time here, and it strikes the hour\nTake the stairs up behind the dials to the bells" },
   eiffel: { at: [338, 92.5, 824], text: "§l§6Eiffel Tower\n§rParis, 1889, built by Gustave Eiffel for a world fair\nIt was to stand for 20 years. 18,000 iron parts, 2.5 million rivets\nClimb from the south-east foot. The lift to the top is on the second floor" },
   petra: { at: [-2644, 74.5, 3164], text: "§l§cPetra: the Treasury\n§rJordan, first century, carved by the Nabataeans\nNo treasure: it was a king's tomb\nTombs and a theatre lie down the street to the west" },
+  niagara: { at: [-684, 115.5, 702], text: "§l§bNiagara Falls\n§rBetween Canada and the United States\nThe Horseshoe Falls on the right are 57 m high\nThe Maid of the Mist leaves from the dock below" },
   colosseum: { at: [-205, 70.5, -101], text: "§l§6Colosseum\n§rRome, opened in 80 AD, with room for 50,000\nSailors worked the awning that shaded the seats\nFight the beasts from the World Menu" },
   fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
 };

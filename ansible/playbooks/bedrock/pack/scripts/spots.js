@@ -20,5 +20,6 @@ export const SPOTS = {
   bigben: { name: "Big Ben", at: { x: -225.5, y: 108, z: 645.5 }, look: { x: -262, y: 173, z: 624 } },
   eiffel: { name: "Eiffel Tower", at: { x: 343.5, y: 89, z: 824.5 }, look: { x: 262, y: 170, z: 824 } },
   petra: { name: "Petra", at: { x: -2639.5, y: 71, z: 3160.5 }, look: { x: -2640, y: 92, z: 3177 } },
+  niagara: { name: "Niagara Falls", at: { x: -690.5, y: 112, z: 706.5 }, look: { x: -600, y: 88, z: 645 } },
   colosseum: { name: "Colosseum", at: { x: -195.5, y: 67, z: -96.5 }, look: { x: -233, y: 90, z: -97 } },
 };

@@ -1,0 +1,120 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "pimp:maid",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "boat_ride"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 3.5,
+        "height": 3
+      },
+      "minecraft:health": {
+        "value": 20,
+        "max": 20,
+        "min": 1
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:persistent": {},
+      "minecraft:rideable": {
+        "seat_count": 8,
+        "family_types": [
+          "player"
+        ],
+        "interact_text": "Board the Maid of the Mist",
+        "pull_in_entities": false,
+        "seats": [
+          {
+            "position": [
+              0.75,
+              1.05,
+              2.9
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              -0.75,
+              1.05,
+              2.9
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              1.5,
+              1.05,
+              1.4
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              -1.5,
+              1.05,
+              1.4
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              1.2,
+              3.55,
+              0.7
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              -1.2,
+              3.55,
+              0.7
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              1.2,
+              3.55,
+              -0.9
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              -1.2,
+              3.55,
+              -0.9
+            ],
+            "lock_rider_rotation": 181
+          }
+        ]
+      }
+    }
+  }
+}
