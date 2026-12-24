@@ -24,4 +24,5 @@ export const HATCHES = {
   petra: hatch(-2682, 70, 3147, "cut_red_sandstone", 1, "stone_button", [[-2682, 3149, -2680, 3155]]),
   niagara: hatch(-704, 111, 728, "polished_andesite", -1, "stone_button", [[-704, 721, -702, 726]]),
   kruger: hatch(608, 63, 990, "polished_granite", -1, "stone_button", [[608, 983, 610, 988]]),
+  lodge: hatch(-609, 109, 516, "polished_granite", -1, "stone_button", [[-609, 509, -607, 514]]),
 };

@@ -17,6 +17,7 @@ import { startConcert } from "./concertlife.js";
 import { startBigBen } from "./bigbenlife.js";
 import { startNiagara } from "./niagaralife.js";
 import { startKruger } from "./krugerlife.js";
+import { startLodge } from "./lodgelife.js";
 import { startAdventures } from "./adventures.js";
 import { startPads } from "./padlife.js";
 import { startSecrets } from "./secretlife.js";
@@ -46,6 +47,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   startBigBen();
   startNiagara();
   startKruger();
+  startLodge();
   startAdventures();
   startPads();
   startSecrets();

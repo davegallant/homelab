@@ -25,7 +25,8 @@
         "eiffel": "textures/entity/linemap/eiffel",
         "petra": "textures/entity/linemap/petra",
         "niagara": "textures/entity/linemap/niagara",
-        "kruger": "textures/entity/linemap/kruger"
+        "kruger": "textures/entity/linemap/kruger",
+        "lodge": "textures/entity/linemap/lodge"
       },
       "geometry": {
         "default": "geometry.pimp.linemap"

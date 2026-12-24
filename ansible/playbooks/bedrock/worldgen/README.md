@@ -107,6 +107,12 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   `krugerlife.js` keeps them in place and runs the game drive, the voices and each player's list with the Big Five. Their models, coats and
   movements come from `guards/make-wildlife.mjs`, the car and the sounds from `guards/make-safari.mjs` (needs ffmpeg). `lab/acts/kruger.mjs`
   counts the animals and rides the whole drive.
+- Great Wolf Lodge: `lodge.mjs` (a log hotel, and a glass hall with a water park), on the land recorded in `lodge.json`, north of Niagara
+  Falls. `pack/scripts/lodge.js` has every position and the ways of the slides, around which the design builds the tubes, so a change there
+  changes both: place it again and deploy. `lodgelife.js` moves the rafts and runs the big bucket, the waves, the hot tubs, the wand quest,
+  the arcade and the animals; water that the bucket and the waves pour is taken away again, after a restart too. Place `exit-lodge` after
+  `lodge`, or the hatch loses its button. Models and sounds come from `guards/make-lodge.mjs` (needs ffmpeg). `lab/acts/lodge.mjs` tries
+  everything once.
 - Secret bunker: `bunker.mjs` has its rooms and the hidden ways down to every station,
   `pack/scripts/hatches.js` their positions, `hatchlife.js` the hatches that open and close. Floors are at y 12. Preview with
   `node preview-bunker.mjs out.png`. At the very end send the `bunker` design's `farmland`, `wheat` and `carrots` fills once more:

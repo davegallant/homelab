@@ -17,6 +17,7 @@ import { eiffel } from "./eiffel.mjs";
 import { petra } from "./petra.mjs";
 import { niagara } from "./niagara.mjs";
 import { kruger } from "./kruger.mjs";
+import { lodge } from "./lodge.mjs";
 import { ROADS } from "./roads.mjs";
 import { PATHS } from "./paths.mjs";
 import { UNDER } from "./bunker.mjs";
@@ -24,7 +25,7 @@ import { dig } from "./underground.mjs";
 import { areas } from "./areas.mjs";
 import { EXPRESS } from "./shinkansen.mjs";
 import { TRICKS } from "./tricks.mjs";
-const WHOLE = { colosseum, palace, frontenac, pyramid, coffins, liberty, machupicchu, pisa, tajmahal, greatwall, himeji, northpole, concert, bigben, eiffel, petra, niagara, kruger };
+const WHOLE = { colosseum, palace, frontenac, pyramid, coffins, liberty, machupicchu, pisa, tajmahal, greatwall, himeji, northpole, concert, bigben, eiffel, petra, niagara, kruger, lodge };
 export const NAMES = [...Object.keys(LANDMARKS), ...Object.keys(WHOLE), ...Object.keys(ROADS).map((r) => `road-${r}`), ...Object.keys(UNDER), ...Object.keys(EXPRESS), ...Object.keys(TRICKS), ...Object.keys(PATHS)];
 export function design(name) {
   if (Object.hasOwn(WHOLE, name)) { const c = WHOLE[name](); return { boxes: c.boxes, bounds: c.bounds, areas: areas(c.bounds) }; }

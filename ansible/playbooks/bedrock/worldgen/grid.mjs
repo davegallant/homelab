@@ -23,11 +23,11 @@ export function site([x1, y1, z1], [x2, y2, z2], [X, Y, Z] = [0, 0, 0]) {
   return { put, get, box, inside, done };
 }
 
-// Boxes that rebuild a grid when placed in order. The commonest blocks go first and may run through later ones; plants need their ground first, water comes last, it and beds run through nothing, the game makes the half of a bed that comes first its head, and reeds need the water.
+// Boxes that rebuild a grid when placed in order. The commonest blocks go first and may run through later ones; plants need their ground first, water comes last, it and beds run through nothing, a bed breaks when a box runs through either half and the game makes the half that comes first its head, so beds come late and heads first, and reeds need the water.
 const wetness = (b) => (b === "reeds" ? 2 : b === "water" ? 1 : 0);
 export function gridBoxes(grid, names, [W, H, D], [X, Y, Z]) {
   const count = new Array(names.length).fill(0); for (const q of grid) count[q]++;
-  const loose = (b) => /^(lantern|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy|.*azalea$|flower_pot|.*dry_grass|bed.*head_piece_bit=false)/.test(names[b]), order = names.map((_, i) => i).slice(2).sort((a, b) => wetness(names[a]) - wetness(names[b]) || loose(a) - loose(b) || count[b] - count[a]); order.unshift(1);
+  const loose = (b) => (/^bed\|/.test(names[b]) ? (/head_piece_bit=true/.test(names[b]) ? 2 : 3) : +/^(lantern|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy|.*azalea$|flower_pot|.*dry_grass)/.test(names[b])), order = names.map((_, i) => i).slice(2).sort((a, b) => wetness(names[a]) - wetness(names[b]) || loose(a) - loose(b) || count[b] - count[a]); order.unshift(1);
   const rank = new Array(names.length).fill(-1); order.forEach((b, i) => { rank[b] = i; }); const done = new Uint8Array(grid.length), boxes = []; let min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
   const at = (x, y, z) => (y * D + z) * W + x;
   for (const b of order) for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {

@@ -22,6 +22,7 @@ const THEMES = {
   petra: { wall: "smooth_red_sandstone", rib: "pink_terracotta", floor: "cut_red_sandstone" },
   niagara: { wall: "light_blue_terracotta", rib: "white_concrete", floor: "polished_andesite" },
   kruger: { wall: "packed_mud", rib: "stripped_oak_wood", floor: "polished_granite" },
+  lodge: { wall: "stripped_spruce_wood", rib: "dark_prismarine", floor: "polished_granite" },
 };
 // The concourse between the bunker's hallway and its platform. It belongs to the bunker's rooms, so it is there before the hall
 let hub; export function concourse() {

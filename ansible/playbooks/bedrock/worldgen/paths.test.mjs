@@ -14,6 +14,6 @@ for (const n of Object.keys(PLAN)) test(`path ${n}: no gap, no wall and no step 
 });
 test("every landmark in this part of the world lies on a path, a road or the shore", () => {
   const all = Object.keys(PLAN).flatMap((n) => path(n).pts), far = ({ at }) => Math.min(...all.map(([x, z]) => Math.hypot(x - at.x, z - at.z)));
-  for (const id of ["pisa", "tajmahal", "himeji", "bigben", "eiffel", "northpole", "machupicchu", "liberty", "kruger"]) assert(far(SPOTS[id]) < 30, `${id}: ${far(SPOTS[id])}`); assert(far(SPOTS.niagara) < 120, "at Table Rock, across the bridge from the promenade");
+  for (const id of ["pisa", "tajmahal", "himeji", "bigben", "eiffel", "northpole", "machupicchu", "liberty", "kruger", "lodge"]) assert(far(SPOTS[id]) < 30, `${id}: ${far(SPOTS[id])}`); assert(far(SPOTS.niagara) < 120, "at Table Rock, across the bridge from the promenade");
 });
 test("each path loads ten areas at most, and nobody drowns under a fill", () => { for (const [n, f] of Object.entries(PATHS)) { const { areas, boxes } = f(); assert(areas.length <= 8, n); for (const [x1, y1, z1, x2, y2, z2] of areas.length ? boxes : []) assert(x1 <= x2 && y1 <= y2 && z1 <= z2 && areas.some(([a, b, c, d]) => x1 >= a && x1 <= c && z1 >= b && z1 <= d), n); } });

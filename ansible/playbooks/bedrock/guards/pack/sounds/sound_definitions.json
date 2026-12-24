@@ -800,6 +800,98 @@
           "stream": true
         }
       ]
+    },
+    "pimp.lodge.howl": {
+      "category": "neutral",
+      "min_distance": 12,
+      "max_distance": 90,
+      "sounds": [
+        {
+          "name": "sounds/lodge/howl",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.lodge.splash": {
+      "category": "neutral",
+      "min_distance": 12,
+      "max_distance": 40,
+      "sounds": [
+        {
+          "name": "sounds/lodge/splash",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.lodge.rush": {
+      "category": "neutral",
+      "min_distance": 12,
+      "max_distance": 45,
+      "sounds": [
+        {
+          "name": "sounds/lodge/rush",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.lodge.wave": {
+      "category": "neutral",
+      "min_distance": 12,
+      "max_distance": 30,
+      "sounds": [
+        {
+          "name": "sounds/lodge/wave",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.lodge.bell": {
+      "category": "neutral",
+      "min_distance": 12,
+      "max_distance": 50,
+      "sounds": [
+        {
+          "name": "sounds/lodge/bell",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.lodge.horn": {
+      "category": "neutral",
+      "min_distance": 12,
+      "max_distance": 60,
+      "sounds": [
+        {
+          "name": "sounds/lodge/horn",
+          "volume": 1
+        }
+      ]
+    },
+    "pimp.shinkansen.welcome_lodge": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/welcome_lodge",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "pimp.shinkansen.soon_lodge": {
+      "category": "ui",
+      "min_distance": 100000,
+      "max_distance": 100000,
+      "sounds": [
+        {
+          "name": "sounds/shinkansen/soon_lodge",
+          "volume": 1,
+          "is3D": false,
+          "stream": true
+        }
+      ]
     }
   }
 }

@@ -25,6 +25,7 @@ export const GOALS = [
   { id: "northpole", name: "Snow village", hint: "Visit the elf in the post office.", at: [42, 69, 330], r: 3, up: 2 },
   { id: "niagara", name: "Niagara Falls", hint: "Find the tunnel behind the falling water.", at: [-568, 67, 667], r: 4, up: 2 },
   { id: "kruger", name: "Kruger National Park", hint: "Climb the great rock to the lookout, past the lions.", at: [676, 86, 1051], r: 4, up: 2 },
+  { id: "lodge", name: "Great Wolf Lodge", hint: "Climb to the top floor of the treehouse, in the middle of the lazy river.", at: [-640, 118, 530], r: 3, up: 2 },
   { id: "concert", name: "Concert", hint: "Walk down the runway to the golden block on the small stage.", at: [-18, 71, 4], r: 3, up: 2 },
   { id: "colosseum", name: "Colosseum", hint: "Sit in the emperor's box, in the first row.", at: [-264, 71, -95], r: 3, up: 2 },
 ];

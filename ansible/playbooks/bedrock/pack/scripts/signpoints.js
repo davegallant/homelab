@@ -22,6 +22,7 @@ export const SIGNS = {
   petra: { at: [-2644, 74.5, 3164], text: "§l§cPetra: the Treasury\n§rJordan, first century, carved by the Nabataeans\nNo treasure: it was a king's tomb\nTombs and a theatre lie down the street to the west" },
   niagara: { at: [-684, 115.5, 702], text: "§l§bNiagara Falls\n§rBetween Canada and the United States\nThe Horseshoe Falls on the right are 57 m high\nThe Maid of the Mist leaves from the dock below" },
   kruger: { at: [569, 67.5, 1034], text: "§l§6Kruger National Park\n§rSouth Africa, as big as a whole country\nFind the Big Five: lion, leopard, elephant, rhino and buffalo\nGame drives leave from the camp's gate" },
+  lodge: { at: [-593.5, 115.5, 520.5], text: "§l§9Great Wolf Lodge\n§rFour water slides, a lazy river, waves and hot tubs\nAsk Rosie the Raccoon for a magic wand\nThe train station is in the lobby" },
   colosseum: { at: [-205, 70.5, -101], text: "§l§6Colosseum\n§rRome, opened in 80 AD, with room for 50,000\nSailors worked the awning that shaded the seats\nFight the beasts from the World Menu" },
   fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
 };
