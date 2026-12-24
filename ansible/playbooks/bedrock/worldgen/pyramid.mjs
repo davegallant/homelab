@@ -17,8 +17,8 @@ const outside = (x, z) => Math.min(Math.hypot(Math.max(Math.abs(x) - PAD, 0), Ma
 const between = (a, b) => (z) => a[1] + ((z - a[0]) * (b[1] - a[1])) / (b[0] - a[0]);
 export const ROOMS = { subterranean: [-3, 11, -29, 3, 10], queen: [-3, 3, 22, -3, 2], king: [-2, 8, 44, 12, 17] }; // x1, x2, feet f, z1, z2
 const SLOPES = [
-  [10, 12, -102, -78, between([-102, 18], [-78, 6]), 4], [10, 12, -77, -74, () => 6, 4], [10, 12, -73, -4, between([-74, 6], [-4, -29]), 4], [10, 12, -3, 2, () => -29, 4], // descending
-  [6, 9, -78, -74, () => 6, 4], [6, 8, -73, -42, between([-74, 6], [-42, 22]), 4], // ascending
+  [10, 12, -102, -78, between([-102, 18], [-78, 6]), 5], [10, 12, -77, -74, () => 6, 4], [10, 12, -73, -4, between([-74, 6], [-4, -29]), 5], [10, 12, -3, 2, () => -29, 4], // descending
+  [6, 9, -78, -74, () => 6, 4], [6, 8, -73, -42, between([-74, 6], [-42, 22]), 5], // ascending
   [6, 8, -41, -38, () => 22, 6], [2, 5, -41, -38, () => 22, 4], [1, 3, -41, -4, () => 22, 4], // to the Queen's Chamber
   [6, 8, 7, 11, () => 44, 4], // antechamber
 ];
@@ -90,7 +90,12 @@ export function pyramid() {
   for (let z = GALLERY.z1 + 2; z < GALLERY.z2; z += 5) for (const x of [5, 9]) put(x, Math.floor(GALLERY.top(z)) + 1, z, STAND);
   for (const [x, z, f] of [[0, 6, -28], [7, 6, -28], [-1, -1, 23], [6, 15, 45], [-1, 14, 45]]) lamp(x, z, f);
 
-  const from = [O.x + X0, G + LOW, O.z + Z0], placed = gridBoxes(grid, names, [W, H, D], from), boxes = [];
+  // Below ground the walls must stand before the passages are hollowed out, or sand and water from natural caves run in
+  const from = [O.x + X0, G + LOW, O.z + Z0], first = grid.slice(), last = new Uint8Array(grid.length);
+  for (const [x1, x2, z1, z2, t, high] of hollow) { const f = Math.floor(t); if (f < 2) for (let q = f; q < f + high; q++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) { const i = i3(x, q, z); last[i] = grid[i]; first[i] = id(STONE); } }
+  const placed = gridBoxes(first, names, [W, H, D], from), boxes = [];
+  const digs = placed.boxes.filter((b) => b[6] === "air").sort((a, b) => b[4] - a[4]); placed.boxes = [...digs, ...placed.boxes.filter((b) => b[6] !== "air")]; // dunes from the top down, or the sand above falls in
+  placed.boxes.push(...gridBoxes(last, names, [W, H, D], from).boxes);
   // One fill command changes 32,768 blocks at most
   for (const [a, b, c, x, y, z, m] of placed.boxes) { const deep = Math.floor(32768 / ((x - a + 1) * (y - b + 1))); for (let q = c; q <= z; q += deep) boxes.push([a, b, q, x, y, Math.min(z, q + deep - 1), m]); }
   const cells = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return get(x - O.x, y - G, z - O.z) || undefined; } };

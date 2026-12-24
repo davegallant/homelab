@@ -9,5 +9,6 @@ export const SPOTS = {
   ranch: { name: "Lon Lon Ranch", at: { x: 148.5, y: 65, z: -61.5 }, look: { x: 148, y: 66, z: 13 } },
   palace: { name: "Buckingham Palace", at: { x: 90.5, y: 71, z: 113.5 }, look: { x: 90.5, y: 82, z: 146 } },
   frontenac: { name: "Château Frontenac", at: { x: 370.5, y: 118, z: -61.5 }, look: { x: 451, y: 151, z: -68 } },
+  pyramid: { name: "Great Pyramid of Giza", at: { x: -3170.5, y: 71, z: 2767.5 }, look: { x: -3182, y: 120, z: 2914 } },
   colosseum: { name: "Colosseum", at: { x: -195.5, y: 67, z: -96.5 }, look: { x: -233, y: 90, z: -97 } },
 };

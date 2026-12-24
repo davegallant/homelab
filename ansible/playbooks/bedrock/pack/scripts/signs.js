@@ -10,6 +10,7 @@ export const SIGNS = {
   ranch: { at: [142, 68.5, -62], text: "§l§6Lon Lon Ranch\n§rHyrule, home of Talon, Malon and Ingo\nPress the button in the paddock to call Epona\nRide east over the start line to race Ingo" },
   palace: { at: [101, 74.5, 108], text: "§l§6Buckingham Palace\n§rLondon, home of the monarch since 1837\n775 rooms: try the Throne Room up the Grand Staircase\nThe flag flies over the balcony" },
   frontenac: { at: [378, 121.5, -58], text: "§l§2Château Frontenac\n§rQuébec City, 1893, with its tower from 1924\n18 floors: the lounge is at the top of the tower\nTry the ice slide on the terrace" },
+  pyramid: { at: [-3166, 74.5, 2773], text: "§l§6Great Pyramid of Giza\n§rEgypt, about 2560 BC, the tomb of King Khufu\nThe tallest building in the world for 3,800 years\nGo in and find three chambers, or climb to the top" },
   colosseum: { at: [-205, 70.5, -101], text: "§l§6Colosseum\n§rRome, opened in 80 AD, with room for 50,000\nSailors worked the awning that shaded the seats\nFight the beasts from the World Menu" },
   fuji: { at: [-152.5, 75, -174], text: "§rMount Fuji, 3,776 m, Japan's highest mountain\nLast erupted in 1707" },
 };
