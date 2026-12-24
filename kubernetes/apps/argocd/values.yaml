@@ -65,13 +65,17 @@ notifications:
             {{ $operation := "none" }}{{ if .app.status.operationState }}
             {{ $operation = .app.status.operationState.phase }}{{ if .app.status.operationState.message }}
             {{ $operation = .app.status.operationState.message }}{{ end }}{{ end }}
-            {{ $details := printf "Application: %s\nHealth: %s\nSync: %s" .app.metadata.name .app.status.health.status .app.status.sync.status }}
-            {{ $details = printf "%s\nOperation: %s" $details $operation }}
+            {{ $details := printf "Application: %s  \nHealth: %s  \nSync: %s" .app.metadata.name .app.status.health.status .app.status.sync.status }}
+            {{ $details = printf "%s  \nOperation: %s" $details $operation }}
             {{ $link := printf "%s/applications/%s" .context.argocdUrl .app.metadata.name }}
             {
               "title": {{ printf "%q" (printf "Argo CD failure: %s" .app.metadata.name) }},
-              "message": {{ printf "%q" (printf "%s\n%s" $details $link) }},
-              "priority": 8
+              "message": {{ printf "%q" (printf "%s  \n<%s>" $details $link) }},
+              "priority": 8,
+              "extras": {
+                "client::display": {"contentType": "text/markdown"},
+                "client::notification": {"click": {"url": {{ printf "%q" $link }}}}
+              }
             }
   triggers:
     trigger.on-sync-failed: |
