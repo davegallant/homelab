@@ -49,8 +49,9 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   There is no road: use the World Menu. Inside are the passages and three chambers; outside, a stair winds from the entrance side to
   the top. `pyramid.json` is the ground from before. The desert temple north-west of it is the game's own.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
-  gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch) and `road-coast`. They follow the
-  ground in `roads.json`, recorded before they were built. `pimp:build force` closes both gates; place the roads again.
+  gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch), `road-coast`, and
+  `road-chateau` (ranch gate along the lake and up the grand staircase to Terrasse Dufferin; its ground is in
+  `chateau.json`). They follow the ground in `roads.json`, recorded before they were built. `pimp:build force` closes both gates; place the roads again.
 - Secret bunker and subway, on purpose on no menu and without labels: `pack/scripts/subway.js` holds every position,
   `subway.mjs` the tunnels and stations, `bunker.mjs` the bunker and the hidden ways out, `pack/scripts/subwaylife.js` the
   carts and hatches. Floors are at y 12. Placed like the landmarks, in this order: `subway-red-north`, `subway-red-west`,

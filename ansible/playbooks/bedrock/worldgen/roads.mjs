@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { hash } from "../pack/scripts/fuji.js";
 
 const GROUND = new Map(); // "x,z" -> { y, wet, built }
-for (const file of ["palace.json", "roads.json"]) for (const [x1, z, row] of JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"))) row.split(";").forEach((v, i) => { const [y, built] = v.replace("~", "").split("!"); GROUND.set(`${x1 + i},${z}`, { y: +y, wet: v[0] === "~", built }); });
+for (const file of ["palace.json", "roads.json", "chateau.json"]) for (const [x1, z, row] of JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"))) row.split(";").forEach((v, i) => { const [y, built] = v.replace("~", "").split("!"); GROUND.set(`${x1 + i},${z}`, { y: +y, wet: v[0] === "~", built }); });
 export const ground = (x, z) => GROUND.get(`${x},${z}`);
 const slab = (id) => `${id}_slab|minecraft:vertical_half=bottom`, lamp = (hanging) => `lantern|hanging=${hanging}`, pick = (list, x, z) => list[Math.floor(hash(x, z, 7) * list.length)];
 const RISE = { e: 0, w: 1, s: 2, n: 3 }, stair = (id, d) => `${id}_stairs|weirdo_direction=${RISE[d]},upside_down_bit=false`;
@@ -84,6 +84,18 @@ export const ROADS = {
     }
     for (const [k, b] of c) if (b === "stone_brick_wall" && +k.split(",")[2] >= 60) c.set(k, "air"); // the palace grounds are level with it here
     return { view: [80.5, 71, 70.5] };
+  },
+  // From the ranch gate along the ranch's north wall and over two arms of the lake, then a grand staircase to Terrasse Dufferin
+  chateau(c) {
+    const { pts, h } = road(c, { corners: [[151, -70], [168, -71], [184, -71], [213, -70], [226, -64], [240, -62], [254, -62], [273, -62], [292, -62], [312, -62], [316, -62]], from: 63, to: 71, wide: 5, style: "stone", spans: [[29, 62, 3], [105, 121, 2]] });
+    for (const [k, b] of c) { const [x, y, z] = k.split(",").map(Number); if (x < 151 && b !== "air") c.set(k, y === 63 ? c.get(k) : "air"); }
+    pts.forEach(([x, z], i) => { for (let a = Math.round(x) - 1; a <= Math.round(x) + 1; a++) for (let b = Math.round(z) - 2; b <= Math.round(z) + 2; b++) { const g = ground(a, b); if (g && !g.wet && !g.built && g.y > h[i] + 6) c.box(a, Math.floor(h[i]) + 7, b, a, g.y + 8, b, "air"); } }); // no tunnels
+    let y = 71; const WALL = "stone_brick_wall", rests = [332, 333, 349, 350, 351];
+    for (let x = 317; x <= 367; x++) { const flat = rests.includes(x); if (!flat) y++;
+      for (let z = -65; z <= -59; z++) { const g = ground(x, z), rim = z === -65 || z === -59; c.box(x, Math.min(g.y, y - 1), z, x, y - 1, z, rim ? "stone_bricks" : "cobblestone"); c.box(x, y + 1, z, x, Math.max(y + 7, Math.min(g.y + 8, 126)), z, "air"); c.put(x, y, z, rim || flat ? "stone_bricks" : stair("stone_brick", "e")); if (rim) c.put(x, y + 1, z, WALL); }
+      if (x % 8 === 0) for (const z of [-65, -59]) { c.put(x, y + 2, z, WALL); c.put(x, y + 3, z, lamp(false)); } }
+    c.box(368, 118, -64, 368, 120, -60, "air"); // through the terrace's railing
+    return { view: [153.5, 64, -69.5] };
   },
   // Short paths on the shore: Thousand Gates to the crab claw, and the claw to the pumpkin's pier
   coast(c) {
