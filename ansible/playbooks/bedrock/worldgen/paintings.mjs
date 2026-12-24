@@ -1,6 +1,6 @@
 // Real paintings for the palace. No command summons a painting, but a saved structure can hold one: a structure per
 // picture and direction, loaded where it hangs.
-//   node paintings.mjs files   writes ../pack/structures/pimp/art_*.mcstructure
+//   node paintings.mjs files   writes every picture, each way round: ../pack/structures/pimp/art_*.mcstructure
 //   node paintings.mjs commands   prints the console commands; run them once, each run hangs another copy
 import { mkdirSync, writeFileSync } from "node:fs";
 import { palace, FLOORS } from "./palace.mjs";
@@ -17,9 +17,10 @@ const QUAD = { x1: 52, x2: 129, z1: 161, z2: 216 };
 export function paintings(design = palace()) {
   const at = (x, f, z) => design.cells.get(`${x},${G + f},${z}`) ?? "air", out = [], used = new Set(), turnOf = {};
   const inside = (x, z) => (x > P.x1 && x < P.x2 && z > P.z1 && z < P.z2 && !(x >= QUAD.x1 - 1 && x <= QUAD.x2 + 1 && z >= QUAD.z1 - 1 && z <= QUAD.z2 + 1)) || (z > P.z2 && Math.abs(x - 90.5) < 9);
+  const stairs = (x, z) => { const a = Math.abs(x - 90.5) - 0.5; return (a >= 42 && z < 225 && (z < 155 || z > 216)) || (a <= 7 && z > 216 && z < 225); }; // no pictures in the stairwells
   const WALL = /terracotta|birch_planks|smooth_quartz$|quartz_block|gold_block|dark_oak_planks/, clear = (b) => /^(air|light_block)/.test(b);
   const spot = (face, u, line, f) => (face === "n" || face === "s" ? [u, f, line] : [line, f, u]);
-  const fits = (face, u, line, f, w, h, gap = 0) => { const [dx, dz] = FACE[face].step; for (let a = u - gap; a < u + w + gap; a++) for (let q = f; q < f + h; q++) { const [x, , z] = spot(face, a, line, q), k = `${face},${x},${q},${z}`; if (used.has(k)) return false; if (a < u || a >= u + w) continue; if (!inside(x + dx, z + dz) || !WALL.test(at(x, q, z)) || !clear(at(x + dx, q, z + dz)) || used.has(`${x + dx},${q},${z + dz}`)) return false; }
+  const fits = (face, u, line, f, w, h, gap = 0) => { const [dx, dz] = FACE[face].step; for (let a = u - gap; a < u + w + gap; a++) for (let q = f; q < f + h; q++) { const [x, , z] = spot(face, a, line, q), k = `${face},${x},${q},${z}`; if (used.has(k)) return false; if (a < u || a >= u + w) continue; if (!inside(x + dx, z + dz) || stairs(x + dx, z + dz) || !WALL.test(at(x, q, z)) || !clear(at(x + dx, q, z + dz)) || used.has(`${x + dx},${q},${z + dz}`)) return false; }
     return !gap || [u - 1, u + w].every((a) => { const [x, , z] = spot(face, a, line, f); return clear(at(x + dx, f, z + dz)); }); }; // off the corners, where two would overlap
   const hang = (face, u, line, f, size) => { const [w, h] = size.split("x").map(Number), n = (turnOf[size] = (turnOf[size] ?? -1) + 1), motif = ART[size][n % ART[size].length]; for (let a = u; a < u + w; a++) for (let q = f; q < f + h; q++) { const [x, , z] = spot(face, a, line, q); used.add(`${face},${x},${q},${z}`); used.add(`${x + FACE[face].step[0]},${q},${z + FACE[face].step[1]}`); } const [x, , z] = spot(face, u, line, f); out.push({ motif, w, h, face, x, y: G + f, z }); };
   // Every framed panel first, in its gold frame or covering it
@@ -51,5 +52,5 @@ export const file = ({ motif, face }) => `art_${motif.toLowerCase()}_${face}`;
 export const commands = (all) => all.map((p) => { const [dx, dz] = FACE[p.face].step; return `structure load pimp:${file(p)} ${p.x + dx} ${p.y} ${p.z + dz}`; });
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const all = paintings(); if (process.argv[2] === "files") { const dir = new URL("../pack/structures/pimp/", import.meta.url); mkdirSync(dir, { recursive: true }); for (const p of all) writeFileSync(new URL(`${file(p)}.mcstructure`, dir), structure(p)); } else console.log(commands(all).join("\n"));
+  const all = paintings(); if (process.argv[2] === "files") { const dir = new URL("../pack/structures/pimp/", import.meta.url); mkdirSync(dir, { recursive: true }); for (const [size, motifs] of Object.entries(ART)) for (const motif of motifs) for (const face of Object.keys(FACE)) { const p = { motif, face, w: +size[0], h: +size[2] }; writeFileSync(new URL(`${file(p)}.mcstructure`, dir), structure(p)); } } else console.log(commands(all).join("\n"));
 }

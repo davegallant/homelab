@@ -40,9 +40,12 @@ test("inside stairs have headroom, meet a floor at the top, and no floor ends in
   assert.deepEqual(bad, []);
 });
 test("no table top hovers: every raised slab indoors touches a leg", () => { const bad = []; grid.forEach((b, i) => { if (!/_slab\|.*=top/.test(names[b]) || !/oak|birch|spruce|cherry|mangrove/.test(names[b])) return; const x = X0 + (i % W), f = Math.floor(i / W / DEPTH) + Y0 - G, z = Z0 + (Math.floor(i / W) % DEPTH); let legs = 0; for (const s of [-1, 1]) for (let k = 1; k < 4; k++) { const n = at(x + s * k, f, z) ?? ""; if (/stairs.*bit=true|_planks/.test(n)) { legs++; break; } if (!/_slab/.test(n)) break; } if (legs < 2) bad.push(`${x},${f},${z}`); }); assert.deepEqual(bad, []); });
-test("doorways are clear on both sides: no stairs, furniture or half walls in the way", () => {
-  const bad = []; for (const [x, f, z, flat] of doorways) for (const k of [0, 1]) { const [a, b] = flat ? [x + k, z] : [x, z + k]; if (/diorite_wall/.test(at(a, f, b))) continue; // a balcony over the gallery
-    for (const s of [-1, 0, 1]) { const [p, q] = flat ? [a, b + s] : [a + s, b]; for (const h of [f, f + 1]) if (!soft(at(p, h, q))) bad.push(`${x},${f},${z}: ${at(p, h, q)} at ${p},${h},${q}`); } }
+test("doorways are clear, two steps deep on both sides, up to head height", () => {
+  // The openings that wall() did not make: gates, portico, balcony, Ballroom and garden doors: [x1, x2, f, z1, z2]
+  const more = [[89, 92, 1, 143, 163], [86, 86, 1, 143, 163], [95, 95, 1, 143, 163], [89, 92, 1, 209, 218], [89, 92, 8, 143, 149], [44, 45, 8, 158, 164], [90, 91, 1, 244, 249]], bad = [];
+  const need = (a, f, b, why) => { for (const h of [f, f + 1]) if (!soft(at(a, h, b))) bad.push(`${why}: ${at(a, h, b)} at ${a},${h},${b}`); };
+  for (const [x, f, z, flat] of doorways) for (const k of [0, 1]) for (let s = -2; s <= 2; s++) need(flat ? x + k : x + s, f, flat ? z + s : z + k, `${x},${f},${z}`);
+  for (const [x1, x2, f, z1, z2] of more) for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) need(x, f, z, `opening ${x1},${f},${z1}`);
   assert.deepEqual([...new Set(bad)], []);
 });
 test("nothing stands in front of a fireplace", () => { const bad = []; assert(hearths.length >= 6); for (const [x, f, z, dz] of hearths) for (let a = x - 1; a <= x + 2; a++) for (const k of [1, 2]) for (const h of [f, f + 1]) if (!soft(at(a, h, z + dz * k))) bad.push(`${at(a, h, z + dz * k)} at ${a},${h},${z + dz * k}`); assert.deepEqual(bad, []); });
