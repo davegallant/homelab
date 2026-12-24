@@ -5,6 +5,7 @@ services:
     environment:
       EULA: "TRUE"
       LEVEL_NAME: "Bedrock level"
+      VIEW_DISTANCE: "32"
       # Portals ask bedrock-travel for a trip through the log.
       CONTENT_LOG_CONSOLE_OUTPUT_ENABLED: "true"
       SERVER_UDP_PORTS: "{{ ansible_default_ipv4.address }}:19140-19155:19140-19155"
