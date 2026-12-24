@@ -52,9 +52,11 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   `pack/scripts/mummies.js` (coffins and behaviour), `mummylife.js`, and their looks in `guards/make-mummy.mjs`, in the same resource
   pack as the guards. `coffins` places only the coffins. A change of looks needs a restart, new behaviour does not.
 - Statue of Liberty at one and a half times full size, on its own island in a lake: `liberty.mjs`, placed like the landmarks as
-  `liberty` (about 10,100 commands, 10 minutes); preview with `node preview-liberty.mjs out.png 0 10`. It stands north of the
+  `liberty` (about 10,100 commands, 10 minutes); preview with `node preview-site.mjs liberty out.png 0 10 135 300 135 -1280`. It stands north of the
   plains, x 224..375, z -1356..-1188. `liberty.json` is the lake bed from before. Inside are a museum, a bubble lift up the
   pedestal, winding stairs to the crown and a ladder to the torch. There is no road or subway: use the World Menu.
+- A new large design starts from `grid.mjs` (the site, the ground surveyed before, noise, and the fills), its tests from
+  `gridcheck.mjs`, which finds floating blocks and walks the design on foot.
 - Five more far landmarks, each with a `.json` of the ground from before, a hidden way down to its own Shinkansen station, and
   a preview: `node preview-site.mjs <name> out.png <yaw> <pitch> <radius> <x y z>`. Place each in this order: `<name>`,
   `express-<name>`, `subway-exit-<name>`, and after placing one again, its `subway-exit-` again.

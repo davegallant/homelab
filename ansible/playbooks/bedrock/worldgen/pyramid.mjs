@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { GROUND as G, ORIGIN as O, HALF, ROOMS } from "../pack/scripts/pyramid.js";
 import { COFFINS } from "../pack/scripts/mummies.js";
-import { gridBoxes } from "./colosseum.mjs";
+import { gridBoxes } from "./grid.mjs";
 
 const EDGE = 22, PAD = HALF + 14, NORTH = -150, X0 = -PAD - EDGE, Z0 = NORTH - EDGE, W = 2 * (PAD + EDGE) + 1, D = PAD + EDGE - Z0 + 1, LOW = -36, HIGH = 150, H = HIGH - LOW + 1;
 const STONE = "sandstone", SMOOTH = "smooth_sandstone", CUT = "cut_sandstone", GRANITE = "polished_granite", STEP = "sandstone_slab|minecraft:vertical_half=bottom", HANG = "lantern|hanging=true", STAND = "lantern|hanging=false";

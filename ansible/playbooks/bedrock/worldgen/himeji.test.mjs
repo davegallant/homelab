@@ -1,24 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { each, floating, nearby, onFoot, rebuilds } from "./gridcheck.mjs";
 import { himeji, SITE, KEEP, EAST, NORTH, TURRET, UPPER as U, LOWER, FLOORS } from "./himeji.mjs";
 import { HATCHES } from "../pack/scripts/subway.js";
-const { grid, names, size: [W, H, D], from: [FX, FY, FZ], boxes, get, bounds, view, trail } = himeji();
-const open = (b) => /^(air|lantern|pink_petals)/.test(b), solid = (b) => b && !open(b) && !/fence|wall$|leaves/.test(b), step = (b) => /stairs/.test(b);
-// On foot without a jump, half a block at a time
-const seen = new Set(), queue = [view.map(Math.floor)]; if (view[1] % 1) queue[0][1] += 0.5; seen.add(queue[0].join());
-while (queue.length) { const [x, f, z] = queue.pop(), y = Math.floor(f); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let q = y - 2; q <= y + 2; q++) { const u = x + i, w = z + j, b = get(u, q - 1, w); if (!solid(b) || !open(get(u, q, w)) || !open(get(u, q + 1, w))) continue; const top = /slab/.test(b) ? q - 0.5 : q, up = top - f; if (up < -1 || up > (step(b) ? 1 : 0.5)) continue; const k = [u, top, w].join(); if (!seen.has(k)) { seen.add(k); queue.push([u, top, w]); } } }
-const near = (x, f, z, d = 1) => { for (let i = -d; i <= d; i++) for (let j = -d; j <= d; j++) for (const q of [0, 0.5, -0.5]) if (seen.has([x + i, f + q, z + j].join())) return true; return false; };
+const design = himeji(), { boxes, get, bounds, view, trail } = design;
+const open = (b) => /^(air|lantern|pink_petals)/.test(b), solid = (b) => b && !open(b) && !/fence|wall$|leaves/.test(b);
+const seen = onFoot(get, [Math.floor(view[0]), view[1], Math.floor(view[2])], { open, solid }), near = nearby(seen);
 test("from the lake through both gates to the door of the keep", () => { for (const [x, z] of [[-600, 236], [-645, 262], [-608, 280]]) assert(near(x, (z === 236 ? LOWER : U) + 1, z), `${x} ${z}`); assert(near(-620, LOWER + 1, 243), "lower bailey"); });
 test("up through the main keep to the top floor, and over to the small keeps", () => { for (let k = 0; k < FLOORS.length + 2; k++) assert(near(KEEP.x, U + 6 * k + 1, KEEP.z), `floor ${k}`); for (const q of [EAST, NORTH]) for (const k of [0, 1, 2]) assert(near(q.x, U + 6 * k + 1, q.z), `small keep ${q.z}, floor ${k}`); });
 test("every floor has windows", () => { for (const [k, [hx, hz]] of FLOORS.entries()) { let n = 0; const f = U + 6 * (k + 2); for (let x = -hx; x <= hx; x++) for (const z of [-hz, hz]) if (/fence/.test(get(KEEP.x + x, f + 3, KEEP.z + z)) && !solid(get(KEEP.x + x, f + 3, KEEP.z + z + Math.sign(z)))) n++; assert(n >= 4, `floor ${k}: ${n}`); } });
-test("nothing floats", () => {
-  const hit = new Uint8Array(grid.length), q = [], ok = (i) => grid[i] > 1; for (let i = 0; i < grid.length; i++) if (ok(i) && !grid[i - W * D]) { hit[i] = 1; q.push(i); } // on untouched ground
-  while (q.length) { const i = q.pop(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const n = i + a + b * W + c * W * D; if (n >= 0 && n < grid.length && !hit[n] && ok(n)) { hit[n] = 1; q.push(n); } } }
-  const loose = []; for (let i = 0; i < grid.length; i++) if (ok(i) && !hit[i]) loose.push(`${names[grid[i]]} ${FX + (i % W)} ${Math.floor(i / W / D) + FY} ${FZ + (Math.floor(i / W) % D)}`); assert.deepEqual([loose.length, loose.slice(0, 8)], [0, []]);
-});
-test("lanterns, slabs and petals have something to hold them", () => { const bad = []; grid.forEach((b, i) => { if (b < 2) return; const n = names[b], x = FX + (i % W), y = Math.floor(i / W / D) + FY, z = FZ + (Math.floor(i / W) % D), under = get(x, y - 1, z); if (/hanging=true/.test(n) && !solid(get(x, y + 1, z))) bad.push(`${n} ${x} ${y} ${z}`); if (/hanging=false|slab/.test(n) && !solid(under) && !/wall$/.test(under)) bad.push(`${n} ${x} ${y} ${z}`); if (/petals/.test(n) && under !== "grass_block") bad.push(`${n} on ${under}`); }); assert.deepEqual(bad.slice(0, 8), []); });
+test("nothing floats", () => assert.deepEqual(floating(design), []));
+test("lanterns, slabs and petals have something to hold them", () => { const bad = []; each(design, (n, x, y, z) => { const under = get(x, y - 1, z); if (/hanging=true/.test(n) && !solid(get(x, y + 1, z))) bad.push(`${n} ${x} ${y} ${z}`); if (/hanging=false|slab/.test(n) && !solid(under) && !/wall$/.test(under)) bad.push(`${n} ${x} ${y} ${z}`); if (/petals/.test(n) && under !== "grass_block") bad.push(`${n} on ${under}`); }); assert.deepEqual(bad.slice(0, 8), []); });
 test("no roof leaks: from outside no way in but the doors", () => { for (const [k, [hx, hz]] of FLOORS.entries()) { const f = U + 6 * (k + 2); for (let z = -hz; z <= hz; z++) for (let x = -hx; x <= hx; x++) { if (Math.abs(x) < hx && Math.abs(z) < hz) { let y = f + 1; while (y < f + 7 && !solid(get(KEEP.x + x, y, KEEP.z + z))) y++; if (y >= f + 7 && !(Math.abs(z) >= 2 && Math.abs(z) <= 3 && Math.abs(x) <= 3)) assert.fail(`open above ${k}: ${x} ${z}`); } else for (let q = 1; q <= 5; q++) { const b = get(KEEP.x + x, f + q, KEEP.z + z); assert(b && b !== "air", `hole in floor ${k}: ${x} ${q} ${z}`); } } } });
 test("the way to the station is hidden in the turret's floor", () => { const { lift, drop, floor, button } = HATCHES.himeji; assert(Math.abs(lift.x - TURRET.x) < 6); for (const q of [lift, drop]) { assert.equal(q.y, U); assert.equal(get(q.x, q.y, q.z), floor); assert(near(q.x, q.y + 1, q.z, 0)); } assert.equal(get(button.x, button.y, button.z), "air"); });
 test("the viewing spot is on the path", () => { assert(trail.has(`${Math.floor(view[0])},${Math.floor(view[2])}`)); assert(seen.size > 3000); });
 test("fits the site and leaves the tents on the shore alone", () => { assert(bounds.min[0] >= SITE.x1 && bounds.max[0] < -530 && bounds.max[2] <= SITE.z2 && boxes.length < 20000); });
-test("boxes rebuild every block", () => { const got = new Uint8Array(grid.length), id = new Map(names.map((n, i) => [n, i])); for (const [a, b, c, x, y, z, m] of boxes) for (let q = b; q <= y; q++) for (let w = c; w <= z; w++) got.fill(id.get(m), ((q - FY) * D + w - FZ) * W + a - FX, ((q - FY) * D + w - FZ) * W + x - FX + 1); assert(Buffer.from(got).equals(Buffer.from(grid))); });
+test("boxes rebuild every block", () => assert(rebuilds(design)));

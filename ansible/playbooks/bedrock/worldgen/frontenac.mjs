@@ -3,7 +3,7 @@
 // Heights f count from the street: f 0 is the paving, people stand on it at f 1.
 import { readFileSync } from "node:fs";
 import { GROUND as G, ORIGIN as O, GROUNDS as S } from "../pack/scripts/frontenac.js";
-import { gridBoxes } from "./colosseum.mjs";
+import { gridBoxes } from "./grid.mjs";
 
 const EDGE = 8, LOW = -50, HIGH = 92, X0 = S.x1 - EDGE - O.x, Z0 = S.z1 - EDGE - O.z, W = S.x2 - S.x1 + 1 + 2 * EDGE, D = S.z2 - S.z1 + 1 + 2 * EDGE, H = HIGH - LOW + 1;
 const BRICK = "brick_block", ASHLAR = "stone_bricks", TRIM = "smooth_stone", COPPER = "waxed_oxidized_cut_copper", GLASS = "glass_pane", WOOD = "dark_oak_planks", PLANK = "spruce_planks", PANEL = "stripped_dark_oak_log|pillar_axis=y", GOLD = "gold_block", PLASTER = "white_terracotta";

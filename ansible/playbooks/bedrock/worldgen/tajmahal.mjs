@@ -1,10 +1,9 @@
 // The Taj Mahal at full size: the mausoleum on its marble plinth beside the river, which runs north of it as the Yamuna does, the
 // mosque and its twin, the water garden to the south and the great gate. x and z count from the middle of the dome, h from the
 // garden's lawn (h 0 is the ground people walk on). Nearly everything is the same on all four sides, so it is built that way.
-import { readFileSync } from "node:fs";
-import { gridBoxes } from "./colosseum.mjs";
+import { site, survey } from "./grid.mjs";
 export const GROUND = 64, ORIGIN = { x: -930, z: -198 }, PLINTH = 6, ROOF = 31, GATE = 126; // GATE: how far south the middle of the great gate is
-const RX = 70, NORTH = 53, SOUTH = 137, LOW = -20, HIGH = 78, W = 2 * RX + 1, D = NORTH + SOUTH + 1, H = HIGH - LOW + 1, O = ORIGIN, G = GROUND, P = PLINTH;
+const RX = 70, NORTH = 53, SOUTH = 137, LOW = -20, HIGH = 78, O = ORIGIN, G = GROUND, P = PLINTH;
 const WHITE = "smooth_quartz", BRICK = "quartz_bricks", INLAY = "chiseled_quartz_block|pillar_axis=y", GREY = "polished_diorite", BLACK = "polished_blackstone", RED = "smooth_red_sandstone", CUT = "cut_red_sandstone", ROUGH = "red_sandstone", GOLD = "gold_block", LAMP = "sea_lantern", STAND = "lantern|hanging=false", HANG = "lantern|hanging=true", LADDER = "ladder|facing_direction=3", LEAVES = "spruce_leaves|persistent_bit=true";
 const mix = (table, y) => { if (y < table[0][0] || y > table.at(-1)[0]) return -1; const i = Math.max(1, table.findIndex(([a]) => a >= y)), [a, p] = table[i - 1], [b, q] = table[i]; return p + ((q - p) * (y - a)) / (b - a || 1); };
 const ONION = [[0, 0.83], [0.1, 0.94], [0.25, 1], [0.4, 0.97], [0.55, 0.84], [0.68, 0.62], [0.8, 0.38], [0.9, 0.2], [1, 0.06]]; // an onion dome: height and radius, both from 0 to 1
@@ -15,18 +14,15 @@ const body = (x, z, s = 0) => { const a = Math.abs(x) + s, b = Math.abs(z) + s; 
 let made;
 export function tajmahal() {
   if (made) return made;
-  const grid = new Uint8Array(W * D * H), names = ["", "air"], ids = new Map([["air", 1]]), i3 = (x, h, z) => ((h - LOW) * D + z + NORTH) * W + x + RX, inside = (x, h, z) => Math.abs(x) <= RX && z >= -NORTH && z <= SOUTH && h >= LOW && h <= HIGH;
-  const id = (b) => { if (!ids.has(b)) { ids.set(b, names.length); names.push(b); } return ids.get(b); };
-  const put = (x, h, z, b) => { if (!inside(x, h, z)) throw new Error(`outside the site: ${x} ${h} ${z}`); grid[i3(x, h, z)] = id(b); }, get = (x, h, z) => (inside(x, h, z) ? names[grid[i3(x, h, z)]] : "");
-  const box = (x1, h1, z1, x2, h2, z2, b) => { for (let h = h1; h <= h2; h++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) put(x, h, z, b); };
+  const { put, get, box, done } = site([-RX, LOW, -NORTH], [RX, HIGH, SOUTH], [O.x, G, O.z]);
   const four = (x, h, z, b) => { put(x, h, z, b); put(-z, h, x, b); put(-x, h, -z, b); put(z, h, -x, b); };
   const dome = (X, h0, Z, r, tall, b, tip = GOLD) => { for (let h = 0; h <= tall; h++) { const q = r * mix(ONION, h / tall), k = Math.ceil(q); for (let z = -k; z <= k; z++) for (let x = -k; x <= k; x++) if (Math.hypot(x, z) <= q) put(X + x, h0 + h, Z + z, b); } for (let h = 1; h <= Math.max(2, Math.round(r / 2.2)); h++) put(X, h0 + tall + h, Z, tip); };
   const kiosk = (X, h0, Z, r, tall, b, cap) => { const k = Math.ceil(r) + 1; for (let z = -k; z <= k; z++) for (let x = -k; x <= k; x++) { const q = Math.hypot(x, z); if (q > r + 0.8) continue; put(X + x, h0, Z + z, b); put(X + x, h0 + tall, Z + z, b); if (q <= r && q > r - 1) for (let h = 1; h < tall; h++) if (Math.abs(Math.sin(4 * Math.atan2(z, x))) < 0.5) put(X + x, h0 + h, Z + z, b); } dome(X, h0 + tall + 1, Z, r * 0.95, Math.round(r * 1.7), cap ?? b); }; // a small open pavilion: a chhatri
 
   /* ---- Ground: a red terrace on the river, the garden in front of it, a wall around ---- */
-  const land = new Map(); for (const [x1, z, row] of JSON.parse(readFileSync(new URL("tajmahal.json", import.meta.url), "utf8"))) row.split(";").forEach((v, i) => land.set(`${x1 + i - O.x},${z - O.z}`, [parseInt(v.replace("~", "")) - G, v[0] === "~"]));
+  const { ground, wet } = survey("tajmahal", [O.x, G, O.z]);
   for (let z = -NORTH; z <= SOUTH; z++) for (let x = -RX; x <= RX; x++) {
-    const [g, wet] = land.get(`${x},${z}`), terrace = z <= 50, edge = Math.abs(x) >= RX - 1 || z <= -NORTH + 1 || z >= SOUTH - 1, low = Math.max(LOW, wet ? g - 9 : g);
+    const g = ground(x, z), terrace = z <= 50, edge = Math.abs(x) >= RX - 1 || z <= -NORTH + 1 || z >= SOUTH - 1, low = Math.max(LOW, wet(x, z) ? g - 9 : g);
     if (low < 0) box(x, low, z, x, -1, z, terrace || edge ? ROUGH : "dirt"); put(x, 0, z, terrace ? (x % 8 && z % 8 ? RED : CUT) : "grass_block"); box(x, 1, z, x, Math.max(6, Math.min(HIGH, g + 20)), z, "air");
     if (edge) box(x, 0, z, x, terrace && z < 0 ? 1 : 4, z, (x + z) % 6 === 0 ? CUT : RED); if (edge && !(terrace && z < 0) && (x + z) % 2) put(x, 5, z, "red_sandstone_wall");
   }
@@ -96,8 +92,5 @@ export function tajmahal() {
     for (const s of [-1, 1]) { for (let x = -8; x <= 8; x += 2) { put(x, top + 5, Z + s * 7, RED); put(x, top + 6, Z + s * 7, WHITE); } for (const t of [-1, 1]) kiosk(s * 13, top, Z + t * 4, 2.6, 5, RED, WHITE); }
     flat(-3, Z - 12, 3, Z - 6, RED); flat(-3, Z + 6, 3, SOUTH, RED); box(-3, 1, SOUTH - 1, 3, 5, SOUTH, "air"); for (const x of [-6, 6]) { put(x, 0, Z, LAMP); put(x, 12, Z, HANG); } for (const s of [-1, 1]) put(s * 7, 1, Z + 4, STAND); }
 
-  const from = [O.x - RX, G + LOW, O.z - NORTH];
-  const placed = gridBoxes(grid, names, [W, H, D], from); placed.boxes.sort((a, b) => (a[6] === "water") - (b[6] === "water"));
-  const cells = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return get(x - O.x, y - G, z - O.z) || undefined; } };
-  return (made = { name: "Taj Mahal", view: [O.x + 5.5, G + 1, O.z + Z2 + 2.5], look: [O.x, G + 34, O.z], cells, get, grid, names, size: [W, H, D], from, ...placed });
+  return (made = { name: "Taj Mahal", view: [O.x + 5.5, G + 1, O.z + Z2 + 2.5], look: [O.x, G + 34, O.z], ...done() });
 }

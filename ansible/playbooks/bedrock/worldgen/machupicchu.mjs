@@ -1,17 +1,13 @@
 // Machu Picchu on a mountain plateau north-east of the castle, at about two fifths of its real size: the farming terraces and the
 // guardhouse in the south, the city on both sides of its green plaza, and Huayna Picchu behind it with a trail to the top.
 // World coordinates throughout; north is -z, as on a real map. A column's height is the block people stand on.
-import { readFileSync } from "node:fs";
-import { gridBoxes } from "./colosseum.mjs";
+import { hash, noise, site, survey } from "./grid.mjs";
 export const SITE = { x1: 482, z1: -968, x2: 668, z2: -664 }, LOW = 60, HIGH = 226;
 export const PEAK = { x: 572, z: -916, top: 214 }, SMALL = { x: 529, z: -905, top: 152 }, GUARD = { x: 528, z: -706, top: 143 }, SUNDIAL = { x: 539, z: -819, top: 142 };
 export const WEST = 130, PLAZA = 125, EAST = 128; // the city's three levels
 export const HUT = { x: 557, z: -688, y: 131 }; // the storehouse over the way to the station
-const W = SITE.x2 - SITE.x1 + 1, D = SITE.z2 - SITE.z1 + 1, H = HIGH - LOW + 1;
+const W = SITE.x2 - SITE.x1 + 1, D = SITE.z2 - SITE.z1 + 1;
 const WALL = "cobblestone", MOSS = "mossy_cobblestone", FINE = "polished_andesite", BRICK = "stone_bricks", ROCK = "stone", GRASS = "grass_block", PATH = "andesite", THATCH = "hay_block|pillar_axis=y", LAMP = "lantern|hanging=false";
-const hash = (x, z, n = 0) => { let h = 2166136261; for (const q of [x, z, n]) { h = Math.imul(h ^ (q + 5000), 16777619); h ^= h >>> 13; } h = Math.imul(h ^ (h >>> 16), 2246822507); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
-// Smooth noise from 0 to 1: patches about size blocks wide, so that neighbouring blocks agree and the fills stay few
-const noise = (x, z, size, n = 0) => { const a = x / size, b = z / size, i = Math.floor(a), j = Math.floor(b), s = (t) => t * t * (3 - 2 * t), u = s(a - i), v = s(b - j), m = (p, q, t) => p + (q - p) * t; return m(m(hash(i, j, n), hash(i + 1, j, n), u), m(hash(i, j + 1, n), hash(i + 1, j + 1, n), u), v); };
 const within = (x, z, [x1, z1, x2, z2]) => x >= x1 && x <= x2 && z >= z1 && z <= z2;
 
 /* ---- Heights ---- */
@@ -47,8 +43,8 @@ export const DOORS = HOUSES.map(([x1, z1, x2, z2, d]) => { const mx = (x1 + x2) 
 let made;
 export function machupicchu() {
   if (made) return made;
-  const land = new Map(); for (const [x1, z, row] of JSON.parse(readFileSync(new URL("machupicchu.json", import.meta.url), "utf8"))) row.split(";").forEach((v, i) => land.set(`${x1 + i},${z}`, parseInt(v.replace("~", ""))));
-  const ground = (x, z) => land.get(`${x},${z}`), smooth = new Map(); // the ground without its bumps, for terraces that follow the slope
+  const { ground } = survey("machupicchu");
+  const smooth = new Map(); // the ground without its bumps, for terraces that follow the slope
   const soft = (x, z) => { const k = `${x},${z}`; if (!smooth.has(k)) { let s = 0, n = 0; for (let j = -6; j <= 6; j += 2) for (let i = -6; i <= 6; i += 2) { const g = ground(x + i, z + j); if (g !== undefined) { s += g; n++; } } smooth.set(k, s / n); } return smooth.get(k); };
   const step = (h, by, from = PLAZA) => from + Math.round((h - from) / by) * by, idx = (x, z) => (z - SITE.z1) * W + x - SITE.x1;
   const top = new Float32Array(W * D), kind = new Uint8Array(W * D); // kind: 0 untouched, 1 terrace or lawn, 2 mountain, 3 trail
@@ -73,10 +69,7 @@ export function machupicchu() {
   for (const [k, [h]] of trail) { const [x, z] = k.split(",").map(Number), i = idx(x, z); top[i] = h; kind[i] = 3; }
 
   /* ---- Blocks ---- */
-  const grid = new Uint8Array(W * D * H), names = ["", "air"], ids = new Map([["air", 1]]), at = (x, y, z) => ((y - LOW) * D + z - SITE.z1) * W + x - SITE.x1, inside = (x, y, z) => x >= SITE.x1 && x <= SITE.x2 && z >= SITE.z1 && z <= SITE.z2 && y >= LOW && y <= HIGH;
-  const id = (b) => { if (!ids.has(b)) { ids.set(b, names.length); names.push(b); } return ids.get(b); };
-  const put = (x, y, z, b) => { if (!inside(x, y, z)) throw new Error(`outside the site: ${x} ${y} ${z}`); grid[at(x, y, z)] = id(b); }, get = (x, y, z) => (inside(x, y, z) ? names[grid[at(x, y, z)]] : "");
-  const box = (x1, y1, z1, x2, y2, z2, b) => { for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) put(x, y, z, b); };
+  const { put, get, box, inside, done } = site([SITE.x1, LOW, SITE.z1], [SITE.x2, HIGH, SITE.z2]);
   const h0 = (x, z) => (inside(x, LOW, z) ? Math.floor(top[idx(x, z)]) : ground(x, z)), wall = (x, y, z) => (noise(x + y, z - y, 5, 2) > 0.62 ? MOSS : WALL);
   each((x, z, i) => {
     const k = kind[i]; if (!k) return; const h = top[i], f = Math.floor(h), g = ground(x, z), low = Math.min(h0(x + 1, z), h0(x - 1, z), h0(x, z + 1), h0(x, z - 1), f), drop = f - low;
@@ -124,8 +117,5 @@ export function machupicchu() {
     else if (kind[i] === 1 && r < 0.012) put(x, h + 1, z, ["short_grass", "poppy", "dandelion", "allium"][Math.floor(hash(x, z, 10) * 4)]);
     else if (kind[i] === 1 && x % 11 === 5 && ((z % 11) + 11) % 11 === 5) { put(x, h + 1, z, "cobblestone_wall"); put(x, h + 2, z, LAMP); } });
   { let n = 0; for (const [k, [h]] of trail) { const [x, z] = k.split(",").map(Number); if (h % 1 || z > -866 || n++ % 24) continue; for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const f = h0(x + a, z + b); if (!trail.has(`${x + a},${z + b}`) && f <= h + 3 && f >= h - 1 && get(x + a, f + 1, z + b) === "air") { put(x + a, f + 1, z + b, LAMP); break; } } } } // lanterns up the trail
-  const from = [SITE.x1, LOW, SITE.z1], placed = gridBoxes(grid, names, [W, H, D], from);
-  placed.boxes.sort((a, b) => (a[6] === "water") - (b[6] === "water"));
-  const cells = { get: (k) => get(...k.split(",").map(Number)) || undefined };
-  return (made = { name: "Machu Picchu", view: [GUARD.x + 2.5, GUARD.top + 1, GUARD.z - 7.5], look: [560, 150, -880], cells, get, feet, grid, names, size: [W, H, D], from, ...placed });
+  return (made = { name: "Machu Picchu", view: [GUARD.x + 2.5, GUARD.top + 1, GUARD.z - 7.5], look: [560, 150, -880], feet, ...done() });
 }

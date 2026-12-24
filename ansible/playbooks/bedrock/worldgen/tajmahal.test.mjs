@@ -1,24 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { each, floating, nearby, rebuilds } from "./gridcheck.mjs";
 import { tajmahal, GROUND as G, ORIGIN as O, PLINTH as P, ROOF, GATE, MINARET } from "./tajmahal.mjs";
 import { HATCHES } from "../pack/scripts/subway.js";
-const { grid, names, size: [W, H, D], from: [FX, FY, FZ], boxes, get, bounds, view } = tajmahal(), LOW = FY - G, X0 = FX - O.x, Z0 = FZ - O.z;
+const design = tajmahal(), { boxes, get, bounds, view, from: [FX, FY, FZ] } = design, LOW = FY - G, X0 = FX - O.x, Z0 = FZ - O.z;
 const open = (b) => /^(air|lantern|ladder|poppy|oxeye|cornflower)/.test(b), ladder = (b) => /^ladder/.test(b), solid = (b) => b && !open(b) && !/^water|_wall$/.test(b), step = (b) => /stairs/.test(b);
 const seen = new Set(), queue = [[Math.floor(view[0]) - O.x, 1, Math.floor(view[2]) - O.z]], visit = (q) => { const k = q.join(); if (!seen.has(k)) { seen.add(k); queue.push(q); } }; seen.add(queue[0].join());
 while (queue.length) { const [x, f, z] = queue.pop(), y = Math.floor(f);
   for (const d of [1, -1]) if (ladder(get(x, y, z)) || (d < 0 && ladder(get(x, y - 1, z)))) if (open(get(x, y + d, z)) && open(get(x, y + d + 1, z))) visit([x, y + d, z]);
   for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let q = y - 2; q <= y + 2; q++) { const u = x + i, w = z + j, b = get(u, q - 1, w); if (!open(get(u, q, w)) || !open(get(u, q + 1, w)) || (!solid(b) && !ladder(b) && !ladder(get(u, q, w)))) continue; const top = step(b) ? q - 0.5 : q, up = top - f; if (up < -1 || up > (step(b) ? 1 : 0.5)) continue; visit([u, top, w]); } }
-const near = (x, f, z, d = 1) => { for (let i = -d; i <= d; i++) for (let j = -d; j <= d; j++) for (const q of [0, 0.5, -0.5]) if (seen.has([x + i, f + q, z + j].join())) return true; return false; };
+const near = nearby(seen);
 test("on foot from the garden to every place worth seeing", () => { for (const [what, x, f, z] of [["the tomb chamber", 0, P + 1, 7], ["behind the screen", 2, P + 1, 3], ["a corner room", 16, P + 1, 16], ["the other corner room", -16, P + 1, -16], ["the river side", 0, P + 1, -40], ["the mosque", -60, 1, 5], ["its twin", 60, 1, -5], ["the gate", 0, 1, GATE], ["outside the gate", 0, 1, GATE + 8], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([s, t]) => ["a minaret", s * MINARET + s, 46, t * MINARET])]) assert(near(x, f, z), what); });
 test("the same on both sides, but for the way to the station", () => { let odd = 0; for (let h = 1; h <= 70; h++) for (let z = -50; z <= 50; z++) for (let x = 1; x <= 56; x++) if (!/lantern|sea|diorite|quartz|stone/.test(get(x, h, z)) && (get(x, h, z) || "air") !== (get(-x, h, z) || "air")) odd++; assert(odd < 60, `${odd}`); });
-test("nothing floats", () => {
-  const hit = new Uint8Array(grid.length), q = [], ok = (i) => grid[i] > 1; for (let i = 0; i < W * D * (1 - LOW); i++) if (ok(i)) { hit[i] = 1; q.push(i); }
-  while (q.length) { const i = q.pop(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const n = i + a + b * W + c * W * D; if (n >= 0 && n < grid.length && !hit[n] && ok(n)) { hit[n] = 1; q.push(n); } } }
-  const loose = []; for (let i = 0; i < grid.length; i++) if (ok(i) && !hit[i]) loose.push(`${names[grid[i]]} ${X0 + (i % W)} ${Math.floor(i / W / D) + LOW} ${Z0 + (Math.floor(i / W) % D)}`); assert.deepEqual([loose.length, loose.slice(0, 8)], [0, []]);
-});
-test("lanterns, ladders and flowers have something to hold them, and the canals are tight", () => { const bad = []; grid.forEach((b, i) => { if (b < 2) return; const n = names[b], x = X0 + (i % W), f = Math.floor(i / W / D) + LOW, z = Z0 + (Math.floor(i / W) % D), under = get(x, f - 1, z);
+test("nothing floats", () => assert.deepEqual(floating(design, 1 - LOW), []));
+test("lanterns, ladders and flowers have something to hold them, and the canals are tight", () => { const bad = []; each(design, (n, x, f, z) => { const under = get(x, f - 1, z);
   if (/hanging=true/.test(n) && !solid(get(x, f + 1, z))) bad.push(`${n} ${x} ${f} ${z}`); if (/hanging=false/.test(n) && !solid(under) && !/wall$/.test(under)) bad.push(`${n} ${x} ${f} ${z}`); if (/^(poppy|oxeye|cornflower)/.test(n) && under !== "grass_block") bad.push(`${n} on ${under} ${x} ${z}`); if (ladder(n) && !solid(get(x, f, z - 1))) bad.push(`${n} ${x} ${f} ${z}`);
-  if (n === "water") for (const [i2, q, j] of [[1, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const m = get(x + i2, f + q, z + j); if (!solid(m) && m !== "water") bad.push(`water ${x} ${f} ${z}: ${m}`); } }); assert.deepEqual(bad.slice(0, 8), []); });
+  if (n === "water") for (const [i2, q, j] of [[1, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const m = get(x + i2, f + q, z + j); if (!solid(m) && m !== "water") bad.push(`water ${x} ${f} ${z}: ${m}`); } }, [X0, LOW, Z0]); assert.deepEqual(bad.slice(0, 8), []); });
 test("the hidden way matches the gate's floor", () => { const { lift, drop, floor } = HATCHES.tajmahal; for (const q of [lift, drop]) { assert.equal(get(q.x - O.x, 0, q.z - O.z), floor); assert(near(q.x - O.x, 1, q.z - O.z, 0)); } });
 test("true to size", () => { assert(get(0, ROOF + 40, 0)); assert(bounds.max[1] - G > 68 && bounds.max[1] < 300 && boxes.length < 20000); });
-test("boxes rebuild every block", () => { const got = new Uint8Array(grid.length), id = new Map(names.map((n, i) => [n, i])); for (const [a, b, c, x, y, z, m] of boxes) for (let q = b; q <= y; q++) for (let w = c; w <= z; w++) got.fill(id.get(m), ((q - FY) * D + w - FZ) * W + a - FX, ((q - FY) * D + w - FZ) * W + x - FX + 1); assert(Buffer.from(got).equals(Buffer.from(grid))); });
+test("boxes rebuild every block", () => assert(rebuilds(design)));

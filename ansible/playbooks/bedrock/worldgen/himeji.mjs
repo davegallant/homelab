@@ -1,15 +1,12 @@
 // Himeji Castle, the White Heron, on the hill by the frozen lake east of Pisa, at about one and a third times its real size: the
 // main keep with six floors above its stone base, two small keeps joined to it, and two baileys with gates, walls and cherry trees.
 // World coordinates throughout. The real castle is entered from the south; here the gates face north, to the lake.
-import { readFileSync } from "node:fs";
-import { gridBoxes } from "./colosseum.mjs";
+import { hash, noise, site, survey } from "./grid.mjs";
 export const SITE = { x1: -686, z1: 198, x2: -540, z2: 352 }, LOW = 56, HIGH = 146, UPPER = 88, LOWER = 78;
 export const KEEP = { x: -608, z: 300 }, EAST = { x: -574, z: 300 }, NORTH = { x: -574, z: 276 }, TURRET = { x: -645, z: 322 }; // the turret hides the way to the station
-const W = SITE.x2 - SITE.x1 + 1, D = SITE.z2 - SITE.z1 + 1, H = HIGH - LOW + 1;
+const W = SITE.x2 - SITE.x1 + 1, D = SITE.z2 - SITE.z1 + 1;
 const MAIN = [-656, 262, -560, 334], YARD = [-656, 236, -588, 261]; // the upper and the lower bailey
 const WHITE = "white_concrete", TILE = "polished_andesite", TILES = "polished_andesite_slab|minecraft:vertical_half=bottom", RIM = "smooth_quartz", WOOD = "dark_oak_planks", POST = "stripped_dark_oak_log|pillar_axis=y", LATTICE = "dark_oak_fence", MAT = "bamboo_mosaic", LAMP = "lantern|hanging=false", HANG = "lantern|hanging=true", GRASS = "grass_block", PATH = "gravel", RAIL = "cobblestone_wall";
-const hash = (x, z, n = 0) => { let h = 2166136261; for (const q of [x, z, n]) { h = Math.imul(h ^ (q + 5000), 16777619); h ^= h >>> 13; } h = Math.imul(h ^ (h >>> 16), 2246822507); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
-const noise = (x, z, size, n = 0) => { const a = x / size, b = z / size, i = Math.floor(a), j = Math.floor(b), s = (t) => t * t * (3 - 2 * t), u = s(a - i), v = s(b - j), m = (p, q, t) => p + (q - p) * t; return m(m(hash(i, j, n), hash(i + 1, j, n), u), m(hash(i, j + 1, n), hash(i + 1, j + 1, n), u), v); };
 const rock = (x, y, z) => { const n = noise(x + z * 0.8, y * 1.4 + z * 0.2, 3, 1); return n > 0.66 ? "cobblestone" : n < 0.32 ? "andesite" : "stone"; }; // the fitted boulders of the stone walls
 // Half a block up a step at most. [x, z, height]
 export const TRAIL = [[-600, 205, 62.5], [-600, 236, UPPER - 10], [-600, 246, LOWER], [-620, 250, LOWER], [-642, 250, UPPER], [-645, 251, UPPER], [-645, 272, UPPER], [-608, 274, UPPER], [-608, 286, UPPER]];
@@ -19,8 +16,8 @@ export const FLOORS = [14, 11, 13, 10, 10, 8, 8, 6, 5, 4].reduce((o, v, i, a) =>
 let made;
 export function himeji() {
   if (made) return made;
-  const land = new Map(); for (const [x1, z, row] of JSON.parse(readFileSync(new URL("himeji.json", import.meta.url), "utf8"))) row.split(";").forEach((v, i) => land.set(`${x1 + i},${z}`, parseInt(v.replace("~", ""))));
-  const ground = (x, z) => land.get(`${x},${z}`), idx = (x, z) => (z - SITE.z1) * W + x - SITE.x1, top = new Float32Array(W * D), kind = new Uint8Array(W * D); // kind: 0 untouched, 1 lawn, 2 stone wall, 3 path, 4 bank
+  const { ground } = survey("himeji");
+  const idx = (x, z) => (z - SITE.z1) * W + x - SITE.x1, top = new Float32Array(W * D), kind = new Uint8Array(W * D); // kind: 0 untouched, 1 lawn, 2 stone wall, 3 path, 4 bank
   const each = (f) => { for (let z = SITE.z1; z <= SITE.z2; z++) for (let x = SITE.x1; x <= SITE.x2; x++) f(x, z, idx(x, z)); }, out = (x, z, [x1, z1, x2, z2]) => Math.max(x1 - x, x - x2, z1 - z, z - z2, 0);
   each((x, z, i) => {
     const g = ground(x, z), a = out(x, z, MAIN), b = out(x, z, YARD); let h = g, k = 0;
@@ -31,10 +28,7 @@ export function himeji() {
     for (let s = 0; s <= n; s++) { const x = a + ((c - a) * s) / n, z = b + ((d - b) * s) / n, h = Math.round((h1 + ((h2 - h1) * s) / n) * 2) / 2; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) { const p = Math.round(x) + k, q = Math.round(z) + j, key = `${p},${q}`, far = Math.hypot(p - x, q - z), was = trail.get(key); if (far <= 2.6 && (!was || far < was[1])) trail.set(key, [h, far]); } } }
   for (const [k, [h]] of trail) { const [x, z] = k.split(",").map(Number), i = idx(x, z); top[i] = h; kind[i] = 3; }
 
-  const grid = new Uint8Array(W * D * H), names = ["", "air"], ids = new Map([["air", 1]]), at = (x, y, z) => ((y - LOW) * D + z - SITE.z1) * W + x - SITE.x1, inside = (x, y, z) => x >= SITE.x1 && x <= SITE.x2 && z >= SITE.z1 && z <= SITE.z2 && y >= LOW && y <= HIGH;
-  const id = (b) => { if (!ids.has(b)) { ids.set(b, names.length); names.push(b); } return ids.get(b); };
-  const put = (x, y, z, b) => { if (!inside(x, y, z)) throw new Error(`outside the site: ${x} ${y} ${z}`); grid[at(x, y, z)] = id(b); }, get = (x, y, z) => (inside(x, y, z) ? names[grid[at(x, y, z)]] : "");
-  const box = (x1, y1, z1, x2, y2, z2, b) => { for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) put(x, y, z, b); };
+  const { put, get, box, inside, done } = site([SITE.x1, LOW, SITE.z1], [SITE.x2, HIGH, SITE.z2]);
   const h0 = (x, z) => (inside(x, LOW, z) ? Math.floor(top[idx(x, z)]) : ground(x, z)), clear = (x, y, z) => ["air", ""].includes(get(x, y, z));
 
   /* ---- The hill, cut and walled ---- */
@@ -95,6 +89,5 @@ export function himeji() {
   /* ---- Cherry trees, lanterns, flowers ---- */
   for (const [n, [x, z]] of TREES.entries()) { const y = h0(x, z), t = 4 + (n % 3); if (get(x, y, z) !== GRASS || !clear(x, y + 1, z)) throw new Error(`no room for a tree at ${x} ${z}`); for (let c = 2; c <= 7; c++) for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (Math.hypot(a, (c - 4) * 1.5, b) < 3.6 + hash(a + n * 9, b, c) * 0.8 && inside(x + a, y + t + c - 3, z + b) && get(x + a, y + t + c - 3, z + b) === "air") put(x + a, y + t + c - 3, z + b, "cherry_leaves|persistent_bit=true"); box(x, y + 1, z, x, y + t + 1, z, "cherry_log|pillar_axis=y"); }
   each((x, z, i) => { const h = Math.floor(top[i]); if (kind[i] !== 1 || get(x, h, z) !== GRASS || get(x, h + 1, z) !== "air") return; if (x % 12 === -3 && z % 12 === 6 && get(x, h + 2, z) === "air") { put(x, h + 1, z, RAIL); put(x, h + 2, z, LAMP); } else if (hash(x, z, 9) < 0.05) put(x, h + 1, z, "pink_petals|growth=2,minecraft:cardinal_direction=south"); });
-  const from = [SITE.x1, LOW, SITE.z1], placed = gridBoxes(grid, names, [W, H, D], from), cells = { get: (k) => get(...k.split(",").map(Number)) || undefined };
-  const v = [-600, 208], vy = top[idx(...v)]; return (made = { name: "Himeji Castle", view: [v[0] + 0.5, vy + 1, v[1] + 0.5], look: [KEEP.x, 112, KEEP.z], cells, get, grid, names, size: [W, H, D], from, trail, ...placed });
+  const v = [-600, 208], vy = top[idx(...v)]; return (made = { name: "Himeji Castle", view: [v[0] + 0.5, vy + 1, v[1] + 0.5], look: [KEEP.x, 112, KEEP.z], trail, ...done() });
 }

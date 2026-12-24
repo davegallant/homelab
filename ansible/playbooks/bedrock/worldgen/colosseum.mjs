@@ -2,6 +2,7 @@
 // Heights f count from the street: f 0 is the paving, people stand on it at f 1.
 import { GROUND as G, CENTER as C, DEEP, oval, depth, DOORS } from "../pack/scripts/colosseum.js";
 import { hash } from "../pack/scripts/fuji.js";
+import { gridBoxes } from "./grid.mjs";
 
 const BAYS = 80, LOW = -12, HIGH = 58, EDGE = 66, R = { x: 98, z: 108 };
 const TRAVERTINE = "smooth_sandstone", TRIM = "smooth_quartz", COLUMN = "quartz_pillar|pillar_axis=y", MARBLE = "quartz_block", WOOD = "birch_planks", BARS = "iron_bars";
@@ -126,23 +127,4 @@ export function colosseum() {
   // Like the cells of the other landmarks: "x,y,z" in the world -> block
   const cells = { get: (key) => { const [x, y, z] = key.split(",").map(Number), u = x - C.x, f = y - G, v = z - C.z; return Math.abs(u) > R.x || Math.abs(v) > R.z || f < LOW || f > HIGH ? undefined : get(u, f, v) || undefined; } };
   return { name: "Colosseum", view: [C.x + R.x - 0.5, G + 1, C.z + 0.5], look: [C.x + 60, G + 24, C.z], cells, grid, names, size: [W, H, D], ...gridBoxes(grid, names, [W, H, D], [C.x - R.x, G + LOW, C.z - R.z]) };
-}
-
-// Boxes that rebuild a grid when placed in order. The commonest blocks go first and may run through later ones.
-export function gridBoxes(grid, names, [W, H, D], [X, Y, Z]) {
-  const count = new Array(names.length).fill(0); for (const q of grid) count[q]++;
-  const loose = (b) => /^(lantern|.*_carpet|.*candle|poppy|.*tulip|allium|cornflower|oxeye_daisy|.*azalea$|flower_pot)/.test(names[b]), order = names.map((_, i) => i).slice(2).sort((a, b) => loose(a) - loose(b) || count[b] - count[a]); order.unshift(1);
-  const rank = new Array(names.length).fill(-1); order.forEach((b, i) => { rank[b] = i; }); const done = new Uint8Array(grid.length), boxes = []; let min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
-  const at = (x, y, z) => (y * D + z) * W + x;
-  for (const b of order) for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
-    if (grid[at(x, y, z)] !== b || done[at(x, y, z)]) continue;
-    const fits = (x1, y1, z1, x2, y2, z2) => { for (let q = y1; q <= y2; q++) for (let w = z1; w <= z2; w++) for (let u = x1; u <= x2; u++) if (rank[grid[at(u, q, w)]] < rank[b]) return false; return true; };
-    let x2 = x, y2 = y, z2 = z; while (x2 + 1 < W && fits(x2 + 1, y, z, x2 + 1, y, z)) x2++;
-    while (z2 + 1 < D && fits(x, y, z2 + 1, x2, y, z2 + 1)) z2++;
-    while (y2 + 1 < H && (x2 - x + 1) * (z2 - z + 1) * (y2 - y + 2) <= 32768 && fits(x, y2 + 1, z, x2, y2 + 1, z2)) y2++;
-    for (let q = y; q <= y2; q++) for (let w = z; w <= z2; w++) for (let u = x; u <= x2; u++) if (grid[at(u, q, w)] === b) done[at(u, q, w)] = 1;
-    boxes.push([X + x, Y + y, Z + z, X + x2, Y + y2, Z + z2, names[b]]);
-    min = [Math.min(min[0], X + x), Math.min(min[1], Y + y), Math.min(min[2], Z + z)]; max = [Math.max(max[0], X + x2), Math.max(max[1], Y + y2), Math.max(max[2], Z + z2)];
-  }
-  return { boxes, bounds: { min, max } };
 }

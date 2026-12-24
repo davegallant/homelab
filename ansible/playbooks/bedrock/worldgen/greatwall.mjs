@@ -1,21 +1,17 @@
 // The Great Wall of China on the ridge between the Colosseum and the Taj Mahal: 360 blocks of it, winding up from the meadow in the
 // west, with a watchtower at every bend. World coordinates throughout; the enemy is expected from the north (-z).
-import { readFileSync } from "node:fs";
-import { gridBoxes } from "./colosseum.mjs";
+import { hash, noise, site, survey } from "./grid.mjs";
 export const SITE = { x1: -799, z1: -114, x2: -397, z2: -30 }, LOW = 52, HIGH = 156;
 const FIRST = -770, STEP = 72, COUNT = 6, SWING = 26, MID = -72, R = 6; // towers are 2 R + 1 wide and stand where the wall runs due east
-const W = SITE.x2 - SITE.x1 + 1, D = SITE.z2 - SITE.z1 + 1, H = HIGH - LOW + 1, LAST = FIRST + STEP * (COUNT - 1);
+const LAST = FIRST + STEP * (COUNT - 1);
 const line = (x) => MID - SWING * Math.cos(((Math.min(LAST, Math.max(FIRST, x)) - FIRST) * Math.PI) / STEP);
 const BRICK = "stone_bricks", MOSS = "mossy_stone_bricks", OLD = "cracked_stone_bricks", EDGE = "polished_andesite", FLOOR = "polished_andesite", HALF = "stone_brick_slab|minecraft:vertical_half=bottom", LAMP = "lantern|hanging=false", HANG = "lantern|hanging=true", RAIL = "stone_brick_wall", TILE = "deepslate_tiles";
-const hash = (x, z, n = 0) => { let h = 2166136261; for (const q of [x, z, n]) { h = Math.imul(h ^ (q + 5000), 16777619); h ^= h >>> 13; } h = Math.imul(h ^ (h >>> 16), 2246822507); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
-const noise = (x, z, size, n = 0) => { const a = x / size, b = z / size, i = Math.floor(a), j = Math.floor(b), s = (t) => t * t * (3 - 2 * t), u = s(a - i), v = s(b - j), m = (p, q, t) => p + (q - p) * t; return m(m(hash(i, j, n), hash(i + 1, j, n), u), m(hash(i, j + 1, n), hash(i + 1, j + 1, n), u), v); };
 const WALK = 2.6, SIDE = 3.7, RISE = 0.45, TALL = 6; // half the way on top, half the wall, how steep the way gets, how high it stands at least
 
 let made;
 export function greatwall() {
   if (made) return made;
-  const land = new Map(); for (const [x1, z, row] of JSON.parse(readFileSync(new URL("greatwall.json", import.meta.url), "utf8"))) row.split(";").forEach((v, i) => land.set(`${x1 + i},${z}`, parseInt(v.replace("~", ""))));
-  const ground = (x, z) => land.get(`${x},${z}`);
+  const { ground } = survey("greatwall");
   /* ---- The line, a point every quarter block, and how high the way on top is there ---- */
   const pts = []; { let s = 0, m = 0; for (let x = SITE.x1; x <= LAST; x += 0.25) { const z = line(x), q = pts.at(-1); if (q) { const d = Math.hypot(x - q.x, z - q.z); s += d; if (Math.abs(((x - FIRST + STEP / 2 + STEP * 9) % STEP) - STEP / 2) > R + 2 || x < FIRST - R - 2) m += d; } pts.push({ x, z, s, m }); } } // m stands still at a tower, where the way is level
   for (const p of pts) { p.g = 0; const a = pts[Math.max(0, pts.indexOf(p) - 2)], t = Math.atan2(line(p.x + 0.5) - line(p.x - 0.5), 1); for (let d = -4; d <= 4; d++) p.g = Math.max(p.g, ground(Math.round(p.x - Math.sin(t) * d), Math.round(p.z + Math.cos(t) * d)) ?? 0); p.near = a; }
@@ -25,10 +21,7 @@ export function greatwall() {
   const towers = Array.from({ length: COUNT }, (_, i) => { const x = FIRST + i * STEP; return { x, z: Math.round(line(x)), y: Math.floor(pts.find((p) => p.x === x).h) }; });
   for (const p of pts) for (const t of towers) if (Math.abs(p.x - t.x) <= R + 2) p.h = t.y;
 
-  const grid = new Uint8Array(W * D * H), names = ["", "air"], ids = new Map([["air", 1]]), at = (x, y, z) => ((y - LOW) * D + z - SITE.z1) * W + x - SITE.x1, inside = (x, y, z) => x >= SITE.x1 && x <= SITE.x2 && z >= SITE.z1 && z <= SITE.z2 && y >= LOW && y <= HIGH;
-  const id = (b) => { if (!ids.has(b)) { ids.set(b, names.length); names.push(b); } return ids.get(b); };
-  const put = (x, y, z, b) => { if (!inside(x, y, z)) throw new Error(`outside the site: ${x} ${y} ${z}`); grid[at(x, y, z)] = id(b); }, get = (x, y, z) => (inside(x, y, z) ? names[grid[at(x, y, z)]] : "");
-  const box = (x1, y1, z1, x2, y2, z2, b) => { for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) put(x, y, z, b); };
+  const { put, box, done } = site([SITE.x1, LOW, SITE.z1], [SITE.x2, HIGH, SITE.z2]);
   const face = (x, y, z) => { const n = noise(x + z * 0.6, y * 1.5 + z * 0.3, 5, 2); return n > 0.7 ? MOSS : n < 0.24 ? OLD : BRICK; };
   const wild = (x) => x > LAST - STEP + R + 2; // the last stretch was never repaired
 
@@ -64,7 +57,6 @@ export function greatwall() {
     } else { put(X, y + 7, Z - 1, BRICK); put(X, y + 8, Z - 1, "campfire"); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(X + i, y + 7, Z - 1 + j, RAIL); // the signal fire
       box(X + 5, y + 7, Z - 5, X + 5, y + 13, Z - 5, "oak_fence"); for (let i = 1; i <= 4; i++) for (let j = 0; j < 3; j++) put(X + 5 - i, y + 13 - j, Z - 5, j === 1 && i > 1 && i < 4 ? "yellow_wool" : "red_wool"); }
   });
-  const from = [SITE.x1, LOW, SITE.z1], placed = gridBoxes(grid, names, [W, H, D], from), cells = { get: (k) => get(...k.split(",").map(Number)) || undefined };
   const eye = pts.findLast((p) => p.x < towers[3].x - R - 3), v = { x: Math.floor(eye.x), z: Math.floor(eye.z) }; // on the wall by the fourth tower, looking back down it
-  return (made = { name: "Great Wall of China", view: [v.x + 0.5, eye.h + 1, v.z + 0.5], look: [towers[2].x, towers[2].y + 6, towers[2].z], towers, pts, ground, cells, get, grid, names, size: [W, H, D], from, ...placed });
+  return (made = { name: "Great Wall of China", view: [v.x + 0.5, eye.h + 1, v.z + 0.5], look: [towers[2].x, towers[2].y + 6, towers[2].z], towers, pts, ground, ...done() });
 }

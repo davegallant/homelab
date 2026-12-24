@@ -4,7 +4,7 @@ import { GROUND as G, PALACE as P, MEMORIAL as M, GROUNDS as S } from "../pack/s
 import { SITE as RANCH } from "../pack/scripts/ranch.js";
 import { hash } from "../pack/scripts/fuji.js";
 import { ground } from "./roads.mjs";
-import { gridBoxes } from "./colosseum.mjs";
+import { gridBoxes } from "./grid.mjs";
 
 const EDGE = 10, LOW = -8, HIGH = 50, X0 = S.x1 - EDGE, Z0 = S.z1 - EDGE, W = S.x2 - S.x1 + 1 + 2 * EDGE, D = S.z2 - S.z1 + 1 + 2 * EDGE, H = HIGH - LOW + 1;
 const STONE = "smooth_quartz", RUSTIC = "quartz_bricks", LINE = "polished_diorite", PILASTER = "quartz_pillar|pillar_axis=y", BAND = "quartz_block", FRAME = "bone_block|pillar_axis=y", GLASS = "glass_pane", GOLD = "gold_block", BARS = "iron_bars", LEAD = "deepslate_tiles", GRAVEL = "granite";

@@ -1,12 +1,11 @@
 // The Leaning Tower of Pisa at one and a half times its real size, on the Piazza dei Miracoli with the cathedral and the baptistery.
 // h counts from the lawn (h 0 is the ground people walk on). The tower leans south (+z), as the real one does: each layer is a
 // little further south than the one below, so its floors stay level to walk on.
-import { readFileSync } from "node:fs";
-import { gridBoxes } from "./colosseum.mjs";
+import { site, survey } from "./grid.mjs";
 export const GROUND = 69, SITE = { x1: -1108, z1: -74, x2: -952, z2: 22 }, LAWN = [-1096, -62, -964, 10], LOW = -14, HIGH = 96;
 export const TOWER = { x: -982, z: -30 }, LEAN = 0.096, FLOORS = [17, 25, 33, 41, 49, 57, 65]; // five and a half degrees, as at its worst in 1990
 export const DUOMO = { x: -1052, z: -26 }, BAPTISTERY = { x: -1078, z: -26 }, HUT = [-1034, -57, -1026, -49];
-const G = GROUND, W = SITE.x2 - SITE.x1 + 1, D = SITE.z2 - SITE.z1 + 1, H = HIGH - LOW + 1;
+const G = GROUND;
 const MARBLE = "smooth_quartz", GREY = "light_gray_concrete", PILLAR = "quartz_pillar|pillar_axis=y", TRIM = "polished_diorite", PATH = "polished_andesite", LAMP = "sea_lantern", STAND = "lantern|hanging=false", HANG = "lantern|hanging=true", BARS = "iron_bars", ROOF = "stone";
 const STEPS = [0, 17, 33, 49, 65, 78]; export const off = (h) => Math.round((STEPS.findLast((s) => h >= s) ?? 0) * LEAN); // whole storeys move, where the stair is on the west side: there it runs south, with the lean
 const PER = 16; // the stair climbs two storeys a turn
@@ -80,14 +79,12 @@ function baptistery(put) {
 let made;
 export function pisa() {
   if (made) return made;
-  const grid = new Uint8Array(W * D * H), names = ["", "air"], ids = new Map([["air", 1]]), at = (x, h, z) => ((h - LOW) * D + z - SITE.z1) * W + x - SITE.x1, inside = (x, h, z) => x >= SITE.x1 && x <= SITE.x2 && z >= SITE.z1 && z <= SITE.z2 && h >= LOW && h <= HIGH;
-  const id = (b) => { if (!ids.has(b)) { ids.set(b, names.length); names.push(b); } return ids.get(b); };
-  const put = (x, h, z, b) => { if (!inside(x, h, z)) throw new Error(`outside the site: ${x} ${h} ${z}`); grid[at(x, h, z)] = id(b); }, get = (x, h, z) => (inside(x, h, z) ? names[grid[at(x, h, z)]] : "");
-  const land = new Map(); for (const [x1, z, row] of JSON.parse(readFileSync(new URL("pisa.json", import.meta.url), "utf8"))) row.split(";").forEach((v, i) => land.set(`${x1 + i},${z}`, parseInt(v.replace("~", "")) - G));
+  const { put, get, done } = site([SITE.x1, LOW, SITE.z1], [SITE.x2, HIGH, SITE.z2], [0, G, 0]);
+  const { ground } = survey("pisa", [0, G, 0]);
   // The lawn, level, running out into the meadow over twelve blocks
   const paths = [[-1064, -28, -1053, -24], [-1003, -28, -996, -24], [-1096, -28, -1093, -24], [-1022, -50, -1018, -46], [-1098, 8, -964, 10]];
   for (let z = SITE.z1; z <= SITE.z2; z++) for (let x = SITE.x1; x <= SITE.x2; x++) {
-    const far = Math.max(LAWN[0] - x, x - LAWN[2], LAWN[1] - z, z - LAWN[3], 0) / 12; if (far >= 1) continue; const g = land.get(`${x},${z}`), h = Math.round(g * far * far * (3 - 2 * far)); if (far && h === g) continue;
+    const far = Math.max(LAWN[0] - x, x - LAWN[2], LAWN[1] - z, z - LAWN[3], 0) / 12; if (far >= 1) continue; const g = ground(x, z), h = Math.round(g * far * far * (3 - 2 * far)); if (far && h === g) continue;
     for (let q = Math.max(LOW, Math.min(g, h - 1) ); q < h; q++) put(x, q, z, "dirt"); put(x, h, z, "grass_block"); for (let q = h + 1; q <= Math.max(g + 18, h + 1); q++) if (q <= HIGH) put(x, q, z, "air");
     if (!far && paths.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)) put(x, 0, z, PATH);
     if (!far && get(x, 0, z) === "grass_block") { const near = Math.hypot(x - TOWER.x, z - TOWER.z); if (near < 15.5) put(x, 0, z, "smooth_stone"); else if ((x + 1100) % 14 === 3 && (z + 70) % 14 === 6) { put(x, 1, z, "sandstone_wall"); put(x, 2, z, STAND); } }
@@ -98,7 +95,5 @@ export function pisa() {
   // The ticket office, with the hidden way to the station under its floor
   { const [x1, z1, x2, z2] = HUT; for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) { const edge = x === x1 || x === x2 || z === z1 || z === z2, far = Math.min(z - z1, z2 - z); put(x, 0, z, edge ? MARBLE : TRIM); for (let h = 1; h <= 9; h++) put(x, h, z, h <= 4 && edge ? (h === 4 ? GREY : MARBLE) : h === 4 + far + 1 && h < 10 ? "brick_block" : (x === x1 || x === x2) && h > 4 && h <= 4 + far ? MARBLE : "air"); }
     const m = (x1 + x2) >> 1; for (let h = 1; h <= 3; h++) for (let x = m; x <= m + 1; x++) put(x, h, z2, "air"); for (const x of [x1, x2]) for (const z of [z1 + 3, z2 - 3]) put(x, 2, z, "glass_pane"); put(x1 + 1, 1, z1 + 1, STAND); put(x2 - 1, 1, z1 + 1, STAND); put(x2 - 1, 1, z2 - 1, "bookshelf"); }
-  const from = [SITE.x1, G + LOW, SITE.z1], placed = gridBoxes(grid, names, [W, H, D], from); placed.boxes.sort((a, b) => (a[6] === "water") - (b[6] === "water"));
-  const cells = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return get(x, y - G, z) || undefined; } };
-  return (made = { name: "Leaning Tower of Pisa", view: [-1005.5, G + 1, 9.5], look: [TOWER.x, G + 40, TOWER.z], cells, get, grid, names, size: [W, H, D], from, ...placed });
+  return (made = { name: "Leaning Tower of Pisa", view: [-1005.5, G + 1, 9.5], look: [TOWER.x, G + 40, TOWER.z], ...done() });
 }

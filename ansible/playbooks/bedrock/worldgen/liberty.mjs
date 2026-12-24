@@ -1,10 +1,9 @@
 // The Statue of Liberty at one and a half times life size, on its own island in the lake north of the castle. It faces south (+z).
 // Heights f count from the lawn: f 0 is the grass, people stand on it at f 1. x and z count from the middle of the statue.
 // Inside: a hall in the pedestal, a lift and stairs up to the balcony, a winding stair to the crown and a ladder to the torch.
-import { readFileSync } from "node:fs";
-import { gridBoxes } from "./colosseum.mjs";
+import { site, survey } from "./grid.mjs";
 export const GROUND = 64, ORIGIN = { x: 300, z: -1280 }, FORT = 9, BASE = 30, HEEL = 70; // tops of the star fort, its stepped foundation and the pedestal
-const R = 84, SOUTH = 96, LOW = -34, HIGH = 146, W = 2 * R + 1, D = R + SOUTH + 1, H = HIGH - LOW + 1, O = ORIGIN, G = GROUND, SEA = -2; // the lake's surface is at y 62
+const R = 84, SOUTH = 96, LOW = -34, HIGH = 146, O = ORIGIN, G = GROUND, SEA = -2; // the lake's surface is at y 62
 const SKIN = "waxed_oxidized_copper", FOLD = "waxed_oxidized_cut_copper", EDGE = "waxed_oxidized_chiseled_copper", STONE = "smooth_sandstone", TRIM = "cut_sandstone", ROUGH = "sandstone", WALL = "stone_bricks", LAMP = "sea_lantern";
 const HANG = "lantern|hanging=true", STAND = "lantern|hanging=false", RISE = { e: 0, w: 1, s: 2, n: 3 }, stair = (id, d) => `${id}_stairs|weirdo_direction=${RISE[d]},upside_down_bit=false`, LADDER = "ladder|facing_direction=3";
 const chance = (x, z, n = 0) => { let h = 2166136261; for (const q of [x, z, n]) { h = Math.imul(h ^ (q + 5000), 16777619); h ^= h >>> 13; } h = Math.imul(h ^ (h >>> 16), 2246822507); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
@@ -48,15 +47,12 @@ const shore = (x, z) => { const t = Math.atan2(x, z); return (69 + 3 * Math.sin(
 export const PIER = { x: 3, z1: 60, z2: 92 };
 
 export function liberty() {
-  const grid = new Uint8Array(W * D * H), names = ["", "air"], ids = new Map([["air", 1]]), i3 = (x, f, z) => ((f - LOW) * D + z + R) * W + x + R, inside = (x, f, z) => Math.abs(x) <= R && z >= -R && z <= SOUTH && f >= LOW && f <= HIGH;
-  const id = (b) => { if (!ids.has(b)) { ids.set(b, names.length); names.push(b); } return ids.get(b); };
-  const put = (x, f, z, b) => { if (!inside(x, f, z)) throw new Error(`outside the site: ${x} ${f} ${z}`); grid[i3(x, f, z)] = id(b); };
-  const get = (x, f, z) => (inside(x, f, z) ? names[grid[i3(x, f, z)]] : ""), box = (x1, f1, z1, x2, f2, z2, b) => { for (let f = f1; f <= f2; f++) for (let z = z1; z <= z2; z++) for (let x = x1; x <= x2; x++) put(x, f, z, b); };
-  const bed = new Map(); for (const [x1, z, row] of JSON.parse(readFileSync(new URL("liberty.json", import.meta.url), "utf8"))) row.split(";").forEach((v, i) => bed.set(`${x1 + i - O.x},${z - O.z}`, [parseInt(v.replace("~", "")) - G, v[0] === "~"]));
+  const { put, get, box, done } = site([-R, LOW, -R], [R, HIGH, SOUTH], [O.x, G, O.z]);
+  const { ground } = survey("liberty", [O.x, G, O.z]);
 
   /* ---- Island: rock from the lake bed up, a sea wall, lawns, trees and paths ---- */
   for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) {
-    const s = shore(x, z); if (s < -12) continue; const [n] = bed.get(`${x},${z}`), top = s >= 0 ? 0 : Math.round(SEA - 1 + s * 1.6); if (top <= n) continue;
+    const s = shore(x, z); if (s < -12) continue; const n = ground(x, z), top = s >= 0 ? 0 : Math.round(SEA - 1 + s * 1.6); if (top <= n) continue;
     box(x, Math.max(LOW, n), z, x, top - (s >= 0 ? 1 : 0), z, s >= 0 ? (s < 2.5 ? WALL : "dirt") : chance(x, z) < 0.3 ? "mossy_cobblestone" : "stone"); if (s < 0) continue;
     const r = Math.hypot(x, z), path = s < 4.5 || Math.abs(star(x, z) + 5) < 2 || (Math.abs(x) <= 3 && z > 40); put(x, 0, z, s < 1.2 ? "polished_andesite" : path ? "smooth_stone" : "grass_block"); box(x, 1, z, x, 12, z, "air");
     if (s < 1.2 && !(Math.abs(x) <= 3 && z > 0)) put(x, 1, z, "stone_brick_wall");
@@ -65,7 +61,7 @@ export function liberty() {
   for (let k = 0; k < 26; k++) { const t = ((k + 0.5) / 26) * 2 * Math.PI, x = Math.round(Math.sin(t) * 61), z = Math.round(Math.cos(t) * 61); if (Math.abs(x) < 9 && z > 0) continue; if (star(x, z) > -4.5 || shore(x, z) < 6) continue;
     for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let q = 5; q <= 9; q++) if (Math.hypot(i, (q - 7) * 1.2, j) < 3 + chance(x + i, z + j, q) * 0.5 && get(x + i, q, z + j) === "air") put(x + i, q, z + j, "oak_leaves|persistent_bit=true"); box(x, 1, z, x, 7, z, "oak_log|pillar_axis=y"); }
   // The pier to the south, with lamps and the flag beside the way in
-  { const { x: w, z1, z2 } = PIER; for (let z = z1; z <= z2; z++) for (let x = -w; x <= w; x++) { if (shore(x, z) >= 1.2) continue; put(x, 0, z, Math.abs(x) === w ? "stripped_spruce_log|pillar_axis=z" : "spruce_planks"); box(x, 1, z, x, 4, z, "air"); const n = bed.get(`${x},${z}`)?.[0] ?? -20; if (Math.abs(x) === w && z % 6 === 0) { box(x, Math.max(LOW, n), z, x, 0, z, "stripped_spruce_log|pillar_axis=y"); put(x, 1, z, "spruce_fence"); put(x, 2, z, STAND); } }
+  { const { x: w, z1, z2 } = PIER; for (let z = z1; z <= z2; z++) for (let x = -w; x <= w; x++) { if (shore(x, z) >= 1.2) continue; put(x, 0, z, Math.abs(x) === w ? "stripped_spruce_log|pillar_axis=z" : "spruce_planks"); box(x, 1, z, x, 4, z, "air"); const n = ground(x, z) ?? -20; if (Math.abs(x) === w && z % 6 === 0) { box(x, Math.max(LOW, n), z, x, 0, z, "stripped_spruce_log|pillar_axis=y"); put(x, 1, z, "spruce_fence"); put(x, 2, z, STAND); } }
     for (let z = z2 - 6; z <= z2; z++) for (const s of [-1, 1]) for (let x = w + 1; x <= w + 5; x++) { put(s * x, 0, z, "spruce_planks"); box(s * x, 1, z, s * x, 4, z, "air"); } }
   { const X = 14, Z = 62; if (get(X, 0, Z)) { box(X, 1, Z, X, 26, Z, "iron_bars"); put(X, 27, Z, "gold_block"); for (let i = 1; i <= 13; i++) for (let j = 0; j < 7; j++) put(X + i, 26 - j, Z, i <= 5 && j < 4 ? ((i + j) % 2 ? "blue_wool" : "white_wool") : j % 2 ? "white_wool" : "red_wool"); } }
 
@@ -130,7 +126,7 @@ export function liberty() {
   for (let h = CROWN - 1; h < CROWN + 4; h++) for (let z = -4; z <= 4; z++) for (let x = -4; x <= 4; x++) if (dome(x, h, z)) put(x, f0 + h, z, h < CROWN ? (x || z !== NECK ? "waxed_copper" : LADDER) : "air"); put(0, f0 + CROWN + 4, 0, LAMP);
   for (const x of [-3, -1, 1, 3]) for (let z = 5; z > 0; z--) if (/copper/.test(get(x, f0 + CROWN + 1, z))) put(x, f0 + CROWN + 1, z, "light_blue_stained_glass"); // the windows of the crown, under the rays
   { const x = ARM.x, f1 = TOP; for (let q = x - 1; q <= -4; q++) for (let f = f1 - 1; f <= f1 + 3; f++) for (const z of [-1, 0, 1]) if (!/copper/.test(get(q, f, z))) put(q, f, z, SKIN); for (let f = f1 - 1; f <= f0 + 60; f++) for (let q = x - 1; q <= x + 1; q++) for (const z of [-1, 0, 1]) if (!/copper/.test(get(q, f, z))) put(q, f, z, SKIN); box(x, f1, 0, -3, f1 + 2, 0, "air"); for (let q = x; q <= -4; q++) if (q > x) put(q, f1 - 1, 0, "waxed_copper"); else put(q, f1 - 1, 0, SKIN); box(x, f1, 0, x, f0 + 60, 0, "air"); box(x, f1, -1, x, f0 + 60, -1, SKIN); box(x, f1, 0, x, f0 + 60, 0, LADDER); box(x, f0 + 61, 0, x, f0 + 61, 0, "air"); }
-  const cells = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return get(x - O.x, y - G, z - O.z) || undefined; } }, from = [O.x - R, G + LOW, O.z - R], placed = gridBoxes(grid, names, [W, H, D], from);
+  const placed = done();
   placed.boxes = [...placed.boxes.filter((q) => q[6] !== "water"), [O.x, G + 1, O.z, O.x, G + TOP - 1, O.z, "water"]]; // the lift last: a sign placed in water keeps it, and leaks
-  return { name: "Statue of Liberty", view: [O.x + 0.5, G + 1, O.z + 78.5], look: [O.x, G + 90, O.z], cells, get, grid, names, size: [W, H, D], from, ...placed };
+  return { name: "Statue of Liberty", view: [O.x + 0.5, G + 1, O.z + 78.5], look: [O.x, G + 90, O.z], ...placed };
 }
