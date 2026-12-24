@@ -158,7 +158,6 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 | [cert-manager](https://cert-manager.io) | Gateway wildcard certificates |
 | [Cilium](https://cilium.io) | CNI, network policies, and Gateway |
 | [Headlamp](https://headlamp.dev) | Kubernetes web UI |
-| [Trivy Operator](https://github.com/aquasecurity/trivy-operator) | In-cluster vulnerability scanning |
 | [Velero](https://velero.io) | Namespace and volume backups |
 
 ### 🔧 Developer Tools
