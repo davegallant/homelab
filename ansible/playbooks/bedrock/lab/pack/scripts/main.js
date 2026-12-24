@@ -43,7 +43,7 @@ const jobs = {
   async scan({ box, areas }) {
     await site(areas, async () => {
       const odd = {}, { min, max } = box; let n = 0;
-      for (let x = min[0]; x <= max[0]; x++) { for (let z = min[2]; z <= max[2]; z++) { const top = Math.min(max[1], dim().getTopmostBlock({ x, z })?.y ?? min[1]); for (let y = min[1]; y <= top; y++) { n++; const id = short(dim().getBlock({ x, y, z })?.typeId ?? "unloaded"); if (!NATURAL.test(id)) (odd[id] ??= { count: 0, first: [x, y, z] }).count++; } } if (x % 2) await wait(1); }
+      for (const [x1, z1, x2, z2] of areas) for (let x = x1; x <= x2; x++) { for (let z = z1; z <= z2; z++) { const top = Math.min(max[1], dim().getTopmostBlock({ x, z })?.y ?? min[1]); for (let y = min[1]; y <= top; y++) { n++; const id = short(dim().getBlock({ x, y, z })?.typeId ?? "unloaded"); if (!NATURAL.test(id)) (odd[id] ??= { count: 0, first: [x, y, z] }).count++; } } if (x % 2) await wait(1); }
       const animals = {}; for (const e of dim().getEntities({ location: { x: min[0], y: min[1], z: min[2] }, volume: { x: max[0] - min[0], y: max[1] - min[1], z: max[2] - min[2] } })) animals[short(e.typeId)] = (animals[short(e.typeId)] ?? 0) + 1;
       say("scan", { checked: n, built: odd, animals });
     });

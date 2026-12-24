@@ -42,7 +42,8 @@ function line(id) {
       const p = cells[i - 1] ?? cells[i], q = cells[i + 1] ?? cells[i], has = (dx, dz) => [p, q].some(([a, b]) => a - x === dx && b - z === dz);
       if (bend(i)) return c.put(x, F, z, `rail|rail_direction=${has(0, 1) ? (has(1, 0) ? 6 : 7) : has(-1, 0) ? 8 : 9}`);
       const d = p[0] !== q[0] ? 1 : 0, stop = away(i) <= 1, power = !stop && away(i) !== 2 && (away(i) === 3 || i % 8 === 0 || bend(i - 1) || bend(i + 1));
-      if (power) c.put(x, FLOOR, z, "redstone_block"); c.put(x, F, z, stop || power ? `golden_rail|rail_data_bit=${power},rail_direction=${d}` : `rail|rail_direction=${d}`);
+      if (power || stop) c.put(x, FLOOR, z, power ? "redstone_block" : "polished_andesite"); // subwaylife.js swaps the stop's
+      c.put(x, F, z, stop || power ? `golden_rail|rail_data_bit=${power},rail_direction=${d}` : `rail|rail_direction=${d}`);
     });
     for (const [a, b] of [[cells[0], cells[1]], [cells.at(-1), cells.at(-2)]]) c.put(2 * a[0] - b[0], F, 2 * a[1] - b[1], "polished_blackstone");
   }

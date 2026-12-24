@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { FLOOR, HATCHES, STATIONS } from "../pack/scripts/subway.js";
+import { cone, column, trailMap, streamMap, lakeD, STRUCTURES, key } from "../pack/scripts/fuji.js";
+import { CELLS, BOXES } from "../pack/scripts/crab.js";
+import { ROOMS, exit, everything, UNDER, shrine } from "./bunker.mjs";
+import { design } from "./designs.mjs";
+import { Cells, LANDMARKS } from "./landmarks.mjs";
+import { build } from "./build.mjs";
+import { rotate, ORIGIN } from "./canvas.mjs";
+import { colosseum } from "./colosseum.mjs";
+import { palace } from "./palace.mjs";
+import { frontenac } from "./frontenac.mjs";
+import { sealed, dark, walk, at, free } from "./underground.mjs";
+
+const castle = new Map([...rotate(build()).cells.values()].map((q) => [`${q.x + ORIGIN.x},${q.y + ORIGIN.y},${q.z + ORIGIN.z}`, q.block]));
+const crab = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return CELLS.get(k) ?? BOXES.findLast(([a, b, c, d, e, f]) => x >= a && x <= d && y >= b && y <= e && z >= c && z <= f)?.[6]; } };
+const MODELS = { bunker: castle, claw: crab, colosseum: colosseum().cells, cntower: LANDMARKS.cntower.cells, ranch: LANDMARKS.ranch.cells, chateau: frontenac().cells, palace: palace().cells, fuji: shrine(new Cells()) };
+const all = everything(), F = FLOOR + 1, ids = Object.keys(HATCHES);
+
+test("every station has a hidden exit", () => assert.deepEqual(ids.sort(), Object.keys(STATIONS).sort()));
+for (const [id, h] of Object.entries(HATCHES)) {
+  const model = MODELS[id], own = exit(new Cells(), id);
+  test(`${id}: the hatch matches the floor`, () => {
+    assert.deepEqual([h.drop.x - h.lift.x, h.drop.y - h.lift.y, h.drop.z - h.lift.z], [2, 0, 0]);
+    for (const q of [h.lift, h.drop]) { assert.equal(at(model, q.x, q.y, q.z), h.floor); assert.equal(at(own, q.x, q.y, q.z), h.floor); for (const j of [1, 2]) assert.equal(at(model, q.x, q.y + j, q.z), "air"); assert([[0, 1], [0, -1]].some(([i, l]) => at(model, q.x + i, q.y + 1, q.z + l) === "air" && !free(at(model, q.x + i, q.y, q.z + l)))); }
+    if (id !== "fuji") { assert.equal(at(model, h.button.x, h.button.y, h.button.z), "air"); assert(!free(at(model, h.button.x, h.button.y - 1, h.button.z)) && at(model, h.button.x, h.button.y - 1, h.button.z)); }
+    assert.match(at(own, h.button.x, h.button.y, h.button.z), /_button\|/);
+  });
+  test(`${id}: only cuts solid ground`, () => {
+    if (id === "fuji") return;
+    for (const k of own.keys()) { const y = +k.split(",")[1], b = model.get(k); if (y < 48 || y > h.lift.y) continue; assert(!b || !/air|water|redstone|piston|stairs|slab|chest|barrel|carpet|lantern|rail|door/.test(b), `${k} is ${b}`); const c = castle.get(k); if (id !== "bunker") assert(!c, `${k} is the castle's ${c}`); }
+  });
+  test(`${id}: lift and drop`, () => {
+    const { lift: l, drop: d } = h; assert.equal(at(all, l.x, FLOOR, l.z), "soul_sand");
+    for (let y = F; y < l.y; y++) { assert.equal(at(all, l.x, y, l.z), "water"); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.match(at(all, l.x + i, y, l.z + j), y < F + 2 ? /^(polished_deepslate|wall_sign)/ : /^polished_deepslate$/); }
+    for (const y of [FLOOR, FLOOR - 1, FLOOR - 2]) assert.equal(at(all, d.x, y, d.z), "water"); for (let y = F; y < d.y; y++) assert.equal(at(all, d.x, y, d.z), "air");
+    const foot = [d.x, F, d.z + h.side], seen = walk(all, foot), p = Object.values(STATIONS[id].platforms)[0]; assert(free(at(all, ...foot))); assert(seen.has(`${p.x},${F},${p.z}`), "cannot reach the platform");
+    assert(seen.has(`${l.x},${F},${l.z + h.side}`), "cannot reach the lift");
+  });
+}
+test("everything is sealed, but for the way out at each hatch", () => {
+  const deep = new Map([...all].filter(([k]) => +k.split(",")[1] < 60)); // above that the shafts run through the landmarks' own ground
+  assert.deepEqual(sealed(deep, (x, y, z) => all.has(`${x},${y},${z}`)).slice(0, 5), []);
+});
+test("no dark spot anywhere below", () => assert.deepEqual(dark(new Map([...all].filter(([k]) => +k.split(",")[1] < 25))).slice(0, 8), []));
+test("every room can be reached from both platforms and the vault", () => {
+  assert.deepEqual(Object.keys(ROOMS).sort(), ["armoury", "bunks", "farm", "lounge", "map", "store"]);
+  const { red, blue } = STATIONS.bunker.platforms, d = HATCHES.bunker.drop;
+  for (const [x, z] of [[red.x, red.z], [blue.x, blue.z], [d.x, d.z + HATCHES.bunker.side]]) { const seen = walk(all, [x, F, z]); for (const [id, [x1, z1, x2, z2]] of Object.entries(ROOMS)) { let n = 0; for (let a = x1; a <= x2; a++) for (let b = z1; b <= z2; b++) if (seen.has(`${a},${F},${b}`)) n++; assert(n > 25, `${id}: ${n} from ${x},${z}`); } }
+});
+test("the shrine stands on the ground, clear of Fuji's trail, stream, lake and huts", () => {
+  const c = shrine(new Cells()), h = HATCHES.fuji; for (const k of c.keys()) { const [x, , z] = k.split(",").map(Number); assert((trailMap.get(key(x, z))?.d ?? 9) > 3 && (streamMap.get(key(x, z))?.d ?? 9) > 3 && lakeD(x, z) > 1.2, k); assert(!STRUCTURES.has(k), k); assert(Math.abs(column(x, z).y - h.lift.y) <= 2, `${k}: ground ${column(x, z).y}`); }
+});
+test("the bunker's sections fit the server", () => { for (const id of Object.keys(UNDER)) { const { boxes, areas } = design(`subway-${id}`); assert(areas.length <= 10 && boxes.length); for (const [x1, , z1, x2, , z2] of boxes) assert(areas.some((a) => x1 >= (a[0] >> 4) * 16 && x2 <= (a[2] >> 4) * 16 + 15 && z1 >= (a[1] >> 4) * 16 && z2 <= (a[3] >> 4) * 16 + 15), id); } });
