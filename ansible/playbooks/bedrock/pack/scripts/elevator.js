@@ -66,7 +66,7 @@ function tick() {
   for (const p of here) if (!inShaft(p) && asked.get(p.id) !== Infinity) asked.delete(p.id);
   if (inside.length) { rest = now; return; }
   // Somebody waiting at a door calls the cab; otherwise it makes a trip now and then, to be seen from outside
-  const waiting = here.find((p) => Math.hypot(p.location.x - S.door - 1.5, p.location.z - MID.z) < 3 && STOPS.some((s) => Math.abs(p.location.y - s.y - 1) < 1.5));
+  const waiting = here.find((p) => STOPS.some((s) => Math.abs(p.location.y - s.y - 1) < 1.5 && (s.sides ? Math.hypot(p.location.x - MID.x, p.location.z - MID.z) < 4.5 : Math.hypot(p.location.x - S.door - 1.5, p.location.z - MID.z) < 3)));
   if (waiting) { const s = STOPS.find((q) => Math.abs(waiting.location.y - q.y - 1) < 1.5); rest = now; start(s.y, []); } else if (now - rest > IDLE) start(cab === STOPS[0].y ? STOPS[2].y : STOPS[0].y, []);
 }
 export function startElevator() { system.runInterval(() => { try { tick(); } catch (e) { console.warn(`[pimp] elevator: ${e}`); trip = undefined; } }, STEP); }

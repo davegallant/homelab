@@ -135,7 +135,7 @@ function cntower() {
   for (const z of [z1 - 1, z2 + 1]) for (const x of [x1 - 1, door]) c.box(x, G + 1, z, x, SHAFT_TOP, z, WHITE);
   c.box(x1 - 1, G + 1, z1, x1 - 1, SHAFT_TOP, z2, GREY); c.box(x1, G + 1, z1, x2, SHAFT_TOP - 1, z2, "air");
   c.box(x1, G, z1, x2, G, z2, "iron_block");
-  for (const { y } of STOPS) { c.box(door, y + 1, z1, door, y + 3, z2, "air"); c.box(door, y, z1, door, y, z2, "iron_block"); c.box(door, y + 4, z1, door, y + 4, z2, "red_concrete"); }
+  for (const { y, sides } of STOPS) { if (sides) { for (const z of [z1 - 1, z2 + 1]) { c.box(x1, y + 1, z, x2, y + 3, z, "air"); c.box(x1, y, z, x2, y, z, "iron_block"); c.box(x1, y + 4, z, x2, y + 4, z, "red_concrete"); } continue; } c.box(door, y + 1, z1, door, y + 3, z2, "air"); c.box(door, y, z1, door, y, z2, "iron_block"); c.box(door, y + 4, z1, door, y + 4, z2, "red_concrete"); }
   // Antenna
   for (let y = sky + 9; y < top; y++) ring(y, y < sky + 22 ? 2.3 : y < sky + 36 ? 1.5 : y < sky + 44 ? 1 : 0, Math.floor((y - sky) / 6) % 2 ? WHITE : "red_concrete");
   c.put(X, top, Z, LAMP);

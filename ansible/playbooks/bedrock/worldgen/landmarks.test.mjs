@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { SHAFT, STOPS } from "../pack/scripts/tower.js";
 import { SPOTS } from "../pack/scripts/spots.js";
 import { LANDMARKS, boxes, bounds } from "./landmarks.mjs";
 import { colosseum } from "./colosseum.mjs";
@@ -35,6 +36,12 @@ test("inari: the path can be walked from Fuji's trail to the crab claw without j
   const seen = new Set(), q = [[Math.round(x0), Math.round(z0), stand(Math.round(x0), Math.round(z0), y0)[0]]]; let low = 999, north = 999;
   while (q.length) { const [x, z, h] = q.pop(); if (h < low) low = h; north = Math.min(north, z); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const g of stand(x + a, z + b, h)) { const k = `${x + a},${z + b},${g}`; if (Math.abs(g - h) <= 0.5 && !seen.has(k)) { seen.add(k); q.push([x + a, z + b, g]); } } }
   assert.equal(low, 64); assert.equal(north, -647);
+});
+test("every CN Tower elevator stop opens into a room people can walk around", () => {
+  const { cells } = LANDMARKS.cntower, at = (x, y, z) => cells.get(`${x},${y},${z}`), inCab = (x, z) => x >= SHAFT.x1 && x <= SHAFT.x2 && z >= SHAFT.z1 && z <= SHAFT.z2;
+  for (const { name, y } of STOPS) { const start = [SHAFT.x1 + 1, SHAFT.z1 + 1], seen = new Set([String(start)]), q = [start]; let out = 0;
+    while (q.length) { const [x, z] = q.pop(); if (!inCab(x, z)) out++; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [x + i, z + j]; if (seen.has(String(n)) || (!inCab(...n) && !solid(at(n[0], y, n[1]))) || solid(at(n[0], y + 1, n[1])) || solid(at(n[0], y + 2, n[1]))) continue; seen.add(String(n)); q.push(n); } }
+    assert(out > 100, `${name}: only ${out} blocks of floor outside the cab`); }
 });
 test("every labelled landmark has a safe place to teleport to", () => {
   const labels = [...readFileSync(new URL("../pack/scripts/signs.js", import.meta.url), "utf8").matchAll(/^ {2}(\w+): \{ at:/gm)].map((m) => m[1]).filter((k) => k !== "fuji"); // Fuji's trail and summit are in features.js
