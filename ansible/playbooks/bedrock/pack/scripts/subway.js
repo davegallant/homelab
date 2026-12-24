@@ -57,4 +57,5 @@ export const HATCHES = {
   ranch: hatch(172, 64, -46, "spruce_planks", -1, "spruce_button", [[172, -74, 174, -48]]),
   chateau: hatch(510, 117, -62, "polished_andesite", -1, "stone_button", [[503, -66, 512, -64], [503, -74, 505, -67]]),
   palace: hatch(39, 70, 190, "polished_diorite", 1, "stone_button", [[39, 192, 47, 194]]),
+  pyramid: hatch(-3184, 40, 2918, "sandstone", -1, "stone_button", [[-3184, 2902, -3182, 2916]]), // to the Shinkansen: shinkansen.js
 };

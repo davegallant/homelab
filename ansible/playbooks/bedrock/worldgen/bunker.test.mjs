@@ -11,14 +11,19 @@ import { rotate, ORIGIN } from "./canvas.mjs";
 import { colosseum } from "./colosseum.mjs";
 import { palace } from "./palace.mjs";
 import { frontenac } from "./frontenac.mjs";
+import { pyramid } from "./pyramid.mjs";
+import { GROUND as PG, ORIGIN as PO } from "../pack/scripts/pyramid.js";
+import { at as onLine, ENDS } from "../pack/scripts/shinkansen.js";
 import { sealed, dark, walk, at, free } from "./underground.mjs";
 
 const castle = new Map([...rotate(build()).cells.values()].map((q) => [`${q.x + ORIGIN.x},${q.y + ORIGIN.y},${q.z + ORIGIN.z}`, q.block]));
 const crab = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return CELLS.get(k) ?? BOXES.findLast(([a, b, c, d, e, f]) => x >= a && x <= d && y >= b && y <= e && z >= c && z <= f)?.[6]; } };
-const MODELS = { bunker: castle, claw: crab, colosseum: colosseum().cells, cntower: LANDMARKS.cntower.cells, ranch: LANDMARKS.ranch.cells, chateau: frontenac().cells, palace: palace().cells, fuji: shrine(new Cells()) };
+const giza = pyramid(), tomb = { get: (k) => { const [x, y, z] = k.split(",").map(Number); return giza.get(x - PO.x, y - PG, z - PO.z) || undefined; } }, halt = onLine(ENDS[1].a, 5);
+const PLATFORM = { ...Object.fromEntries(Object.entries(STATIONS).map(([id, s]) => [id, Object.values(s.platforms)[0]])), pyramid: { x: Math.floor(halt.x), z: Math.floor(halt.z) } };
+const MODELS = { pyramid: tomb, bunker: castle, claw: crab, colosseum: colosseum().cells, cntower: LANDMARKS.cntower.cells, ranch: LANDMARKS.ranch.cells, chateau: frontenac().cells, palace: palace().cells, fuji: shrine(new Cells()) };
 const all = everything(), F = FLOOR + 1, ids = Object.keys(HATCHES);
 
-test("every station has a hidden exit", () => assert.deepEqual(ids.sort(), Object.keys(STATIONS).sort()));
+test("every station has a hidden exit", () => assert.deepEqual(ids.sort(), Object.keys(PLATFORM).sort()));
 for (const [id, h] of Object.entries(HATCHES)) {
   const model = MODELS[id], own = exit(new Cells(), id);
   test(`${id}: the hatch matches the floor`, () => {
@@ -35,12 +40,13 @@ for (const [id, h] of Object.entries(HATCHES)) {
     const { lift: l, drop: d } = h; assert.equal(at(all, l.x, FLOOR, l.z), "soul_sand");
     for (let y = F; y < l.y; y++) { assert.equal(at(all, l.x, y, l.z), "water"); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.match(at(all, l.x + i, y, l.z + j), y < F + 2 ? /^(polished_deepslate|wall_sign)/ : /^polished_deepslate$/); }
     for (const y of [FLOOR, FLOOR - 1, FLOOR - 2]) assert.equal(at(all, d.x, y, d.z), "water"); for (let y = F; y < d.y; y++) assert.equal(at(all, d.x, y, d.z), "air");
-    const foot = [d.x, F, d.z + h.side], seen = walk(all, foot), p = Object.values(STATIONS[id].platforms)[0]; assert(free(at(all, ...foot))); assert(seen.has(`${p.x},${F},${p.z}`), "cannot reach the platform");
+    const foot = [d.x, F, d.z + h.side], seen = walk(all, foot), p = PLATFORM[id]; assert(free(at(all, ...foot))); assert(seen.has(`${p.x},${F},${p.z}`), "cannot reach the platform");
     assert(seen.has(`${l.x},${F},${l.z + h.side}`), "cannot reach the lift");
   });
 }
 test("everything is sealed, but for the way out at each hatch", () => {
-  const deep = new Map([...all].filter(([k]) => +k.split(",")[1] < 60)); // above that the shafts run through the landmarks' own ground
+  const b = HATCHES.pyramid.button, lid = `${b.x},${b.y},${b.z}`; // it lies in the pyramid's lowest chamber
+  const deep = new Map([...all].filter(([k]) => +k.split(",")[1] < 60 && k !== lid)); // above that the shafts run through the landmarks' own ground
   assert.deepEqual(sealed(deep, (x, y, z) => all.has(`${x},${y},${z}`)).slice(0, 5), []);
 });
 test("no dark spot anywhere below", () => assert.deepEqual(dark(new Map([...all].filter(([k]) => +k.split(",")[1] < 25))).slice(0, 8), []));

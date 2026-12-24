@@ -1,0 +1,144 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "pimp:shinkansen",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "component_groups": {
+      "pimp:running": {
+        "minecraft:tick_world": {
+          "radius": 6,
+          "never_despawn": true
+        }
+      }
+    },
+    "events": {
+      "pimp:go": {
+        "add": {
+          "component_groups": [
+            "pimp:running"
+          ]
+        }
+      },
+      "pimp:rest": {
+        "remove": {
+          "component_groups": [
+            "pimp:running"
+          ]
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "train"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 3,
+        "height": 3
+      },
+      "minecraft:health": {
+        "value": 20,
+        "max": 20,
+        "min": 1
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:persistent": {},
+      "minecraft:rideable": {
+        "seat_count": 8,
+        "family_types": [
+          "player"
+        ],
+        "interact_text": "Board the Shinkansen",
+        "pull_in_entities": false,
+        "seats": [
+          {
+            "position": [
+              0.95,
+              0.95,
+              5.5
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              -0.95,
+              0.95,
+              5.5
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              0.95,
+              0.95,
+              2
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              -0.95,
+              0.95,
+              2
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              0.95,
+              0.95,
+              -2
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              -0.95,
+              0.95,
+              -2
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              0.95,
+              0.95,
+              -5.5
+            ],
+            "lock_rider_rotation": 181
+          },
+          {
+            "position": [
+              -0.95,
+              0.95,
+              -5.5
+            ],
+            "lock_rider_rotation": 181
+          }
+        ]
+      }
+    }
+  }
+}

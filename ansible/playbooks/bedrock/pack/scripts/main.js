@@ -10,6 +10,7 @@ import { startArena } from "./arena.js";
 import { startGuards } from "./guardlife.js";
 import { startMummies } from "./mummylife.js";
 import { startSubway } from "./subwaylife.js";
+import { startShinkansen } from "./shinkansenlife.js";
 
 // Console only: scriptevent pimp:build [force], scriptevent pimp:fuji [force], scriptevent pimp:crab [force]
 system.afterEvents.scriptEventReceive.subscribe((e) => {
@@ -26,6 +27,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   startGuards();
   startMummies();
   startSubway();
+  startShinkansen();
   system.runTimeout(resumeBuild, 60);
   system.runTimeout(resumeFuji, 80);
   system.runTimeout(resumeCrab, 100);

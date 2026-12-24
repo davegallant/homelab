@@ -28,7 +28,7 @@ async function run(job, act) {
   const dir = mkdtempSync(join(tmpdir(), "lab-"));
   try {
     for (const p of packs()) { const to = join(dir, p.replace("/", "-")); execFileSync("cp", ["-rL", join(ROOT, p), to]); /* cpSync leaves nested links broken */ if (p === "pack") writeFileSync(join(to, "scripts/config.js"), 'export const HERE = "shared";\nexport const WORLDS = [{ id: "shared", label: "Test world", host: "127.0.0.1", port: 19132 }];\n'); }
-    cpSync(join(ROOT, "lab/pack"), join(dir, "lab"), { recursive: true }); writeFileSync(join(dir, "lab/scripts/job.js"), `export const JOB = ${JSON.stringify(job)};\n`); if (act) cpSync(act, join(dir, "lab/scripts/act.js")); cpSync(join(ROOT, "pack/scripts/subway.js"), join(dir, "lab/scripts/subway.js"));
+    cpSync(join(ROOT, "lab/pack"), join(dir, "lab"), { recursive: true }); writeFileSync(join(dir, "lab/scripts/job.js"), `export const JOB = ${JSON.stringify(job)};\n`); if (act) cpSync(act, join(dir, "lab/scripts/act.js")); for (const s of ["subway.js", "shinkansen.js"]) cpSync(join(ROOT, "pack/scripts", s), join(dir, "lab/scripts", s));
     docker("stop", "-t", "30", NAME);
     docker("run", "--rm", "-v", `${NAME}:/data`, "-v", `${dir}:/src:ro`, "--entrypoint", "sh", IMAGE, "-c", `rm -rf ${PACKS}/* && cp -r /src/. ${PACKS}/ && chown -R 0:0 /data`);
   } finally { rmSync(dir, { recursive: true }); }
@@ -45,13 +45,15 @@ async function start(archive) {
     if (!archive) { const newest = execFileSync("ssh", ["-o", "BatchMode=yes", HOST, "ls -t /root/world-backups/bedrock/*.tar.gz | head -1"], { encoding: "utf8" }).trim(); archive = join(dir, "world.tar.gz"); console.log(`Copying ${newest}`); execFileSync("scp", ["-q", `${HOST}:${newest}`, archive]); }
     mkdirSync(join(dir, "w")); execFileSync("tar", ["-xzf", resolve(archive), "-C", join(dir, "w")]);
     const world = join(dir, "w", LEVEL), dat = join(world, "level.dat"); writeFileSync(dat, withExperiment(readFileSync(dat), "gametest"));
+    mkdirSync(join(dir, "looks")); execFileSync("cp", ["-rL", join(ROOT, "guards/pack"), join(dir, "looks/guards")]); cpSync(join(ROOT, "files/world_resource_packs.json"), join(world, "world_resource_packs.json"));
     const ids = [...packs(), "lab/pack"].map((p) => JSON.parse(readFileSync(join(ROOT, p, "manifest.json"), "utf8")).header); writeFileSync(join(world, "world_behavior_packs.json"), JSON.stringify(ids.map((h) => ({ pack_id: h.uuid, version: h.version }))));
     mkdirSync(join(dir, "config")); writeFileSync(join(dir, "config/permissions.json"), JSON.stringify({ allowed_modules: ["server", "server-ui", "server-gametest"].map((m) => `@minecraft/${m}`) }));
     stop(); docker("volume", "create", NAME);
-    docker("run", "--rm", "-v", `${NAME}:/data`, "-v", `${dir}:/src:ro`, "--entrypoint", "sh", IMAGE, "-c", `mkdir -p /data/worlds /data/config/default ${PACKS} && cp -r "/src/w/${LEVEL}" /data/worlds/ && cp /src/config/permissions.json /data/config/default/ && chown -R 0:0 /data`);
+    docker("run", "--rm", "-v", `${NAME}:/data`, "-v", `${dir}:/src:ro`, "--entrypoint", "sh", IMAGE, "-c", `mkdir -p /data/worlds /data/config/default /data/resource_packs ${PACKS} && cp -r /src/looks/. /data/resource_packs/ && cp -r "/src/w/${LEVEL}" /data/worlds/ && cp /src/config/permissions.json /data/config/default/ && chown -R 0:0 /data`);
   } finally { rmSync(dir, { recursive: true }); }
-  // No published ports: only this computer's Docker can reach it
-  const since = now(); docker("run", "-dit", "--name", NAME, "-e", "EULA=TRUE", "-e", `LEVEL_NAME=${LEVEL}`, "-e", "ALLOW_CHEATS=true", "-e", "CONTENT_LOG_CONSOLE_OUTPUT_ENABLED=true", "-v", `${NAME}:/data`, IMAGE);
+  // No published ports: only this computer's Docker can reach it. LAB_PORT opens it to people on the allow list instead
+  const port = process.env.LAB_PORT, open = port ? ["--network", "host", "-e", `SERVER_PORT=${port}`, "-e", `SERVER_UDP_PORTS=${port}`, "-e", `SERVER_PUBLIC_IP=${process.env.LAB_IP ?? ""}`, "-e", "ALLOW_LIST=true", "-e", "VIEW_DISTANCE=32", "-e", "SERVER_NAME=Test world"] : [];
+  const since = now(); docker("run", "-dit", "--name", NAME, ...open, "-e", "EULA=TRUE", "-e", `LEVEL_NAME=${LEVEL}`, "-e", "ALLOW_CHEATS=true", "-e", "CONTENT_LOG_CONSOLE_OUTPUT_ENABLED=true", "-v", `${NAME}:/data`, IMAGE);
   await until(since, (t) => t.includes("Server started"), 120, "the server"); console.log("The test world is running.");
 }
 function stop() { quiet("rm", "-f", NAME); quiet("volume", "rm", NAME); }

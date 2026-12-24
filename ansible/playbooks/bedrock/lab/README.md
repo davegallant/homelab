@@ -13,6 +13,8 @@ node lab.mjs stop                               # delete the copy
 ```
 
 - Set `LAB_NAME=bedrock-lab-<name>` on every command to run a second copy beside the first.
+- `LAB_PORT=19142 LAB_IP=192.168.1.165` on `start` opens the test world to people at home, to look at something themselves. It has an
+  allow list: `node lab.mjs console allowlist add <gamertag>`. The computer's firewall must let the port in, for TCP and UDP.
 - Designs are the `LANDMARKS` in `worldgen/landmarks.mjs`. Every command except `start`, `console` and `stop` installs the
   add-ons from the working tree and restarts the test world.
 - **Test add-ons with `act`, not a ticking area.** The simulated player loads only the land around it, as a real one

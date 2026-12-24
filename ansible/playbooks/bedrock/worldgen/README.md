@@ -58,11 +58,16 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
 - Secret bunker and subway, on purpose on no menu and without labels: `pack/scripts/subway.js` holds every position,
   `subway.mjs` the tunnels and stations, `bunker.mjs` the bunker and the hidden ways out, `pack/scripts/subwaylife.js` the
   carts and hatches. Floors are at y 12. Placed like the landmarks, in this order: `subway-red-north`, `subway-red-west`,
-  `subway-blue-west`, `subway-blue-east`, `subway-yellow`, `subway-bunker`, then `subway-exit-<station>` for all eight.
+  `subway-blue-west`, `subway-blue-east`, `subway-yellow`, `subway-bunker`, then `subway-exit-<station>` for all eight (the ninth, `pyramid`, belongs to the Shinkansen below).
   At the very end send the bunker's `farmland`, `wheat` and `carrots` fills once more: crops pop off until the light settles.
   Preview with `node preview-bunker.mjs out.png`. After placing a landmark again, or `pimp:build force`, place its
   `subway-exit-` again. After placing one of the lines or the bunker again, place everything after it in that order again:
   each closes its walls first. Wait until all the land is loaded; a fill into land that is not loaded does nothing. A new site must stay above y 24 or clear of the lines. `lab/acts/subway.mjs` rides every line.
+- Shinkansen from Bunker Central to the Great Pyramid, 80 seconds without a stop: positions and speed in
+  `pack/scripts/shinkansen.js`, the driver in `shinkansenlife.js`, halls and tunnel in `shinkansen.mjs`, the train in
+  `guards/make-shinkansen.mjs` and its sounds in `guards/make-sounds.mjs`. The model and sounds need a restart; the driver does not.
+  Place it after the subway and the bunker, in this order: `express-bunker`, `express-pyramid`, `express-1` to `express-5`, then
+  `subway-exit-pyramid`. After placing the pyramid again, place `subway-exit-pyramid` again. `lab/acts/shinkansen.mjs` rides it.
 - World Builds, one add-on for another world, such as one on an iPad: `node pack-builds.mjs <folder>` writes
   `WorldBuilds.mcaddon`. `buildpack/scripts/buildings.js` lists what its menu offers: the ranch and Buckingham Palace. The
   menu builds around the player and can put the land back. It is version 2 of the older Lon Lon Ranch pack: keep its pack id

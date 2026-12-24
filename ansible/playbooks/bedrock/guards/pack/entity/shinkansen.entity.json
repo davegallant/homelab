@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:shinkansen",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/shinkansen"
+      },
+      "geometry": {
+        "default": "geometry.pimp.shinkansen"
+      },
+      "render_controllers": [
+        "controller.render.pimp.shinkansen"
+      ]
+    }
+  }
+}

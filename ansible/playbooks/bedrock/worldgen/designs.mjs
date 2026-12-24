@@ -8,10 +8,12 @@ import { ROADS } from "./roads.mjs";
 import { SUBWAY, section } from "./subway.mjs";
 import { UNDER } from "./bunker.mjs";
 import { dig } from "./underground.mjs";
+import { EXPRESS } from "./shinkansen.mjs";
 const WHOLE = { colosseum, palace, frontenac, pyramid, coffins };
-export const NAMES = [...Object.keys(LANDMARKS), ...Object.keys(WHOLE), ...Object.keys(ROADS).map((r) => `road-${r}`), ...[...Object.keys(SUBWAY), ...Object.keys(UNDER)].map((s) => `subway-${s}`)];
+export const NAMES = [...Object.keys(LANDMARKS), ...Object.keys(WHOLE), ...Object.keys(ROADS).map((r) => `road-${r}`), ...[...Object.keys(SUBWAY), ...Object.keys(UNDER)].map((s) => `subway-${s}`), ...Object.keys(EXPRESS)];
 export function design(name) {
   if (Object.hasOwn(WHOLE, name)) { const c = WHOLE[name](); return { boxes: c.boxes, bounds: c.bounds, areas: areas(c.bounds) }; }
+  if (Object.hasOwn(EXPRESS, name)) return EXPRESS[name]();
   const part = name.replace(/^subway-/, ""); if (part !== name && (Object.hasOwn(SUBWAY, part) || Object.hasOwn(UNDER, part))) { // long and thin: load the land along it, not the whole rectangle
     const { cells, legs, plugs } = UNDER[part]?.() ?? section(part), b = bounds(cells); return { boxes: dig(cells, plugs), bounds: b, areas: legs.flatMap(([x1, z1, x2, z2]) => areas({ min: [x1, 0, z1], max: [x2, 0, z2] })) };
   }

@@ -2,6 +2,7 @@
 import { FLOOR, LINES, HATCHES } from "../pack/scripts/subway.js";
 import { Cells } from "./landmarks.mjs";
 import { network, shell, hollow } from "./subway.mjs";
+import { HALLS } from "./shinkansen.mjs";
 const F = FLOOR + 1, WALL = "polished_deepslate", GLOW = "shroomlight", RISE = { e: 0, w: 1, s: 2, n: 3 };
 const stair = (id, d) => `${id}_stairs|weirdo_direction=${RISE[d]},upside_down_bit=false`, log = (axis) => `stripped_dark_oak_log|pillar_axis=${axis}`, BARREL = "barrel|facing_direction=1";
 // Inside of each room: [x1, z1, x2, z2]
@@ -51,7 +52,7 @@ export function exit(c, id) {
   if (id === "fuji") shrine(c);
   c.box(l.x - 1, FLOOR - 3, l.z - 1, d.x + 1, l.y - 1, l.z + 1, WALL);
   const foot = new Map(); for (const [a, b, p, q] of ways) hollow(open, a, F, b, p, F + 3, q); hollow(open, d.x, F, d.z + s, d.x, F + 2, d.z + s); hollow(open, l.x, F, l.z + s, l.x, F + 1, l.z + s);
-  carve(foot, open, (x, y) => (y === FLOOR ? "deepslate_tiles" : WALL), id === "bunker" ? new Map([...network(), ...UNDER.bunker().cells]) : undefined); for (const [k, b] of foot) if (b === "air" || !c.has(k)) c.set(k, b);
+  carve(foot, open, (x, y) => (y === FLOOR ? "deepslate_tiles" : WALL), id === "bunker" ? new Map([...network(), ...UNDER.bunker().cells]) : id === "pyramid" ? HALLS()[1] : undefined); for (const [k, b] of foot) if (b === "air" || !c.has(k)) c.set(k, b);
   // A lamp in the passage's floor every third block, off the shaft
   for (const [a, b, p, q] of ways) for (let x = a; x <= p; x += 1) for (let z = b; z <= q; z++) if ((x - a) % 3 === 1 && (z - b) % 3 === (q - b < 3 ? (q - b) >> 1 : 1)) c.put(x, FLOOR, z, "sea_lantern");
   c.put(l.x, FLOOR, l.z, "soul_sand"); c.box(l.x, F, l.z, l.x, l.y - 1, l.z, "water"); c.box(l.x, F, l.z + s, l.x, F + 1, l.z + s, "wall_sign|facing_direction=5");
@@ -72,5 +73,5 @@ export function shrine(c) {
 const around = (cells) => { const p = [...cells.keys()].map((k) => k.split(",").map(Number)); return [[0, 2, Math.min], [0, 2, Math.max]].flatMap(([a, b, f]) => [a, b].map((i) => p.reduce((m, q) => f(m, q[i]), p[0][i]))); };
 const alone = (f) => () => { const cells = f(new Cells()); return { cells, legs: [around(cells)] }; };
 export const UNDER = { bunker: alone(bunker), ...Object.fromEntries(Object.keys(HATCHES).map((id) => [`exit-${id}`, alone((c) => exit(c, id))])) };
-// The whole underground, in the order it is placed
-export function everything() { const c = new Cells(network()); for (const f of Object.values(UNDER)) for (const [k, b] of f().cells) c.set(k, b); return c; }
+// The whole underground but for the Shinkansen's tunnel, in the order it is placed
+export function everything() { const c = new Cells(network()), { bunker: rooms, ...exits } = UNDER; for (const q of [rooms().cells, ...HALLS(), ...Object.values(exits).map((f) => f().cells)]) for (const [k, b] of q) c.set(k, b); return c; }
