@@ -138,14 +138,19 @@ lan_gateway_adguard_rules: >-
 gotify_lan_ip: 192.168.1.100
 # Gotify LXC's Headscale address.
 gotify_tailnet_ip: 100.100.0.10
+# Bedrock LXC addresses. Home and tailnet players skip the VPS.
+bedrock_lan_ip: 192.168.1.141
+bedrock_tailnet_ip: 100.100.0.6
 
-# Extra split-horizon rules inside the managed AdGuard block (LAN clients only).
+# Extra split-horizon rules inside the managed AdGuard block.
 # All LAN clients, including Talos nodes: in-cluster DNS forwards from node IPs,
 # so pods that alert through Gotify get the LAN answer too.
 lan_extra_adguard_rules:
   - "||gotify.davegallant.ca^$dnsrewrite={{ gotify_lan_ip }},client={{ homelab_lan_subnet }}"
   # Tailnet clients reach Gotify directly over the tailnet, not via Pangolin.
   - "||gotify.davegallant.ca^$dnsrewrite={{ gotify_tailnet_ip }},client={{ homelab_tailnet_subnet }}"
+  - "||bedrock.davegallant.ca^$dnsrewrite={{ bedrock_lan_ip }},client={{ homelab_lan_subnet }}|{{ homelab_wifi_subnet }}"
+  - "||bedrock.davegallant.ca^$dnsrewrite={{ bedrock_tailnet_ip }},client={{ homelab_tailnet_subnet }}"
 
 # DNS policy shared by both AdGuard instances (adguard-home playbook through the
 # API; gatus playbook through adguard-secondary.yaml.j2). Anything added in the
