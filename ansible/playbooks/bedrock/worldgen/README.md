@@ -63,7 +63,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   Preview with `node preview-bunker.mjs out.png`. After placing a landmark again, or `pimp:build force`, place its
   `subway-exit-` again. After placing one of the lines or the bunker again, place everything after it in that order again:
   each closes its walls first. Wait until all the land is loaded; a fill into land that is not loaded does nothing. A new site must stay above y 24 or clear of the lines. `lab/acts/subway.mjs` rides every line.
-- Shinkansen from Bunker Central to the Great Pyramid, 80 seconds without a stop: positions and speed in
+- Shinkansen from Bunker Central to the Great Pyramid, 27 seconds without a stop: positions and speed in
   `pack/scripts/shinkansen.js`, the driver in `shinkansenlife.js`, halls and tunnel in `shinkansen.mjs`, the train in
   `guards/make-shinkansen.mjs` and its sounds in `guards/make-sounds.mjs`. The model and sounds need a restart; the driver does not.
   Place it after the subway and the bunker, in this order: `express-bunker`, `express-pyramid`, `express-1` to `express-5`, then

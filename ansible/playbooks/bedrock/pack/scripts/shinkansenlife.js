@@ -1,10 +1,10 @@
 import { world, system } from "@minecraft/server";
 import { FLOOR } from "./subway.js";
-import { ENDS, YAW, LENGTH, SIGNS, at, along, speed, lost, boards, near } from "./shinkansen.js";
+import { ENDS, TOP, YAW, LENGTH, SIGNS, at, along, speed, lost, boards, near, piece, held, PIECES } from "./shinkansen.js";
 
 // Drives the Shinkansen. Step over the yellow line beside it to get a seat; it leaves a few seconds later and runs without a stop.
 // There is one train. While nobody rides it, it is wherever somebody waits.
-const ID = "pimp:shinkansen", WAIT = 100, AHEAD = 40, IDLE = 200, SOON = 765; // blocks before the stop where the last announcement starts, so that it ends before the doors open
+const ID = "pimp:shinkansen", WAIT = 100, AHEAD = 480, IDLE = 200, SOON = 1250; // blocks before the stop where the last announcement starts, so that it ends before the doors open
 const dim = () => world.getDimension("overworld"), here = () => world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld"), say = (p, t) => p.onScreenDisplay.setActionBar(t);
 let train, end = 0, trip, leave, idleSince = 0; const behind = new Set(), astray = new Map(), named = new Set();
 // Sounds are in the resource pack (guards/make-sounds.mjs). hear: play one; quiet: stop them, for somebody who leaves early
@@ -14,14 +14,25 @@ const loaded = (a) => dim().isChunkLoaded(at(Math.max(0, Math.min(LENGTH, a)))),
 const built = (e) => loaded(ENDS[e].a) && dim().getBlock({ ...at(ENDS[e].a), y: FLOOR })?.typeId === "minecraft:deepslate_tiles";
 const face = () => train.setRotation({ x: 0, y: end === 0 ? YAW : YAW - 180 }); // the same from both ends, so nobody sees it turn
 
+// Land ahead of the train, kept loaded while somebody is on board. The names are cleared once after a start, in case the server stopped during a ride
+const area = (i) => `shinkansen${i}`, have = new Set(Array.from({ length: PIECES }, (_, i) => i));
+function hold(want) {
+  for (const i of have) if (!want.includes(i)) { try { dim().runCommand(`tickingarea remove ${area(i)}`); } catch {} have.delete(i); }
+  for (const i of want) if (!have.has(i)) { const [x1, z1, x2, z2] = piece(i); dim().runCommand(`tickingarea add ${x1} 0 ${z1} ${x2} 0 ${z2} ${area(i)} true`); have.add(i); }
+}
+// Trains left over in land that was not loaded when theirs was replaced, or from before a restart. On a ride they turn up ahead
+function sweep() { for (const e of dim().getEntities({ type: ID })) if (e.id !== train?.id) e.remove(); }
 function come(e, now) { if (train?.isValid) train.remove(); train = undefined; if (!built(e)) return; end = e; leave = undefined; idleSince = now; train = dim().spawnEntity(ID, at(ENDS[e].a)); face(); }
-function go() { leave = undefined; face(); train.triggerEvent("pimp:go"); trip = { from: ENDS[end].a, sign: end === 0 ? 1 : -1, done: 0, v: 0, people: riders().map((p) => p.id), waited: 0, since: system.currentTick }; for (const p of riders()) { hear(p, "ride"); hear(p, `welcome_${PLACE[1 - end]}`); } }
+function go() { leave = undefined; face(); train.triggerEvent("pimp:go"); trip = { from: ENDS[end].a, sign: end === 0 ? 1 : -1, done: 0, free: 0, v: 0, people: riders().map((p) => p.id), waited: 0, since: system.currentTick }; for (const p of riders()) { hear(p, "ride"); hear(p, `welcome_${PLACE[1 - end]}`); } }
 // The script owns the position. Each tick it pushes the train by exactly what is missing to where it should be next
 function drive(now) {
-  if (!train?.isValid) { trip = undefined; return; }
-  const t = trip, whole = ENDS[1].a - ENDS[0].a, reach = t.done + AHEAD + t.v * 10; let road = whole - t.done;
-  if (reach < whole && !loaded(t.from + t.sign * reach)) { road = Math.min(road, 6 + t.v * 6); t.waited++; } // the land ahead is late: slow down
-  t.v = speed(t.v, road); t.done = Math.min(whole, t.done + t.v);
+  if (!train?.isValid) { console.warn(`[pimp] shinkansen: lost at ${trip.done.toFixed()} of the way, going ${trip.v.toFixed(1)}, free to ${trip.free}`); trip = undefined; hold([]); return; }
+  if (now % 2 === 0) sweep();
+  if (now % 5 === 0) hold(held(trip.from + trip.sign * trip.done, 1 - end));
+  const t = trip, whole = ENDS[1].a - ENDS[0].a, reach = Math.min(whole, t.done + AHEAD); let road = whole - t.done, lead;
+  while (t.free < reach && loaded(t.from + t.sign * (t.free + 6))) t.free += 6;
+  if (t.free < reach) { lead = t.free - t.done; road = Math.max(0, lead - 24); if (lead < 40 * TOP) t.waited++; } // the land ahead is late: slow down
+  t.v = speed(t.v, road, lead); t.done = Math.min(whole, t.done + t.v);
   const l = train.location, want = at(t.from + t.sign * t.done), seat = train.getComponent("rideable");
   t.people = t.people.filter((id) => { const p = world.getEntity(id); if (!p?.isValid || p.dimension.id !== train.dimension.id || Math.hypot(p.location.x - l.x, p.location.z - l.z) > 40) { if (p?.isValid) quiet(p); return false; } if (!p.getComponent("riding")) seat.addRider(p); return true; }); // nobody gets out at full speed, but the World Menu may take them away
   train.clearVelocity(); train.applyImpulse({ x: want.x - l.x, y: want.y - l.y, z: want.z - l.z });
@@ -31,7 +42,7 @@ function drive(now) {
 }
 function arrive(now) {
   train.clearVelocity(); train.triggerEvent("pimp:rest"); end = 1 - end; idleSince = now; const on = riders();
-  console.warn(`[pimp] shinkansen: ${on.length} to ${ENDS[end].name} in ${(now - trip.since) / 20} s, ${trip.waited} ticks behind late land`); trip = undefined;
+  console.warn(`[pimp] shinkansen: ${on.length} to ${ENDS[end].name} in ${(now - trip.since) / 20} s, ${trip.waited} ticks behind late land`); trip = undefined; hold([]);
   train.getComponent("rideable").ejectRiders();
   on.forEach((p, i) => { quiet(p); p.teleport(spot(end, i), { dimension: dim(), rotation: { x: 0, y: YAW - 90 } }); p.playSound("random.orb"); p.onScreenDisplay.setTitle(`§b${ENDS[end].name}`, { fadeInDuration: 5, stayDuration: 40, fadeOutDuration: 10 }); });
 }
@@ -43,12 +54,12 @@ function board(players) {
   }
 }
 function rest(now, players) {
-  const at0 = [0, 1].map((e) => players.filter((p) => near(p.location, e))); if (!at0[0].length && !at0[1].length) return;
-  if (now % 20 === 0) for (const e of dim().getEntities({ type: ID })) if (e.id !== train?.id) e.remove(); // left over from before a restart
+  const at0 = [0, 1].map((e) => players.filter((p) => near(p.location, e))); if (!at0[0].length && !at0[1].length) { if (train?.isValid) train.remove(); train = undefined; return; } // before its land is unloaded with it
+  if (now % 20 === 0) sweep();
   if (!train?.isValid || !at0[end].length) return now % 10 === 0 ? come(at0[end].length ? end : 1 - end, now) : undefined;
   board(at0[end]); const on = riders();
-  if (!on.length) { if (leave !== undefined) for (const p of at0[end]) quiet(p); leave = undefined; if (at0[1 - end].length && now - idleSince > IDLE) go(); return; }
-  if (leave === undefined) { leave = now + WAIT; for (const p of at0[end]) hear(p, "melody"); } for (const p of on) say(p, `§e${ENDS[1 - end].name}: departing in ${Math.ceil((leave - now) / 20)}`); if (now >= leave) go();
+  if (!on.length) { if (leave !== undefined) for (const p of at0[end]) quiet(p); if (have.size) hold([]); leave = undefined; if (at0[1 - end].length && now - idleSince > IDLE) go(); return; }
+  if (leave === undefined) { leave = now + WAIT; hold(held(ENDS[end].a, 1 - end)); for (const p of at0[end]) hear(p, "melody"); } for (const p of on) say(p, `§e${ENDS[1 - end].name}: departing in ${Math.ceil((leave - now) / 20)}`); if (now >= leave) go();
 }
 // Walking the tunnel takes a quarter of an hour, and a player who left the game on board comes back inside it
 function rescue(now, players) {

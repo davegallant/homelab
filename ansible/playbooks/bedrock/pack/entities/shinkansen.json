@@ -9,7 +9,7 @@
     "component_groups": {
       "pimp:running": {
         "minecraft:tick_world": {
-          "radius": 6,
+          "radius": 2,
           "never_despawn": true
         }
       }
