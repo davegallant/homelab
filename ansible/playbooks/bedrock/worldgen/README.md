@@ -76,6 +76,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   has no station: a path leads through the castle's outer wall to the castle road (rebuilding the castle closes it: place this again), and the bunker's hatch is in the castle. `pack/scripts/concert.js` holds the stage, the
   songs' parts, the dances' order and `plan()`, the whole show as a list; `concertlife.js` runs it. VOXELLE and its songs are made up
   here. `guards/make-idols.mjs` draws the five (`pimp:idol`), their dances and the show's particles, `make-kpop.mjs` makes the music.
+  The crowd (`pimp:fan`, `guards/make-fans.mjs`) stands at `FANS` and dances to the group's moves; `fanMove` says who does what.
   A formation is only drawn, by the players' own games: the members' entities stay in their row. `lab/acts/concert.mjs` tries a show.
 - Snow village: `northpole.mjs`, x -25..57, z 286..369 (3,000 commands), a Christmas tree with six cottages, a rink and a sleigh.
   Place it as `northpole`; it has no station. `pack/scripts/northpole.js` says where people stand and what Santa gives, and
@@ -98,7 +99,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   only the train goes from there to the others.
 - Station signs: `pack/scripts/stationsigns.js` finds the nearest way down to a train, `stationsignlife.js` hangs a label over every
   one and adds the distance to each landmark's sign; "Find the nearest train" in the World Menu leads there with a trail of sparks.
-- "Teleport" in the World Menu is in alphabetical order. It jumps only to places in the first build (`features.js`). For every station it puts
+- "Teleport" in the World Menu is in alphabetical order. It jumps only to places in the first build and to the concert, which has no station (`features.js`). For every station it puts
   the player on board at the nearest one, and the train takes them there (`rideTo` in `shinkansenlife.js`, tried by `lab/acts/booked.mjs`).
 - Kruger National Park: `kruger.mjs` (the Sabie, Skukuza camp, the Selati bridge, a waterhole with a hide, Lake Panic, a koppie), over
   the savanna recorded in `kruger.json` and `kruger-trees.json`. `kruger-data.mjs` prints `pack/scripts/krugerdata.js`: the drive's line and

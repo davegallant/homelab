@@ -24,6 +24,13 @@ export const FORMS = {
   centre: [[-2.8, 25.6], [-2.1, 22.9], [0, 27.6], [2.1, 22.9], [2.8, 25.6]],
 };
 
+/* ---- The crowd: two blocks of fans beside the runway, with room to walk between them and along the sides ---- */
+export const FAN_LOOKS = 24, FAN_MOVES = ["idle", "sway", "clap", "jump", "wave"];
+export const FANS = [-1, 1].flatMap((side) => Array.from({ length: 7 }, (_, r) => [6.6, 9.2, 11.8].map((u, k) => ({ x: CX + 0.5 + side * (u + (r % 2 ? 0.5 : -0.1)), y: G + 1, z: 1.5 + r * 3 + (k % 2) * 0.8 })))).flat();
+// What fan n does while the group makes a move. Not all of them do the same
+const JOIN = { idle: "sway", step: "clap", point: "jump", wave: "wave", jump: "jump", heart: "wave", spin: "jump", sway: "sway", march: "clap", clap: "clap", bow: "wave" };
+export const fanMove = (n, move, song) => song * FAN_MOVES.length + FAN_MOVES.indexOf(n % 5 === 3 && move !== "idle" ? "wave" : n % 7 === 5 ? "jump" : JOIN[move]);
+
 /* ---- Songs ---- */
 // beat: ticks. parts: [name, bars, screens, [move, formation] for every two bars]
 export const SONGS = [

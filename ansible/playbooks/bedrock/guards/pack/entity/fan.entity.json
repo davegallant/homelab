@@ -1,0 +1,65 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:fan",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "fan0": "textures/entity/fans/fan0",
+        "fan1": "textures/entity/fans/fan1",
+        "fan2": "textures/entity/fans/fan2",
+        "fan3": "textures/entity/fans/fan3",
+        "fan4": "textures/entity/fans/fan4",
+        "fan5": "textures/entity/fans/fan5",
+        "fan6": "textures/entity/fans/fan6",
+        "fan7": "textures/entity/fans/fan7",
+        "fan8": "textures/entity/fans/fan8",
+        "fan9": "textures/entity/fans/fan9",
+        "fan10": "textures/entity/fans/fan10",
+        "fan11": "textures/entity/fans/fan11",
+        "fan12": "textures/entity/fans/fan12",
+        "fan13": "textures/entity/fans/fan13",
+        "fan14": "textures/entity/fans/fan14",
+        "fan15": "textures/entity/fans/fan15",
+        "fan16": "textures/entity/fans/fan16",
+        "fan17": "textures/entity/fans/fan17",
+        "fan18": "textures/entity/fans/fan18",
+        "fan19": "textures/entity/fans/fan19",
+        "fan20": "textures/entity/fans/fan20",
+        "fan21": "textures/entity/fans/fan21",
+        "fan22": "textures/entity/fans/fan22",
+        "fan23": "textures/entity/fans/fan23"
+      },
+      "geometry": {
+        "default": "geometry.pimp.fan"
+      },
+      "animations": {
+        "dance": "controller.animation.pimp.fan",
+        "d0": "animation.pimp.idol.idle.0",
+        "d1": "animation.pimp.idol.sway.0",
+        "d2": "animation.pimp.idol.clap.0",
+        "d3": "animation.pimp.idol.jump.0",
+        "d4": "animation.pimp.idol.wave.0",
+        "d5": "animation.pimp.idol.idle.1",
+        "d6": "animation.pimp.idol.sway.1",
+        "d7": "animation.pimp.idol.clap.1",
+        "d8": "animation.pimp.idol.jump.1",
+        "d9": "animation.pimp.idol.wave.1"
+      },
+      "scripts": {
+        "pre_animation": [
+          "variable.tall = 0.82 + math.mod(q.property('pimp:who') * 5, 7) * 0.03;"
+        ],
+        "scale": "variable.tall",
+        "animate": [
+          "dance"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pimp.fan"
+      ]
+    }
+  }
+}

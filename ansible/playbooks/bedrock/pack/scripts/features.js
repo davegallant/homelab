@@ -27,7 +27,7 @@ const at = (x, y, z) => ({ x: O.x + z + 0.5, y: O.y + y, z: O.z + SIZE - 1 - x +
 const HIKED = "pimp:fuji";
 const PLACES = {
   "Village square": at(24, 0, 80), "Castle courtyard": at(81, 6, 80), "Throne room": at(106, 6, 80), "Keep gallery": at(124, 65, 80),
-  Coaster: at(50, 1, 137), "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
+  Coaster: at(50, 1, 137), Concert: { x: -17.5, y: 69, z: -8.5 }, "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
 };
 const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;

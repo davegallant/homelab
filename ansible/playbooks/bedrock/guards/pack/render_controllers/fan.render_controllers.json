@@ -1,0 +1,78 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.pimp.fan": {
+      "arrays": {
+        "textures": {
+          "Array.fans": [
+            "Texture.fan0",
+            "Texture.fan1",
+            "Texture.fan2",
+            "Texture.fan3",
+            "Texture.fan4",
+            "Texture.fan5",
+            "Texture.fan6",
+            "Texture.fan7",
+            "Texture.fan8",
+            "Texture.fan9",
+            "Texture.fan10",
+            "Texture.fan11",
+            "Texture.fan12",
+            "Texture.fan13",
+            "Texture.fan14",
+            "Texture.fan15",
+            "Texture.fan16",
+            "Texture.fan17",
+            "Texture.fan18",
+            "Texture.fan19",
+            "Texture.fan20",
+            "Texture.fan21",
+            "Texture.fan22",
+            "Texture.fan23"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.fans[q.property('pimp:who')]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "bob": "q.property('pimp:who') == 0 || q.property('pimp:who') == 4 || q.property('pimp:who') == 6 || q.property('pimp:who') == 7 || q.property('pimp:who') == 8 || q.property('pimp:who') == 12 || q.property('pimp:who') == 14 || q.property('pimp:who') == 15 || q.property('pimp:who') == 16 || q.property('pimp:who') == 20 || q.property('pimp:who') == 22 || q.property('pimp:who') == 23"
+        },
+        {
+          "twintails": "q.property('pimp:who') == 4 || q.property('pimp:who') == 12 || q.property('pimp:who') == 20"
+        },
+        {
+          "long": "q.property('pimp:who') == 2 || q.property('pimp:who') == 10 || q.property('pimp:who') == 18"
+        },
+        {
+          "bow": "q.property('pimp:who') == 6 || q.property('pimp:who') == 14 || q.property('pimp:who') == 22"
+        },
+        {
+          "spikes": "q.property('pimp:who') == 1 || q.property('pimp:who') == 5 || q.property('pimp:who') == 9 || q.property('pimp:who') == 13 || q.property('pimp:who') == 17 || q.property('pimp:who') == 21"
+        },
+        {
+          "cap": "q.property('pimp:who') == 3 || q.property('pimp:who') == 7 || q.property('pimp:who') == 11 || q.property('pimp:who') == 15 || q.property('pimp:who') == 19 || q.property('pimp:who') == 23"
+        },
+        {
+          "skirt": "0"
+        },
+        {
+          "jacket": "0"
+        },
+        {
+          "shoulders": "0"
+        }
+      ]
+    }
+  }
+}

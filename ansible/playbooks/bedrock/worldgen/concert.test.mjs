@@ -35,3 +35,11 @@ test("the resource pack has all of it", () => {
   const anim = read("animations/idol.animation.json").animations; SONGS.forEach((_, k) => { for (const m of MOVES) assert(anim[`animation.pimp.idol.${m}.${k}`]); }); for (const m of MEMBERS) assert(existsSync(at(`textures/entity/idols/${m.id}.png`))); for (const p of ["beam", "confetti", "glitter"]) assert(existsSync(at(`particles/${p}.particle.json`)));
   const e = JSON.parse(readFileSync(new URL("../pack/entities/idol.json", import.meta.url), "utf8"))["minecraft:entity"].description.properties; assert.equal(e["pimp:move"].range[1], SONGS.length * MOVES.length - 1); assert.equal(e["pimp:who"].range[1], MEMBERS.length - 1);
 });
+test("the crowd stands on the floor, apart from each other, with the ways left free", async () => {
+  const { FANS, FAN_LOOKS, FAN_MOVES, fanMove } = C, { existsSync: there, readFileSync: read } = await import("node:fs"), { cells } = (await import("./concert.mjs")).concert();
+  assert(FANS.length >= 40); FANS.forEach((a, i) => { const k = (y) => `${Math.floor(a.x)},${y},${Math.floor(a.z)}`; assert(!/^(air|water)/.test(cells.get(k(68)) ?? "air"), k(68)); for (const y of [69, 70, 71]) assert(/^air/.test(cells.get(k(y)) ?? "air"), k(y));
+    const u = Math.abs(a.x - C.CX - 0.5); assert(u > 5.8 && u < 13, `${u}`); for (const b of FANS.slice(i + 1)) assert(Math.hypot(a.x - b.x, a.z - b.z) > 2); });
+  for (let n = 0; n < FANS.length; n++) SONGS.forEach((_, song) => { for (const m of MOVES) { const v = fanMove(n, m, song); assert(Number.isInteger(v) && v >= song * FAN_MOVES.length && v < (song + 1) * FAN_MOVES.length, `${m} ${v}`); } });
+  const e = JSON.parse(read(new URL("../pack/entities/fan.json", import.meta.url), "utf8"))["minecraft:entity"].description.properties; assert.equal(e["pimp:move"].range[1], SONGS.length * FAN_MOVES.length - 1); assert.equal(e["pimp:who"].range[1], FAN_LOOKS - 1);
+  for (let i = 0; i < FAN_LOOKS; i++) assert(there(new URL(`../guards/pack/textures/entity/fans/fan${i}.png`, import.meta.url)));
+});
