@@ -49,3 +49,6 @@ test("the way onward follows the track, also round corners", () => {
   assert.deepEqual(onward("yellow", 1, 183.5, 111.5), [0, 1]); assert.deepEqual(onward("yellow", -1, 127.5, 192.5), [1, 0]);
   for (const id of Object.keys(LINES)) for (const dir of [1, -1]) { const t = track(id, dir); for (let i = 0; i < t.length - 1; i++) assert.deepEqual(onward(id, dir, t[i][0] + 0.5, t[i][1] + 0.5), [t[i + 1][0] - t[i][0], t[i + 1][1] - t[i][1]]); }
 });
+test("a pressed button does not power the rails beside its post", () => { // the block under a button passes power to its neighbours
+  for (const { id, button: b } of STOPS) { if (!b) continue; for (const [i, j, l] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) assert.doesNotMatch(at(all, b.x + i, b.y - 1 + j, b.z + l) ?? "", /rail/, id); }
+});

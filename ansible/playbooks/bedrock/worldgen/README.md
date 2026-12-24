@@ -57,7 +57,8 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   carts and hatches. Floors are at y 12. Placed like the landmarks, in this order: `subway-red-north`, `subway-red-west`,
   `subway-blue-west`, `subway-blue-east`, `subway-yellow`, `subway-bunker`, then `subway-exit-<station>` for all eight.
   Preview with `node preview-bunker.mjs out.png`. After placing a landmark again, or `pimp:build force`, place its
-  `subway-exit-` again. A new site must stay above y 24 or clear of the lines. `lab/acts/subway.mjs` rides every line.
+  `subway-exit-` again. After placing one of the lines or the bunker again, place everything after it in that order again:
+  each closes its walls first. Wait until all the land is loaded; a fill into land that is not loaded does nothing. A new site must stay above y 24 or clear of the lines. `lab/acts/subway.mjs` rides every line.
 - World Builds, one add-on for another world, such as one on an iPad: `node pack-builds.mjs <folder>` writes
   `WorldBuilds.mcaddon`. `buildpack/scripts/buildings.js` lists what its menu offers: the ranch and Buckingham Palace. The
   menu builds around the player and can put the land back. It is version 2 of the older Lon Lon Ranch pack: keep its pack id

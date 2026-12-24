@@ -48,7 +48,7 @@ function line(id) {
     });
     for (const [a, b] of [[cells[0], cells[1]], [cells.at(-1), cells.at(-2)]]) c.put(2 * a[0] - b[0], F, 2 * a[1] - b[1], "polished_blackstone");
   }
-  for (const { line: l, button: b } of STOPS) if (l === id && b) { c.put(b.x, F, b.z, color); c.put(b.x, b.y, b.z, "stone_button|facing_direction=1"); }
+  for (const { line: l, button: b } of STOPS) if (l === id && b) { c.box(b.x, F, b.z, b.x, b.y - 1, b.z, color); c.put(b.x, b.y, b.z, "stone_button|facing_direction=1"); }
   for (const g of SIGNS) if (g.line === id) c.put(g.at.x, g.at.y, g.at.z, `wall_sign|facing_direction=${g.facing}`);
   return c;
 }

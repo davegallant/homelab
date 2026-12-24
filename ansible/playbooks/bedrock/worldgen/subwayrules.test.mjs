@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { press, idle, hatch, stalled } from "../pack/scripts/subwayrules.js";
+import { press, idle, hatch, stalled, sortRiders } from "../pack/scripts/subwayrules.js";
 
 test("the platform button", () => {
   assert.equal(press({ carts: [], now: 100, last: 0 }), "spawn");
@@ -25,4 +25,8 @@ test("the hatch", () => {
 });
 test("a rider who stalls between stations is sent on after three seconds", () => {
   assert.equal(stalled({ still: 59, atStop: false }), false); assert.equal(stalled({ still: 60, atStop: false }), true); assert.equal(stalled({ still: 900, atStop: true }), false);
+});
+test("only people count as riders; animals are put out", () => {
+  const kid = { typeId: "minecraft:player" }, wolf = { typeId: "minecraft:wolf" };
+  assert.deepEqual(sortRiders([kid, wolf]), { people: [kid], others: [wolf] }); assert.deepEqual(sortRiders([undefined, wolf]), { people: [], others: [wolf] });
 });

@@ -4,8 +4,10 @@
 //   Exits:  the passage at the foot of one, two blocks from the lift, as printed by: node lab/acts/subway-starts.mjs
 import { FLOOR, STOPS, STATIONS, HATCHES, SIGNS, LINES } from "./subway.js";
 export default async ({ player, world, dim, wait, check, log }) => {
-  world.gameRules.doDayLightCycle = false; world.setTimeOfDay(18000);
   const at = () => player.location, near = (x, z, d) => Math.hypot(at().x - x - 0.5, at().z - z - 0.5) < d, seat = () => player.getComponent("riding")?.entityRidingOn, carts = () => dim.getEntities({ type: "minecraft:minecart", tags: ["pimp:subway"] });
+  world.gameRules.doDayLightCycle = false;
+  const midnight = at().y < FLOOR + 5 && !Object.values(HATCHES).some((h) => Math.hypot(at().x - h.lift.x - 0.5, at().z - h.lift.z - 0.5 - 2 * h.side) < 2.5);
+  world.setTimeOfDay(midnight ? 18000 : 6000); // rides at midnight; exits at noon, as monsters roam the land above
   const go = async (x, z, ticks = 100) => { for (; ticks > 0; ticks -= 2) { const dx = x - at().x, dz = z - at().z, d = Math.hypot(dx, dz); if (d < 0.25) break; player.move(dx / d, dz / d, Math.min(1, d)); await wait(2); } player.stopMoving(); return ticks > 0; };
   player.setGameMode("Survival"); await wait(60);
   const hatch = Object.entries(HATCHES).find(([, h]) => near(h.lift.x, h.lift.z + 2 * h.side, 2.5));
@@ -26,16 +28,21 @@ export default async ({ player, world, dim, wait, check, log }) => {
   // Find the first stop of the line that starts here
   const first = STOPS.filter((s) => s.button && !STOPS.some((q) => q.next === s.station && q.line === s.line && q.dir === s.dir)).find((s) => { const p = STATIONS[s.station].platforms[s.line]; return near(p.x, p.z, 3); });
   if (!first) return check("a route starts here", false);
+  const halfway = at().z > 190; // 60.5 13 190.5 gets out halfway; 60.5 13 189.5 rides to the end
   const name = `${first.line} ${first.dir > 0 ? "out" : "back"}`, ride = STOPS.filter((s) => s.line === first.line && s.dir === first.dir);
   // A simulated player does not load the land ahead while it rides, as a real one does: keep the line loaded
   const land = LINES[first.line].corners.flatMap(([a, b], i, all) => { if (!i) return []; const [p, q] = all[i - 1], [x1, x2] = [Math.min(a, p) - 7, Math.max(a, p) + 7], [z1, z2] = [Math.min(b, q) - 7, Math.max(b, q) + 7], out = []; for (let x = x1; x <= x2; x += 144) for (let z = z1; z <= z2; z += 144) out.push([x, z, Math.min(x + 143, x2), Math.min(z + 143, z2)]); return out; });
-  land.forEach(([x1, z1, x2, z2], i) => dim.runCommand(`tickingarea add ${x1} 0 ${z1} ${x2} 0 ${z2} ride${i} true`)); await wait(200);
+  const missing = ([x1, z1, x2, z2]) => { let n = 0; for (let x = x1; ; x = Math.min(x + 16, x2)) { for (let z = z1; ; z = Math.min(z + 16, z2)) { if (!dim.isChunkLoaded({ x, y: 64, z })) n++; if (z === z2) break; } if (x === x2) return n; } };
+  for (const [i, a] of land.entries()) for (let tries = 0; tries < 6; tries++) { if (tries) { dim.runCommand(`tickingarea remove ride${i}`); await wait(20); } dim.runCommand(`tickingarea add ${a[0]} 0 ${a[1]} ${a[2]} 0 ${a[3]} ride${i} true`); let k = 0; for (; k < 12 && missing(a); k++) await wait(10); if (!missing(a)) break; }
+  check("the whole line is loaded", land.every((a) => !missing(a)), land.map(missing).join());
   const post = (s) => go(STATIONS[s.station].platforms[s.line].x + 0.5, STATIONS[s.station].platforms[s.line].z + 0.5);
-  await post(first); check(`${name}: the button works`, player.interactWithBlock(first.button)); await wait(4); player.interactWithBlock(first.button); await wait(30);
+  await post(first); check(`${name}: the button works`, player.interactWithBlock(first.button)); await wait(4); player.interactWithBlock(first.button); await wait(3);
+  check(`${name}: pressing leaves the brake on`, dim.getBlock(first.rail)?.permutation.getState("rail_data_bit") === false); await wait(27);
+  { const wolf = dim.spawnEntity("minecraft:wolf", { x: first.rail.x + 0.5, y: FLOOR + 1.5, z: first.rail.z + 0.5 }), c = carts()[0]; c?.getComponent("rideable").addRider(wolf); await wait(20); check(`${name}: an animal cannot take the cart`, c?.isValid && Math.hypot(c.location.x - first.rail.x - 0.5, c.location.z - first.rail.z - 0.5) < 2 && !c.getComponent("rideable").getRiders().length); wolf.remove(); }
   check(`${name}: two presses bring one cart`, carts().length === 1, carts().length);
   const sign = SIGNS.find((g) => g.station === first.station && g.line === first.line); check(`${name}: the sign has the name`, dim.getBlock(sign.at)?.getComponent("sign")?.getText()?.includes(STATIONS[first.station].name));
   const cart = carts()[0]; player.interactWithEntity(cart); await wait(6); check(`${name}: they can sit in it`, seat()?.id === cart?.id); if (!seat()) return;
-  if (name === "yellow back") { // get out halfway: the cart goes, the way is walkable, and the next cart gets past
+  if (name === "yellow back" && halfway) { // get out halfway: the cart goes, the way is walkable, and the next cart gets past
     await wait(200); const lost = at(); seat()?.getComponent("rideable").ejectRiders(); await wait(230); check(`${name}: an abandoned cart is cleared away`, carts().length === 0, carts().length);
     const z0 = at(), x = z0.x + 12; check(`${name}: they can walk on through the tunnel`, await go(x, 190.5, 200), `${lost.x.toFixed(0)} to ${at().x.toFixed(0)}`); return;
   }
