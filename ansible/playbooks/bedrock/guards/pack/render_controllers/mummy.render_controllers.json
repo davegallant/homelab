@@ -1,0 +1,24 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.pimp.mummy": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "q.property('pimp:king') ? Texture.king : Texture.plain"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "nemes": "q.property('pimp:king')"
+        }
+      ]
+    }
+  }
+}

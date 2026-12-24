@@ -16,5 +16,5 @@ export default async ({ player, dim, wait, check }) => {
   check("it is a desert", /desert/.test(dim.getBiome(player.location).id), dim.getBiome(player.location).id);
   await walk(11, -122); await walk(11, -103); check("climbs the steps to the entrance", Math.abs(player.location.y - G - 18) < 0.6, at());
   await walk(11, -76); check("walks down to the fork", Math.abs(player.location.y - G - 6) < 0.6, at());
-  for (const [name, x, f, z] of [["Queen's Chamber", 0, 22, 0], ["subterranean chamber", 4, -29, 7], ["summit", 3, 139, 3]]) { await go(x, f, z); check(name, Math.abs(player.location.y - G - f) < 0.6, at()); }
+  for (const [name, x, f, z] of [["Queen's Chamber", 0, 22, 0], ["subterranean chamber", 5, -29, 4], ["summit", 3, 139, 3]]) { await go(x, f, z); check(name, Math.abs(player.location.y - G - f) < 0.6, at()); }
 };

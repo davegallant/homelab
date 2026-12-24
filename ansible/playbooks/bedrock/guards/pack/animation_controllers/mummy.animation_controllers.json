@@ -1,0 +1,35 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.pimp.mummy.wake": {
+      "initial_state": "asleep",
+      "states": {
+        "asleep": {
+          "animations": [
+            "lie"
+          ],
+          "transitions": [
+            {
+              "awake": "q.property('pimp:up')"
+            }
+          ],
+          "blend_transition": 2
+        },
+        "awake": {
+          "animations": [
+            "stand",
+            {
+              "walk": "q.property('pimp:walk')"
+            }
+          ],
+          "transitions": [
+            {
+              "asleep": "!q.property('pimp:up')"
+            }
+          ],
+          "blend_transition": 2
+        }
+      }
+    }
+  }
+}

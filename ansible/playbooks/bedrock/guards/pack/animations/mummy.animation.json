@@ -1,0 +1,90 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.pimp.mummy.lie": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [
+            -90,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            4,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -50,
+            -40,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -50,
+            40,
+            0
+          ]
+        }
+      }
+    },
+    "animation.pimp.mummy.stand": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-82 + math.sin(q.anim_time * 90) * 4",
+            0,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-74 - math.sin(q.anim_time * 90) * 4",
+            0,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            6,
+            0,
+            "math.sin(q.anim_time * 90) * 6"
+          ]
+        }
+      }
+    },
+    "animation.pimp.mummy.walk": {
+      "loop": true,
+      "animation_length": 1.6,
+      "bones": {
+        "root": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(q.anim_time * 225) * 4"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.cos(q.anim_time * 225) * 24",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.cos(q.anim_time * 225) * -24",
+            0,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

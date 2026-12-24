@@ -1,0 +1,32 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pimp:mummy",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "plain": "textures/entity/mummy",
+        "king": "textures/entity/mummy_king"
+      },
+      "geometry": {
+        "default": "geometry.pimp.mummy"
+      },
+      "animations": {
+        "lie": "animation.pimp.mummy.lie",
+        "stand": "animation.pimp.mummy.stand",
+        "walk": "animation.pimp.mummy.walk",
+        "wake": "controller.animation.pimp.mummy.wake"
+      },
+      "scripts": {
+        "animate": [
+          "wake"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pimp.mummy"
+      ]
+    }
+  }
+}

@@ -2,7 +2,8 @@
 // x and z count from the middle, north is -z. Heights f count from the sand: f 0 is the ground, people stand on it at f 1.
 // The passages follow the real survey (entrance 17 m up, slopes of 1 in 2), but are wide enough to walk and lie side by side.
 import { readFileSync } from "node:fs";
-import { GROUND as G, ORIGIN as O, HALF } from "../pack/scripts/pyramid.js";
+import { GROUND as G, ORIGIN as O, HALF, ROOMS } from "../pack/scripts/pyramid.js";
+import { COFFINS } from "../pack/scripts/mummies.js";
 import { gridBoxes } from "./colosseum.mjs";
 
 const EDGE = 22, PAD = HALF + 14, NORTH = -150, X0 = -PAD - EDGE, Z0 = NORTH - EDGE, W = 2 * (PAD + EDGE) + 1, D = PAD + EDGE - Z0 + 1, LOW = -36, HIGH = 150, H = HIGH - LOW + 1;
@@ -15,7 +16,7 @@ const outside = (x, z) => Math.min(Math.hypot(Math.max(Math.abs(x) - PAD, 0), Ma
 
 // Where people walk. Slopes: feet height at each z, in halves
 const between = (a, b) => (z) => a[1] + ((z - a[0]) * (b[1] - a[1])) / (b[0] - a[0]);
-export const ROOMS = { subterranean: [-3, 11, -29, 3, 10], queen: [-3, 3, 22, -3, 2], king: [-2, 8, 44, 12, 17] }; // x1, x2, feet f, z1, z2
+export { ROOMS };
 const SLOPES = [
   [10, 12, -102, -78, between([-102, 18], [-78, 6]), 5], [10, 12, -77, -74, () => 6, 4], [10, 12, -73, -4, between([-74, 6], [-4, -29]), 5], [10, 12, -3, 2, () => -29, 4], // descending
   [6, 9, -78, -74, () => 6, 4], [6, 8, -73, -42, between([-74, 6], [-42, 22]), 5], // ascending
@@ -33,6 +34,13 @@ export const climb = () => {
   }
   return { steps, corners };
 };
+
+// The closed coffins on their own, so that they can be placed in a pyramid that already stands
+export function coffins() {
+  const boxes = []; for (const c of COFFINS) { const f = ROOMS[c.room][2], add = (x1, f1, z1, x2, f2, z2, b) => boxes.push([O.x + x1, G + f1, O.z + z1, O.x + x2, G + f2, O.z + z2, b]);
+    add(c.x - 1, f, c.z, c.x + 1, f, c.z + 3, c.rim); add(c.x, f, c.z + 1, c.x, f, c.z + 2, "air"); add(c.x - 1, f + 1, c.z, c.x + 1, f + 1, c.z + 3, `${c.lid}|minecraft:vertical_half=bottom`); }
+  const on = (i) => boxes.map((b) => b[i]); return { boxes, bounds: { min: [0, 1, 2].map((i) => Math.min(...on(i))), max: [3, 4, 5].map((i) => Math.max(...on(i))) } };
+}
 
 export function pyramid() {
   const grid = new Uint8Array(W * D * H), names = ["", "air"], ids = new Map([["air", 1]]), i3 = (x, f, z) => ((f - LOW) * D + z - Z0) * W + x - X0, inside = (x, f, z) => x >= X0 && x < X0 + W && z >= Z0 && z < Z0 + D && f >= LOW && f <= HIGH;
@@ -74,9 +82,9 @@ export function pyramid() {
   for (const [x1, x2, z1, z2, t, high] of hollow) { const f = Math.floor(t); box(x1, f, z1, x2, f + high - 1, z2, "air"); }
   { const { z1, z2, top } = GALLERY; for (let z = z1; z <= z2; z++) { const f = Math.floor(top(z)); box(5, f, z, 9, f + 5, z, "air"); box(6, f + 6, z, 8, f + 7, z, "air"); box(7, f + 8, z, 7, f + 8, z, "air"); for (const x of [5, 9]) put(x, f, z, SMOOTH); } }
   for (const [x1, x2, z1, z2, t] of [...hollow, ...Array.from({ length: GALLERY.z2 - GALLERY.z1 + 1 }, (_, i) => [6, 8, GALLERY.z1 + i, GALLERY.z1 + i, GALLERY.top(GALLERY.z1 + i)])]) if (t % 1) box(x1, Math.floor(t), z1, x2, Math.floor(t), z2, STEP);
-  // The Queen's Chamber has a pointed roof and a niche; the King's has its empty granite sarcophagus at the west end
+  // The Queen's Chamber has a pointed roof and a niche. The coffins hold the mummies of ../pack/scripts/mummies.js
   { const [x1, x2, f, z1, z2] = ROOMS.queen; for (let x = x1; x <= x2; x++) { put(x, f + 5, z1, STONE); put(x, f + 5, z2, STONE); put(x, f + 6, -1, "air"); put(x, f + 6, 0, "air"); } box(x2 + 1, f, -1, x2 + 1, f + 3, 0, "air"); }
-  { const f = ROOMS.king[2]; box(0, f, 13, 1, f, 16, "granite"); box(0, f + 1, 13, 1, f + 1, 16, "granite_slab|minecraft:vertical_half=bottom"); box(0, f + 1, 14, 1, f + 1, 15, "air"); box(0, f, 14, 1, f, 15, "air"); }
+  for (const [x1, y1, z1, x2, y2, z2, b] of coffins().boxes) box(x1 - O.x, y1 - G, z1 - O.z, x2 - O.x, y2 - G, z2 - O.z, b);
   /* ---- The entrance: steps up the north face, great gabled stones above it, and a lit path ---- */
   box(9, 1, -104, 13, 17, -102, STONE); box(10, 18, -104, 12, 22, -102, "air");
   for (const x of [9, 13]) box(x, 18, -102, x, 21, -99, CUT); box(9, 22, -101, 13, 22, -99, CUT); for (let k = 0; k < 3; k++) { box(9 + k, 23 + k, -100, 13 - k, 23 + k, -98, SMOOTH); }

@@ -48,6 +48,9 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   south-west of the castle, x -3333..-3031, z 2742..3065, because only the game's own deserts have desert weather and mobs.
   There is no road: use the World Menu. Inside are the passages and three chambers; outside, a stair winds from the entrance side to
   the top. `pyramid.json` is the ground from before. The desert temple north-west of it is the game's own.
+  Five coffins hold mummies, King Khufu among them, that wake when someone comes close and never hurt anybody:
+  `pack/scripts/mummies.js` (coffins and behaviour), `mummylife.js`, and their looks in `guards/make-mummy.mjs`, in the same resource
+  pack as the guards. `coffins` places only the coffins. A change of looks needs a restart, new behaviour does not.
 - Roads and bridges between the sites: `roads.mjs`, placed like the landmarks as `road-west` (Colosseum to the castle's west
   gate and village), `road-east` (east gate to the CN Tower and over the lake to the ranch), `road-coast`, and
   `road-chateau` (ranch gate along the lake and up the grand staircase to Terrasse Dufferin; its ground is in

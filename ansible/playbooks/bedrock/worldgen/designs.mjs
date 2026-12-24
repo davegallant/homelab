@@ -3,12 +3,12 @@ import { LANDMARKS, Cells, boxes, bounds } from "./landmarks.mjs";
 import { colosseum } from "./colosseum.mjs";
 import { palace } from "./palace.mjs";
 import { frontenac } from "./frontenac.mjs";
-import { pyramid } from "./pyramid.mjs";
+import { pyramid, coffins } from "./pyramid.mjs";
 import { ROADS } from "./roads.mjs";
 import { SUBWAY, section } from "./subway.mjs";
 import { UNDER } from "./bunker.mjs";
 import { dig } from "./underground.mjs";
-const WHOLE = { colosseum, palace, frontenac, pyramid };
+const WHOLE = { colosseum, palace, frontenac, pyramid, coffins };
 export const NAMES = [...Object.keys(LANDMARKS), ...Object.keys(WHOLE), ...Object.keys(ROADS).map((r) => `road-${r}`), ...[...Object.keys(SUBWAY), ...Object.keys(UNDER)].map((s) => `subway-${s}`)];
 export function design(name) {
   if (Object.hasOwn(WHOLE, name)) { const c = WHOLE[name](); return { boxes: c.boxes, bounds: c.bounds, areas: areas(c.bounds) }; }
