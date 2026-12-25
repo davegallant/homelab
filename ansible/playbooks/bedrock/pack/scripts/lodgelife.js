@@ -18,7 +18,7 @@ const floorOf = (id) => (id === "river" ? G : id === "cub" ? G + 8 : TOP) + 1, o
 const touches = (l, q) => far(l, q) < 1 && l.y > q.y - 2.1 && l.y < q.y + 1; // in the river also from below
 function raft(id) { const r = RIDES[id], e = dim().spawnEntity(RAFT, r.at(0)); e.setProperty("pimp:ride", IDS.indexOf(id)); e.setRotation({ x: 0, y: r.turn(0) }); return e; }
 function rest(now, players) {
-  const known = new Set([...[...waiting.values()].map((w) => w.e.id), ...runs.map((r) => r.e.id), ...(tail?.rafts ?? []).map((r) => r.e.id)]); if (now % 40 === 0) for (const e of dim().getEntities({ type: RAFT })) if (!known.has(e.id)) e.remove();
+  const known = new Set([...[...waiting.values()].map((w) => w.e.id), ...runs.map((r) => r.e.id)]); if (now % 40 === 0) for (const e of dim().getEntities({ type: RAFT })) if (!known.has(e.id)) e.remove();
   for (const id of IDS) {
     if (RIDES[id].capsule) continue; const [x, z] = RIDES[id].pad, by = players.filter((p) => far(p.location, { x, z }) < 24), w = waiting.get(id); if (!by.length) { if (w) { if (w.e.isValid) w.e.remove(); waiting.delete(id); } continue; }
     if (!w?.e.isValid) { if (!w || now > w.next) waiting.set(id, { e: raft(id), next: now + 40 }); continue; }
@@ -30,9 +30,9 @@ function rest(now, players) {
 }
 // A player's game can drop them out of the seat on the way: they are put back, or the raft would vanish under them. In the river
 // whoever sneaks may get off, and whoever is far away was taken there by something else
-function keep(t, quiet) {
+function keep(t) {
   if (!t.e.isValid) return; const l = t.e.location, seat = t.e.getComponent("rideable");
-  t.people = t.people.filter((id) => { const p = world.getEntity(id); if (!p?.isValid || p.dimension.id !== t.e.dimension.id || Math.hypot(p.location.x - l.x, p.location.y - l.y, p.location.z - l.z) > 8) return false; if (p.getComponent("riding")) return true; if (RIDES[t.id].loop && p.isSneaking) return false; if (!t.lost && !quiet) { t.lost = true; console.warn(`[pimp] lodge: back into the raft on the ${RIDES[t.id].name}, ${t.s.toFixed(1)} blocks down, sneaking ${p.isSneaking}, jumping ${p.isJumping}`); } seat.addRider(p); return true; });
+  t.people = t.people.filter((id) => { const p = world.getEntity(id); if (!p?.isValid || p.dimension.id !== t.e.dimension.id || Math.hypot(p.location.x - l.x, p.location.y - l.y, p.location.z - l.z) > 8) return false; if (p.getComponent("riding")) return true; if (RIDES[t.id].loop && p.isSneaking) return false; if (!t.lost) { t.lost = true; console.warn(`[pimp] lodge: back into the raft on the ${RIDES[t.id].name}, ${t.s.toFixed(1)} blocks down, sneaking ${p.isSneaking}, jumping ${p.isJumping}`); } seat.addRider(p); return true; });
 }
 // As with the boat at Niagara, the script owns the position: each tick it pushes the raft by what is missing to where it should be next
 function run(t, now) {
@@ -52,13 +52,13 @@ function hatch(open, shut) { // the floor open or closed, the doorway shut or fr
 function plunge(now, players) {
   if (!tail) {
     if (now % 10) return; const on = players.filter((p) => !p.getComponent("riding") && inside(p.location, TOP + 0.5)); if (now % 40 === 0 && dim().getBlock({ x: C.x1, y: TOP, z: C.z1 })?.typeId !== `minecraft:${C.floor}`) hatch(false, false); // a restart in the middle of a drop
-    if (!on.length) return; tail = { at: now + 15, rafts: [] }; hatch(false, true); // everybody sits in a raft from the start, two in each
-    for (let i = 0; i < on.length; i += 2) { const t = { id: "drop", e: raft("drop"), s: 0, v: 0.1, people: on.slice(i, i + 2).map((p) => p.id) }; t.e.setRotation({ x: 0, y: 0 }); tail.rafts.push(t); }
+    if (!on.length) return; tail = { at: now + 15 }; hatch(false, true); for (const p of on) p.teleport({ ...MOUTH, x: MOUTH.x + (Math.random() - 0.5) * (on.length > 1 ? 1 : 0) }, { dimension: dim(), rotation: { x: 0, y: -90 } });
     for (const p of on) say(p, "§cWolf Tail: cross your arms!"); return;
   }
-  const t = now - tail.at, on = players.filter((p) => inside(p.location, C.catch - 6)); if (t === 0) play("count", MOUTH); for (const r of tail.rafts) keep(r, true);
+  const t = now - tail.at, on = players.filter((p) => inside(p.location, C.catch - 6)); if (t === 0) play("count", MOUTH);
   if (t >= 0 && t < C.count && t % 20 === 0) for (const p of on) p.onScreenDisplay.setTitle(`§c${3 - t / 20}`, { fadeInDuration: 0, stayDuration: 16, fadeOutDuration: 4 });
-  if (t === C.count) { hatch(true, true); runs.push(...tail.rafts); tail.rafts = []; play("rush", MOUTH); for (const p of on) { p.addEffect("resistance", 100, { amplifier: 4, showParticles: false }); p.onScreenDisplay.setTitle("§cAWOOOOO!", { fadeInDuration: 0, stayDuration: 16, fadeOutDuration: 6 }); } } // nobody is hurt, even if they fall out
+  if (t === C.count) { hatch(true, true); for (let i = 0; i < on.length; i += 2) { const two = on.slice(i, i + 2), e = raft("drop"); e.setRotation({ x: 0, y: 0 }); for (const p of two) e.getComponent("rideable").addRider(p); runs.push({ id: "drop", e, s: 0, v: 0.1, people: two.map((p) => p.id) }); } // a body slide: what carries them cannot be seen
+    play("rush", MOUTH); for (const p of on) { p.addEffect("resistance", 100, { amplifier: 4, showParticles: false }); p.onScreenDisplay.setTitle("§cAWOOOOO!", { fadeInDuration: 0, stayDuration: 16, fadeOutDuration: 6 }); } } // nobody is hurt, even if they fall out
   if (t >= C.count + C.open && !players.some((p) => inside(p.location, C.catch - 1))) { hatch(false, false); tail = undefined; }
 }
 

@@ -28,8 +28,8 @@ for (const r of Object.values(RIDES)) {
   r.next = (v, d) => { if (r.loop) return Math.min(r.fast, v + 0.01, 0.03 + Math.max(0, s - d) * 0.1); const fall = (at(d).y - at(d + 1).y); if (r.capsule) return Math.max(0.14, Math.min(r.fast, fall > 0.7 ? v + 0.09 : v * 0.98, 0.14 + Math.max(0, s - 0.5 - d) * 0.11)); /* a real fall */ return Math.max(0.14, Math.min(r.fast, v + fall * 0.045 - v * 0.012 + (v < 0.2 ? 0.01 : 0), 0.14 + Math.max(0, s - 0.5 - d) * 0.09)); };
   r.ticks = (() => { let d = 0, v = 0.1, n = 0; while (d < s - 0.05 && n < 4000) { v = r.next(v, d); d += v; n++; } return n; })();
 }
-// Wolf Tail begins with a real fall: whoever stands in the capsule hears "three, two, one", and then the floor is gone. A raft catches
-// them on the way down, at height catch
+// Wolf Tail begins with a real fall: whoever stands in the capsule hears "three, two, one", and then the floor is gone. It is a
+// body slide: the raft that carries them cannot be seen. Below height catch the capsule may close again
 export const CAPSULE = { x1: -659, x2: -657, z1: 501, z2: 503, y: TOP, floor: "red_concrete", door: { x: -656, z: 502 }, glass: "red_stained_glass", count: 60, open: 45, catch: 116 };
 export const nearRide = (r, l) => { let best = 1e9; for (const q of r.way) best = Math.min(best, Math.hypot(q[1] - l.x, q[2] - l.y, q[3] - l.z)); return best; };
 
