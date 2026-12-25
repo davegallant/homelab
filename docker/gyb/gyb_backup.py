@@ -31,13 +31,16 @@ MAX_STALLED = 2
 
 
 def message_count(path: Path) -> int:
-    """Count the messages in a database, raising sqlite3.Error if it is damaged."""
+    """Count distinct messages, raising sqlite3.Error if the database is damaged.
+
+    gyb can leave several rows in `messages` for one message after an error.
+    """
     database = sqlite3.connect(path)
     try:
         result = database.execute("PRAGMA integrity_check").fetchone()[0]
         if result != "ok":
             raise sqlite3.DatabaseError(result)
-        return database.execute("SELECT count(*) FROM messages").fetchone()[0]
+        return database.execute("SELECT count(*) FROM uids").fetchone()[0]
     finally:
         database.close()
 

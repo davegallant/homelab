@@ -2,8 +2,8 @@
 
 [Got Your Back](https://github.com/GAM-team/got-your-back) copies new Gmail to
 TrueNAS every Saturday at 22:00 Toronto time. It replaced a manual LXC in
-December 2026. Mail deleted in Gmail stays in the backup. Chats are not
-included.
+December 2026. Mail deleted in Gmail stays in the backup. Chats, Spam
+and Trash are not included.
 
 ## Storage
 
@@ -15,11 +15,11 @@ job sends it off-site ([restic](../../../truenas/restic/README.md)).
 
 SQLite is unsafe on NFS, so the image's wrapper
 (`docker/gyb/gyb_backup.py`) runs gyb against a local copy of the database and
-replaces the one on the NAS only after checking it. A run that is killed midway
-leaves the old database in place, and the next run fetches those messages
-again.
+replaces the one on the NAS only after checking it, after each pass. A run that
+is killed midway leaves the last checked database in place, and the next run
+fetches the rest.
 
-Gmail allows this project about 250 downloads a minute. gyb goes faster and
+Gmail allows this project about 150 downloads a minute. gyb goes faster and
 skips what Gmail refuses, so the wrapper runs it again each minute until nothing
 is missing. To stay within the limit it does not refresh labels: each message
 keeps the labels it had when it was first saved.
@@ -32,14 +32,16 @@ wrong or empty share from starting a new full backup. The Job retries once.
 
 Grafana's `gyb_backup_stale` rule notifies through Gotify when the last success
 is older than 7 days 6 hours, or the CronJob is suspended or gone. A failed or
-missed Saturday run therefore alerts early on Sunday. Start with the last Job:
+missed Saturday run therefore alerts early on Sunday, unless a manual run
+succeeded since the previous Saturday. Start with the last Job:
 
 ```sh
 kubectl -n gyb get jobs
 kubectl -n gyb logs job/<job>
 ```
 
-Run a backup now:
+Run a backup now, but only when no other gyb Job is active: `Forbid` does not
+cover manual Jobs, and two runs would write the same database.
 
 ```sh
 kubectl -n gyb create job --from=cronjob/gyb gyb-manual-$(date +%s)
@@ -67,7 +69,7 @@ echo "e38d6fbf875d6775e4335dbe6a60744ecffe0c1c97a04c59c31c5f52b52eaff4  gyb-1.95
 tar xf gyb-1.95-linux-x86_64-glibc2.35.tar.xz
 docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/config" \
   --tmpfs /tmp:exec --entrypoint /config/gyb/gyb \
-  ghcr.io/davegallant/homelab-gyb:1.97-2 \
+  ghcr.io/davegallant/homelab-gyb:1.97-3 \
   --email <address> --action count --config-folder /config
 ```
 
@@ -102,4 +104,4 @@ kubectl apply -f kubernetes/apps/gyb/namespace.yaml -f kubernetes/apps/gyb/stora
 To update gyb, change its version and checksum in `docker/gyb/Dockerfile` and
 the tag in the `publish-gyb` recipe, run `just publish-gyb`, then set the new
 tag and digest in `values.production.yaml` and `chart/values.yaml` and sync the
-`gyb` Application. Increase the `-2` suffix when only the wrapper changes.
+`gyb` Application. Increase the `-3` suffix when only the wrapper changes.

@@ -1,3 +1,4 @@
+import datetime
 import importlib.util
 import sqlite3
 import stat
@@ -26,7 +27,8 @@ def add(name):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("Subject: new")
     with sqlite3.connect(folder / "msg-db.sqlite") as database:
-        database.execute("INSERT INTO messages (message_filename) VALUES (?)", (name,))
+        row = database.execute("INSERT INTO messages (message_filename) VALUES (?)", (name,)).lastrowid
+        database.execute("REPLACE INTO uids (message_num, uid) VALUES (?, ?)", (row, path.stem))
 """
 
 
@@ -47,7 +49,9 @@ class GybBackupTests(unittest.TestCase):
         (self.mail / "2020/1/1/old.eml").write_text("Subject: old")
         with sqlite3.connect(self.mail / "msg-db.sqlite") as database:
             database.execute("CREATE TABLE messages (message_num INTEGER PRIMARY KEY, message_filename TEXT)")
+            database.execute("CREATE TABLE uids (message_num INTEGER, uid TEXT PRIMARY KEY)")
             database.execute("INSERT INTO messages (message_filename) VALUES ('2020/1/1/old.eml')")
+            database.execute("INSERT INTO uids VALUES (1, 'old')")
 
     def run_with(self, body):
         gyb = self.root / "gyb"
@@ -71,10 +75,13 @@ class GybBackupTests(unittest.TestCase):
             assert (config / "client_secrets.json").read_text() == "client"
             assert (config / "someone@example.com.cfg").read_text() == "token"
             assert (config / "lastcheck.txt").read_text().isdigit()
+            year = str(__import__("datetime").datetime.now(__import__("datetime").timezone.utc).year)
+            assert (folder / year).is_symlink()
             print("GYB needs to backup 1 messages")
-            add("2026/7/4/new.eml")
+            add(f"{year}/7/4/new.eml")
         """), 0)
-        self.assertTrue((self.mail / "2026/7/4/new.eml").is_file())
+        year = datetime.datetime.now(datetime.timezone.utc).year
+        self.assertTrue((self.mail / f"{year}/7/4/new.eml").is_file())
         self.assertEqual(self.published(), 2)
 
     def test_refuses_when_database_is_missing(self):
@@ -103,6 +110,15 @@ class GybBackupTests(unittest.TestCase):
                 add(f"2026/7/4/new{saved}.eml")
         """), 0)
         self.assertEqual(self.published(), 4)
+
+    def test_duplicate_rows_do_not_hide_a_missing_message(self):
+        # gyb repeats a whole batch when one message cannot be written.
+        self.seed()
+        self.assertEqual(self.run_with("""
+            print("GYB needs to backup 2 messages")
+            for _ in range(10):
+                add("2026/7/4/new.eml")
+        """), 1)
 
     def test_stops_when_a_pass_saves_nothing(self):
         self.seed()
@@ -146,7 +162,7 @@ class GybBackupTests(unittest.TestCase):
         self.assertEqual(self.run_with("""
             print("GYB needs to backup 0 messages")
             with sqlite3.connect(folder / "msg-db.sqlite") as database:
-                database.execute("DELETE FROM messages")
+                database.execute("DELETE FROM uids")
         """), 1)
         self.assertEqual((self.mail / "msg-db.sqlite").read_bytes(), before)
 
