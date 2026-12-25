@@ -92,6 +92,15 @@ publish-tailnet-caddy:
         --label org.opencontainers.image.source=https://github.com/davegallant/homelab \
         docker/tailnet-caddy
 
+# Build and publish the Gmail backup image to GitHub Container Registry
+publish-gyb:
+    docker buildx build \
+        --platform linux/amd64 \
+        --push \
+        --tag ghcr.io/davegallant/homelab-gyb:1.97-1 \
+        --label org.opencontainers.image.source=https://github.com/davegallant/homelab \
+        docker/gyb
+
 # Build and publish the Anki sync server image to GitHub Container Registry
 publish-anki-sync-server:
     docker buildx build \
