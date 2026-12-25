@@ -13,7 +13,7 @@ export const TOP = 125, BOWL = { x: -671.5, z: 533, r: 4.6, y1: 113.2, y2: 119 }
 export const RIDES = {
   tornado: { name: "Howling Tornado", colour: "§e", tube: 6, closed: true, blocks: ["yellow_concrete", "purple_concrete"], glass: ["yellow", "purple"], pad: [-650, 497], fast: 0.72,
     pts: [[-652, TOP + 1.1, 497.5], [-658, TOP + 0.8, 497.5], [-665, TOP - 0.6, 497.5], [-672, TOP - 2.6, 501], [-676, TOP - 4, 509], [-677.6, TOP - 5, 519], [-677.2, TOP - 5.7, 527], ...coil([BOWL.x, BOWL.z], 180, -2.5, 4.6, 1.3, BOWL.y2, BOWL.y1), [-669.4, 112.2, 533.4], [-665, 111, 533], [-661, G + 1, 530.5], [-659.5, G + 0.95, 526], [-659.5, G + 0.95, 522]] },
-  drop: { name: "Wolf Tail", colour: "§c", tube: 0, closed: true, capsule: true, blocks: ["red_concrete", "black_concrete"], glass: ["red", "orange"], pad: [-658, 502], fast: 0.95,
+  drop: { name: "Wolf Tail", colour: "§c", tube: 0, closed: true, capsule: true, blocks: ["red_concrete", "black_concrete"], glass: ["red", "orange"], pad: [-658, 502], fast: 1.5,
     pts: [[-657.5, TOP + 1.05, 502.5], [-657.5, 122, 502.5], [-657.5, 118, 502.5], [-657.5, 114.5, 502.5], [-657.5, 112, 503.3], [-657.7, G + 1.6, 505.6], [-658.3, G + 1, 508.5], [-659.5, G + 0.95, 512], [-659.5, G + 0.95, 517]] },
   rapids: { name: "Raccoon Rapids", colour: "§b", tube: 4, closed: false, blocks: ["light_blue_concrete", "lime_concrete"], pad: [-646, 498], fast: 0.6,
     pts: [[-644, TOP + 1.1, 498.4], [-638, TOP + 0.8, 498.4], [-633, TOP + 0.3, 498.4], ...coil([-630, 502], -90, 2.25, 3.6, 3.6, TOP, 111.6), [-626.8, G + 1.6, 507], [-628, G + 0.95, 511], [-629.5, G + 0.95, 514]] },
@@ -25,7 +25,7 @@ for (const r of Object.values(RIDES)) {
   // Faster where it goes down; every ride brakes in its pool
   const at = (d) => { let a = 0, b = r.way.length - 1; d = Math.max(0, Math.min(s, d)); while (b - a > 1) { const m = (a + b) >> 1; if (r.way[m][0] <= d) a = m; else b = m; } const p = r.way[a], q = r.way[b], f = (d - p[0]) / (q[0] - p[0] || 1); return { x: p[1] + (q[1] - p[1]) * f, y: p[2] + (q[2] - p[2]) * f, z: p[3] + (q[3] - p[3]) * f }; };
   r.at = at; r.turn = (d) => { const a = at(d - 0.8), b = at(d + 0.8); return (Math.atan2(a.x - b.x, b.z - a.z) * 180) / Math.PI; };
-  r.next = (v, d) => { if (r.loop) return Math.min(r.fast, v + 0.01, 0.03 + Math.max(0, s - d) * 0.1); const fall = (at(d).y - at(d + 1).y); return Math.max(0.14, Math.min(r.fast, v + fall * 0.045 - v * 0.012 + (v < 0.2 ? 0.01 : 0), 0.14 + Math.max(0, s - 0.5 - d) * 0.09)); };
+  r.next = (v, d) => { if (r.loop) return Math.min(r.fast, v + 0.01, 0.03 + Math.max(0, s - d) * 0.1); const fall = (at(d).y - at(d + 1).y); if (r.capsule) return Math.max(0.14, Math.min(r.fast, fall > 0.7 ? v + 0.09 : v * 0.98, 0.14 + Math.max(0, s - 0.5 - d) * 0.11)); /* a real fall */ return Math.max(0.14, Math.min(r.fast, v + fall * 0.045 - v * 0.012 + (v < 0.2 ? 0.01 : 0), 0.14 + Math.max(0, s - 0.5 - d) * 0.09)); };
   r.ticks = (() => { let d = 0, v = 0.1, n = 0; while (d < s - 0.05 && n < 4000) { v = r.next(v, d); d += v; n++; } return n; })();
 }
 // Wolf Tail begins with a real fall: whoever stands in the capsule hears "three, two, one", and then the floor is gone. A raft catches
@@ -38,7 +38,7 @@ export const LANDING = [{ x1: -662, z1: 508, x2: -657, z2: 533 }, { x1: -633, z1
 export const WAVES = { x1: -662, z1: 543, x2: -641, z2: 556, deep: 5 }; // deep in the west, a beach in the east
 export const depth = (x) => Math.max(0, Math.min(WAVES.deep, Math.ceil(((WAVES.x2 - 2 - x) / (WAVES.x2 - 4 - WAVES.x1)) * WAVES.deep))); // blocks of water at x
 export const TUBS = [{ x: -631, z: 548, r: 3 }, { x: -634, z: 565, r: 3 }, { x: -645, z: 565, r: 3 }]; // one inside, two under the stars
-export const BUCKET = { x1: -637, z1: 526, x2: -633, z2: 530, y: 122, every: 1100 }; // it tips over whoever stands below
+export const BUCKET = { x1: -637, z1: 526, x2: -633, z2: 530, y: 122, every: 500 }; // it tips over whoever stands below, and sooner if somebody does
 export const LIFT = { x: -654, z: 505, to: { x: -648.5, y: TOP + 1, z: 500.5 } }; // the lime pad at the foot of the slide tower
 /* ---- Rooms ---- */
 export const BOUNCE = { x1: -621, z1: 499, x2: -604, z2: 508 }, ARCADE = { x1: -621, z1: 544, x2: -613, z2: 553 }, SHOP = { x1: -611, z1: 544, x2: -604, z2: 553 };

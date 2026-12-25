@@ -12,13 +12,13 @@ const built = () => is({ x: LIFT.x, y: G, z: LIFT.z }, "lime_concrete") || is({ 
 let up = false;
 
 /* ---- Rafts: one waits at each pad while somebody is near; it leaves with whoever sits in it, and the next one comes ---- */
-const waiting = new Map(), runs = [], off = new Map(IDS.map((id) => [id, new Map()])); // off: when somebody was last seen in a seat there
+let tail; const waiting = new Map(), runs = [], off = new Map(IDS.map((id) => [id, new Map()])); // off: when somebody was last seen in a seat there
 const riders = (e) => (e?.isValid ? e.getComponent("rideable")?.getRiders() ?? [] : []).filter((q) => q.typeId === "minecraft:player");
 const floorOf = (id) => (id === "river" ? G : id === "cub" ? G + 8 : TOP) + 1, onPad = (l, id) => { const [x, z] = RIDES[id].pad; return Math.abs(l.x - x - 0.5) < 1 && Math.abs(l.z - z - 0.5) < 1 && Math.abs(l.y - floorOf(id)) < 1; };
 const touches = (l, q) => far(l, q) < 1 && l.y > q.y - 2.1 && l.y < q.y + 1; // in the river also from below
 function raft(id) { const r = RIDES[id], e = dim().spawnEntity(RAFT, r.at(0)); e.setProperty("pimp:ride", IDS.indexOf(id)); e.setRotation({ x: 0, y: r.turn(0) }); return e; }
 function rest(now, players) {
-  const known = new Set([...[...waiting.values()].map((w) => w.e.id), ...runs.map((r) => r.e.id)]); if (now % 40 === 0) for (const e of dim().getEntities({ type: RAFT })) if (!known.has(e.id)) e.remove();
+  const known = new Set([...[...waiting.values()].map((w) => w.e.id), ...runs.map((r) => r.e.id), ...(tail?.rafts ?? []).map((r) => r.e.id)]); if (now % 40 === 0) for (const e of dim().getEntities({ type: RAFT })) if (!known.has(e.id)) e.remove();
   for (const id of IDS) {
     if (RIDES[id].capsule) continue; const [x, z] = RIDES[id].pad, by = players.filter((p) => far(p.location, { x, z }) < 24), w = waiting.get(id); if (!by.length) { if (w) { if (w.e.isValid) w.e.remove(); waiting.delete(id); } continue; }
     if (!w?.e.isValid) { if (!w || now > w.next) waiting.set(id, { e: raft(id), next: now + 40 }); continue; }
@@ -30,9 +30,9 @@ function rest(now, players) {
 }
 // A player's game can drop them out of the seat on the way: they are put back, or the raft would vanish under them. In the river
 // whoever sneaks may get off, and whoever is far away was taken there by something else
-function keep(t) {
+function keep(t, quiet) {
   if (!t.e.isValid) return; const l = t.e.location, seat = t.e.getComponent("rideable");
-  t.people = t.people.filter((id) => { const p = world.getEntity(id); if (!p?.isValid || p.dimension.id !== t.e.dimension.id || Math.hypot(p.location.x - l.x, p.location.y - l.y, p.location.z - l.z) > 8) return false; if (p.getComponent("riding")) return true; if (RIDES[t.id].loop && p.isSneaking) return false; if (!t.lost) { t.lost = true; console.warn(`[pimp] lodge: back into the raft on the ${RIDES[t.id].name}, ${t.s.toFixed(1)} blocks down, sneaking ${p.isSneaking}, jumping ${p.isJumping}`); } seat.addRider(p); return true; });
+  t.people = t.people.filter((id) => { const p = world.getEntity(id); if (!p?.isValid || p.dimension.id !== t.e.dimension.id || Math.hypot(p.location.x - l.x, p.location.y - l.y, p.location.z - l.z) > 8) return false; if (p.getComponent("riding")) return true; if (RIDES[t.id].loop && p.isSneaking) return false; if (!t.lost && !quiet) { t.lost = true; console.warn(`[pimp] lodge: back into the raft on the ${RIDES[t.id].name}, ${t.s.toFixed(1)} blocks down, sneaking ${p.isSneaking}, jumping ${p.isJumping}`); } seat.addRider(p); return true; });
 }
 // As with the boat at Niagara, the script owns the position: each tick it pushes the raft by what is missing to where it should be next
 function run(t, now) {
@@ -45,19 +45,20 @@ function run(t, now) {
 }
 
 /* ---- Wolf Tail: a capsule, a countdown, and the floor opens ---- */
-let tail; const C = CAPSULE, MOUTH = { x: (C.x1 + C.x2 + 1) / 2, y: TOP + 1, z: (C.z1 + C.z2 + 1) / 2 }, inside = (l, low = TOP) => l.x > C.x1 && l.x < C.x2 + 1 && l.z > C.z1 && l.z < C.z2 + 1 && l.y > low && l.y < TOP + 4;
+const C = CAPSULE, MOUTH = { x: (C.x1 + C.x2 + 1) / 2, y: TOP + 1, z: (C.z1 + C.z2 + 1) / 2 }, inside = (l, low = TOP) => l.x > C.x1 && l.x < C.x2 + 1 && l.z > C.z1 && l.z < C.z2 + 1 && l.y > low && l.y < TOP + 4;
 function hatch(open, shut) { // the floor open or closed, the doorway shut or free
   dim().fillBlocks(new BlockVolume({ x: C.x1, y: TOP, z: C.z1 }, { x: C.x2, y: TOP, z: C.z2 }), open ? "minecraft:air" : `minecraft:${C.floor}`); for (const y of [TOP + 1, TOP + 2]) dim().getBlock({ x: C.door.x, y, z: C.door.z })?.setType(shut ? `minecraft:${C.glass}` : "minecraft:air");
 }
 function plunge(now, players) {
   if (!tail) {
     if (now % 10) return; const on = players.filter((p) => !p.getComponent("riding") && inside(p.location, TOP + 0.5)); if (now % 40 === 0 && dim().getBlock({ x: C.x1, y: TOP, z: C.z1 })?.typeId !== `minecraft:${C.floor}`) hatch(false, false); // a restart in the middle of a drop
-    if (!on.length) return; tail = { at: now + 15, fallen: new Map() }; hatch(false, true); for (const p of on) { p.teleport({ ...MOUTH, x: MOUTH.x + (Math.random() - 0.5) * (on.length > 1 ? 1 : 0) }, { dimension: dim(), rotation: { x: 0, y: -90 } }); say(p, "§cWolf Tail: cross your arms!"); } return;
+    if (!on.length) return; tail = { at: now + 15, rafts: [] }; hatch(false, true); // everybody sits in a raft from the start, two in each
+    for (let i = 0; i < on.length; i += 2) { const t = { id: "drop", e: raft("drop"), s: 0, v: 0.1, people: on.slice(i, i + 2).map((p) => p.id) }; t.e.setRotation({ x: 0, y: 0 }); tail.rafts.push(t); }
+    for (const p of on) say(p, "§cWolf Tail: cross your arms!"); return;
   }
-  const t = now - tail.at, on = players.filter((p) => inside(p.location, C.catch - 6)); if (t === 0) play("count", MOUTH);
+  const t = now - tail.at, on = players.filter((p) => inside(p.location, C.catch - 6)); if (t === 0) play("count", MOUTH); for (const r of tail.rafts) keep(r, true);
   if (t >= 0 && t < C.count && t % 20 === 0) for (const p of on) p.onScreenDisplay.setTitle(`§c${3 - t / 20}`, { fadeInDuration: 0, stayDuration: 16, fadeOutDuration: 4 });
-  if (t === C.count) { hatch(true, true); play("rush", MOUTH); for (const p of on) { p.addEffect("resistance", 100, { amplifier: 4, showParticles: false }); p.onScreenDisplay.setTitle("§cAWOOOOO!", { fadeInDuration: 0, stayDuration: 16, fadeOutDuration: 6 }); } } // nobody is hurt, even if the raft came late
-  if (t > C.count) for (const p of on) { if (p.getComponent("riding") || tail.fallen.has(p.id) || p.location.y > C.catch) continue; tail.fallen.set(p.id, true); const r = RIDES.drop, s = r.way.find((q) => q[2] <= p.location.y + 0.1)?.[0] ?? r.length / 2; let m = runs.find((q) => q.id === "drop" && now - q.since < 4 && riders(q.e).length < 2); if (!m) { m = { id: "drop", e: dim().spawnEntity(RAFT, r.at(s)), s, v: r.fast, since: now, people: [] }; m.e.setProperty("pimp:ride", IDS.indexOf("drop")); m.e.setRotation({ x: 0, y: 0 }); runs.push(m); } if (m.e.getComponent("rideable").addRider(p)) m.people.push(p.id); else p.teleport({ ...r.at(r.length), y: G + 0.3 }, { dimension: dim() }); }
+  if (t === C.count) { hatch(true, true); runs.push(...tail.rafts); tail.rafts = []; play("rush", MOUTH); for (const p of on) { p.addEffect("resistance", 100, { amplifier: 4, showParticles: false }); p.onScreenDisplay.setTitle("§cAWOOOOO!", { fadeInDuration: 0, stayDuration: 16, fadeOutDuration: 6 }); } } // nobody is hurt, even if they fall out
   if (t >= C.count + C.open && !players.some((p) => inside(p.location, C.catch - 1))) { hatch(false, false); tail = undefined; }
 }
 
@@ -66,20 +67,22 @@ let FALL, AIR; /* the game knows no blocks yet while the script loads */ const W
 const pour = (v) => dim().fillBlocks(v, FALL, { blockFilter: { includeTypes: ["minecraft:air"] }, ignoreChunkBoundErrors: true }), dry = (v) => dim().fillBlocks(v, AIR, { blockFilter: { includeTypes: WET }, ignoreChunkBoundErrors: true });
 let SHOWER, ROUND, SURF;
 let bucket, wave; const mid = { x: (BUCKET.x1 + BUCKET.x2 + 1) / 2, y: G + 1, z: (BUCKET.z1 + BUCKET.z2 + 1) / 2 };
-function tidy() { dry(ROUND); dry(SURF); world.setDynamicProperty(DIRTY, undefined); }
+const fillUp = (full) => dim().fillBlocks(volume(BUCKET.x1 + 1, BUCKET.y + 2, BUCKET.z1 + 1, BUCKET.x2 - 1, BUCKET.y + 2, BUCKET.z2 - 1), full ? "minecraft:light_blue_stained_glass" : "minecraft:air"); // what is in the bucket
+function tidy() { dry(ROUND); dry(SURF); fillUp(true); world.setDynamicProperty(DIRTY, undefined); }
 function tip(now, players) {
-  if (!bucket) { bucket = { at: now + 300 }; return; } const left = bucket.at - now, hall = players.filter((p) => inHall(p.location)); if (!hall.length && left > 0) { bucket.at = now + 300; return; }
+  if (!bucket) { bucket = { at: now + 200, last: -999 }; return; } const left = bucket.at - now, hall = players.filter((p) => inHall(p.location)); if (!hall.length && left > 0) { bucket.at = now + 200; return; }
+  if (left > 100 && now - bucket.last > 200 && hall.some((p) => Math.abs(p.location.x - mid.x) < 3 && Math.abs(p.location.z - mid.z) < 3)) { bucket.at = now + 101; return; } // somebody is waiting for it
   if (left <= 100 && left > 0 && left % 20 === 0) { play("bell", { ...mid, y: BUCKET.y }); for (const p of hall) say(p, `§bThe Big Bucket tips in ${left / 20}!`); }
-  if (left === 0) { world.setDynamicProperty(DIRTY, true); pour(SHOWER); play("splash", mid); play("rush", mid); for (const p of hall) if (Math.abs(p.location.x - mid.x) < 3 && Math.abs(p.location.z - mid.z) < 3) { p.onScreenDisplay.setTitle("§bSPLOOOSH!", { fadeInDuration: 2, stayDuration: 30, fadeOutDuration: 10 }); p.playSound("random.levelup"); } }
-  if (left <= 0 && left > -50 && now % 2 === 0) for (const p of hall) for (let i = 0; i < 8; i++) spark(p, "minecraft:water_splash_particle_manual", { x: mid.x + (Math.random() - 0.5) * 8, y: G + 1.2 + Math.random() * 2, z: mid.z + (Math.random() - 0.5) * 8 });
-  if (left <= -50) { dry(ROUND); bucket = { at: now + BUCKET.every }; if (!wave?.on) world.setDynamicProperty(DIRTY, undefined); }
+  if (left === 0) { world.setDynamicProperty(DIRTY, true); fillUp(false); pour(SHOWER); play("splash", mid); play("rush", mid); for (const p of hall) if (Math.abs(p.location.x - mid.x) < 3 && Math.abs(p.location.z - mid.z) < 3) { p.onScreenDisplay.setTitle("§bSPLOOOSH!", { fadeInDuration: 2, stayDuration: 30, fadeOutDuration: 10 }); p.playSound("random.levelup"); } }
+  if (left <= 0 && left > -80 && now % 2 === 0) for (const p of hall) for (let i = 0; i < 8; i++) spark(p, "minecraft:water_splash_particle_manual", { x: mid.x + (Math.random() - 0.5) * 8, y: G + 1.2 + Math.random() * 2, z: mid.z + (Math.random() - 0.5) * 8 });
+  if (left <= -80) { dry(ROUND); fillUp(true); bucket = { at: now + BUCKET.every, last: now }; if (!wave?.on) world.setDynamicProperty(DIRTY, undefined); }
 }
-// A wall of water runs from the deep end to the beach, three times
+// A wall of water runs from the deep end to the beach, three times, while anybody is in the hall: it can be seen from the slides
 function surf(now, players) {
-  const near = players.filter((p) => p.location.x < WAVES.x2 + 8 && p.location.z > WAVES.z1 - 6 && inHall(p.location)); if (!wave) wave = { at: now + 200 }; if (!wave.on) { if (!near.length) { wave.at = Math.max(wave.at, now + 100); return; } if (now === wave.at - 60) { play("horn", { x: WAVES.x1, y: G + 3, z: 549 }); for (const p of near) say(p, "§3Waves are coming!"); } if (now >= wave.at) { wave.on = { n: 0, x: WAVES.x1 }; world.setDynamicProperty(DIRTY, true); } return; }
-  if (now % 3) return; const w = wave.on, last = WAVES.x2 - 3, high = depth(w.x) > 2 ? 2 : 1; if (w.x - 2 >= WAVES.x1) dry(volume(w.x - 2, G + 1, WAVES.z1, w.x - 2, G + 3, WAVES.z2));
-  if (w.x <= last) { pour(volume(w.x, G + 1, WAVES.z1, w.x, G + high, WAVES.z2)); if (w.x % 3 === 0) play("wave", { x: w.x, y: G + 1, z: 549 }); for (const p of near) { const l = p.location; if (Math.abs(l.x - w.x - 0.5) < 1.8 && l.y < G + 2.5 && !p.getComponent("riding")) p.applyKnockback({ x: 0.7, z: 0 }, 0.32); for (let i = 0; i < 6; i++) spark(p, "minecraft:water_splash_particle_manual", { x: w.x + 1, y: G + 1 + high, z: WAVES.z1 + Math.random() * 14 }); } }
-  if (++w.x > last + 3) { w.x = WAVES.x1; if (++w.n >= 3) { dry(SURF); wave = { at: now + 500 }; if (!bucket || bucket.at > now) world.setDynamicProperty(DIRTY, undefined); } }
+  const near = players.filter((p) => p.location.x < WAVES.x2 + 8 && p.location.z > WAVES.z1 - 6 && inHall(p.location)); if (!wave) wave = { at: now + 100 }; if (!wave.on) { if (!players.some((p) => inHall(p.location))) { wave.at = Math.max(wave.at, now + 100); return; } if (now === wave.at - 60) { play("horn", { x: WAVES.x1, y: G + 3, z: 549 }); for (const p of near) say(p, "§3Waves are coming!"); } if (now >= wave.at) { wave.on = { n: 0, x: WAVES.x1 }; world.setDynamicProperty(DIRTY, true); } return; }
+  if (now % 3) return; const w = wave.on, last = WAVES.x2 - 3, high = Math.max(1, Math.min(3, depth(w.x))); if (w.x - 3 >= WAVES.x1) dry(volume(w.x - 3, G + 1, WAVES.z1, w.x - 3, G + 3, WAVES.z2));
+  if (w.x <= last) { pour(volume(w.x, G + 1, WAVES.z1, w.x, G + high, WAVES.z2)); if (w.x % 3 === 0) play("wave", { x: w.x, y: G + 1, z: 549 }); for (const p of near) { const l = p.location; if (Math.abs(l.x - w.x - 0.5) < 1.8 && l.y < G + 3.5 && !p.getComponent("riding")) p.applyKnockback({ x: 0.7, z: 0 }, 0.32); for (let i = 0; i < 6; i++) spark(p, "minecraft:water_splash_particle_manual", { x: w.x + 1, y: G + 1 + high, z: WAVES.z1 + Math.random() * 14 }); } }
+  if (++w.x > last + 4) { w.x = WAVES.x1; if (++w.n >= 3) { dry(SURF); wave = { at: now + 240 }; if (!bucket || bucket.at > now) world.setDynamicProperty(DIRTY, undefined); } }
 }
 /* ---- Hot tubs: steam, and tired players feel better ---- */
 function soak(players) { for (const p of players) for (const t of TUBS) { const d = far(p.location, { x: t.x + 0.5, z: t.z + 0.5 }); if (d > 30) continue; spark(p, "minecraft:basic_smoke_particle", { x: t.x + 0.5 + (Math.random() - 0.5) * 4, y: G + 2, z: t.z + 0.5 + (Math.random() - 0.5) * 4 }); spark(p, "minecraft:basic_bubble_particle_manual", { x: t.x + 0.5 + (Math.random() - 0.5) * 4, y: G + 1.7, z: t.z + 0.5 + (Math.random() - 0.5) * 4 }); if (d < t.r && p.isInWater && p.location.y < G + 2.5) { p.addEffect("regeneration", 80, { amplifier: 0, showParticles: false }); say(p, "§6Aaaaah... that is nice and warm"); } } }
@@ -128,7 +131,7 @@ function guide(players) {
 }
 const same = (b, q) => b.x === q.x && b.y === q.y && b.z === q.z;
 export function startLodge() {
-  system.run(() => { FALL = BlockPermutation.resolve("minecraft:water", { liquid_depth: 9 }); AIR = BlockPermutation.resolve("minecraft:air"); SHOWER = volume(BUCKET.x1, G + 1, BUCKET.z1, BUCKET.x2, BUCKET.y - 1, BUCKET.z2); ROUND = volume(BUCKET.x1 - 6, G + 1, BUCKET.z1 - 6, BUCKET.x2 + 6, BUCKET.y - 1, BUCKET.z2 + 5); SURF = volume(WAVES.x1 - 1, G + 1, WAVES.z1 - 1, WAVES.x2 + 4, G + 3, WAVES.z2 + 1); });
+  system.run(() => { FALL = BlockPermutation.resolve("minecraft:water", { liquid_depth: 9 }); AIR = BlockPermutation.resolve("minecraft:air"); SHOWER = volume(BUCKET.x1, G + 1, BUCKET.z1, BUCKET.x2, BUCKET.y - 1, BUCKET.z2); ROUND = volume(BUCKET.x1 - 6, G + 1, BUCKET.z1 - 6, BUCKET.x2 + 6, BUCKET.y - 1, BUCKET.z2 + 5); SURF = volume(WAVES.x1 - 1, G + 1, WAVES.z1 - 4, WAVES.x2 + 4, G + 3, WAVES.z2 + 1); });
   world.afterEvents.buttonPush.subscribe(({ block: b, source: p }) => safe(() => { if (p?.typeId !== "minecraft:player" || b.dimension.id !== "minecraft:overworld") return; const now = system.currentTick; if (same(b, WAND.button)) wand(p); else if (same(b, RANGE.button)) shoot(p, now); else if (same(b, HOWL)) greatHowl(p, now); }));
   world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => safe(() => { if (p?.typeId === "minecraft:player" && isWand(itemStack) && inLodge(p.location, 10)) cast(p); }));
   world.afterEvents.projectileHitBlock.subscribe((ev) => safe(() => { if (!game || ev.source?.id !== game.id || ev.projectile?.isValid && ev.projectile.typeId !== "minecraft:snowball") return; const b = ev.getBlockHit().block; if (!TARGETS.has([b.x, b.y, b.z].join())) return; game.points += 10; ev.source.playSound("random.orb", { pitch: 1 + game.points / 200 }); }));
