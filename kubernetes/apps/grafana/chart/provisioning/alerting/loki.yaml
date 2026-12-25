@@ -1,0 +1,78 @@
+apiVersion: 1
+# The rules that query Loki use execErrState: KeepLast, so a node restart does
+# not page once per rule under a misleading title. This rule covers the gap: it
+# runs a trivial query the same way they do and fires when that keeps failing.
+groups:
+- orgId: 1
+  name: loki
+  folder: Homelab
+  interval: 1m
+  rules:
+  - uid: loki_unreachable
+    title: Loki is down
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 60
+        to: 0
+      # Grafana derives this uid from the name "Loki" (see vaultwarden.yaml).
+      datasourceUid: P8E80F9AEF21F6940
+      model:
+        datasource:
+          type: loki
+          uid: P8E80F9AEF21F6940
+        editorMode: code
+        expr: vector(1)
+        queryType: instant
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 1
+            type: lt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    # A failed query is the outage itself. Unlike Error, this waits out "for".
+    execErrState: Alerting
+    for: 10m
+    annotations:
+      summary: Grafana has not been able to query Loki for 10 minutes.
+      description: Alerts based on logs (Vaultwarden logins, host health, Gatus) are not being checked. Start with
+        kubectl -n loki get pods.
+    labels:
+      severity: warning
+      service: loki
+    isPaused: false

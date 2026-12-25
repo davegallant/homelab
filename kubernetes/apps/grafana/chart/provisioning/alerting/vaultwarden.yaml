@@ -66,7 +66,8 @@ groups:
         type: threshold
     # No failed logins means no series: that is the healthy state.
     noDataState: OK
-    execErrState: Error
+    # loki.yaml reports a Loki outage once, instead of every rule doing it.
+    execErrState: KeepLast
     for: 0s
     annotations:
       summary: 10 or more failed Vaultwarden logins in 15 minutes.

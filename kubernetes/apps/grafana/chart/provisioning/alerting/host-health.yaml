@@ -68,7 +68,8 @@ groups:
         type: threshold
     # No failures means no series: that is the healthy state.
     noDataState: OK
-    execErrState: Error
+    # loki.yaml reports a Loki outage once, instead of every rule doing it.
+    execErrState: KeepLast
     for: 0s
     annotations:
       summary: '{{ $labels.host }} is not patching or rebooting, or has a failed service.'
@@ -138,7 +139,7 @@ groups:
         refId: C
         type: threshold
     noDataState: Alerting
-    execErrState: Error
+    execErrState: KeepLast
     for: 15m
     annotations:
       summary: Fewer than 9 hosts sent a health report in 13 hours.
@@ -207,7 +208,7 @@ groups:
         type: threshold
     # A stopped Gatus has no series.
     noDataState: Alerting
-    execErrState: Error
+    execErrState: KeepLast
     for: 5m
     annotations:
       summary: Gatus has logged nothing for 10 minutes, so nothing is checking the other services.
