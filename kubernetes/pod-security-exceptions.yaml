@@ -13,9 +13,6 @@ exceptions:
   headlamp/headlamp pod automountServiceAccountToken: >-
     Headlamp uses in-cluster Kubernetes configuration; users authenticate with
     their own token and the service account has no cluster role binding.
-  headlamp/headlamp containers:headlamp readOnlyRootFilesystem: >-
-    Headlamp's current chart uses a writable root filesystem; evaluate its
-    writable paths before changing the running dashboard.
   argo-workflows/argo-workflows-crd-install pod automountServiceAccountToken: >-
     The temporary chart hook needs its scoped installer token to apply CRDs.
   argo-workflows/argo-workflows-server pod automountServiceAccountToken: >-
