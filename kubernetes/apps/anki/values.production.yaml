@@ -1,4 +1,7 @@
 ---
+# TODO, on or after 2027-01-07: delete this app (Cleanup in
+# kubernetes/apps/anki-dashboard/CUTOVER.md).
+#
 # STOPPED: Anki Dashboard runs the sync server now (kubernetes/apps/anki-dashboard).
 # replicas is 0 and the claim is kept only for rollback. Do not scale it up
 # without the rollback steps in its CUTOVER.md: this data is older than the live data.

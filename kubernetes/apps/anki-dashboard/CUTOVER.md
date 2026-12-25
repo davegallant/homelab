@@ -1,5 +1,10 @@
 # Moving the sync server into Anki Dashboard
 
+> **TODO, on or after 2027-01-07: delete the old `anki` app.** The move was done
+> on 2026-12-24. Follow [Cleanup](#cleanup-on-or-after-2027-01-07), with Dave's
+> approval, once hannah and emily have each synced since the move. The
+> pre-move Velero backups expire on 2027-01-24.
+
 Temporary: delete this file with the old `anki` namespace. Moves the data of
 the `anki` app (sync server) into `/data/sync` of `anki-dashboard`, which then
 serves the website and sync from one pod. Usernames, password hashes and the
@@ -126,7 +131,9 @@ First stop `anki-dashboard` (replicas 0).
 `/data/sync` can stay on the claim: the old image ignores it. Move it away
 before a second attempt.
 
-## Cleanup, after about two weeks and Dave's approval
+## Cleanup, on or after 2027-01-07
+
+Ask Dave before deleting anything live.
 
 - Live: the `anki` Application, namespace, claim, and its `local-path` volume
   (reclaim policy `Retain`); the `anki-daily` Schedule; the Pangolin site

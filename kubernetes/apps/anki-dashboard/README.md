@@ -7,6 +7,9 @@ desktop Anki and AnkiDroid use. Every website account is a sync account: the app
 signs in and syncs through its own server, so a review here shows up on the
 devices after their next sync.
 
+> **TODO, on or after 2027-01-07:** delete the old, stopped `anki` app. See
+> [CUTOVER.md](CUTOVER.md).
+
 It replaced `ed` (namespace `ed`, `ed.davegallant.ca`), the same app before
 its rename. Kids' courses, dashboards and bundled decks are gone. Collections
 were not changed.
