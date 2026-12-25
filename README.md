@@ -105,8 +105,7 @@ skips Alloy and runs Beszel in SSH mode. Kubernetes uses an Alloy DaemonSet for 
 
 | Service | Description |
 |---|---|
-| [Anki sync server](https://docs.ankiweb.net/sync-server.html) | Flashcard sync |
-| [Anki Dashboard](https://github.com/davegallant/anki-dashboard) | Anki in the browser, backed by the sync server |
+| [Anki Dashboard](https://github.com/davegallant/anki-dashboard) | Anki in the browser, with the sync server for Anki's apps |
 | [Arca](kubernetes/apps/arca/README.md) | Private website archive |
 | [FreshRSS](https://freshrss.org) | RSS feed reader |
 | [Mealie](https://mealie.io) | Recipe manager |

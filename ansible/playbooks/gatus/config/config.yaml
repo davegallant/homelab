@@ -287,10 +287,7 @@ endpoints:
     url: "https://tubehaus.{{ headscale_magic_dns_domain }}/api/p/health"
     <<: *defaults
 
-  - name: anki
-    url: "{{ anki_url }}/health"
-    <<: *defaults
-
+  # Also fails when the built-in sync server keeps crashing.
   - name: anki-dashboard
     url: "{{ anki_url }}/healthz"
     <<: *defaults

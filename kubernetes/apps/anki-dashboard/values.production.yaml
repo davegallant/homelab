@@ -6,22 +6,28 @@
 # on every push to main); bump tag + digest by hand. Renovate tracks the Newt
 # sidecar.
 #
-# Public via Pangolin through the Newt sidecar, on the same hostname as the
-# Anki sync server (https://anki.davegallant.ca/): /sync/, /msync/ and /health
-# go to the sync server, everything else here. The LAN gateway splits the same
-# way.
+# Public via Pangolin through the Newt sidecar (https://anki.davegallant.ca/),
+# and on the LAN through the LAN gateway. The app also runs Anki's official
+# sync server inside the container and passes /sync/ and /msync/ to it, so
+# Anki clients use the same address. Pangolin authentication stays off: Anki
+# clients cannot pass it.
 #
 # Secrets stay outside Git and outside Argo's ownership, created by
 # playbooks/talos-cluster/app-secrets.yml from Vault:
 #   anki-dashboard-app            (ANKI_DASHBOARD_SECRET_KEY, a Fernet key,
 #                                  must stay stable; ANKI_DASHBOARD_GOTIFY_TOKEN,
-#                                  used in ANKI_DASHBOARD_NOTIFY_URLS)
+#                                  used in ANKI_DASHBOARD_NOTIFY_URLS;
+#                                  ANKI_DASHBOARD_SYNC_USERS, the sync accounts
+#                                  dave, hannah and emily as
+#                                  <user>:<pbkdf2-sha256 PHC hash>, separated
+#                                  by spaces)
 #   anki-dashboard-newt-external  (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET)
 #
 # One replica, Recreate: the app keeps Anki collections open in-process, so
 # two pods would corrupt them. /data is a local-path claim annotated
 # volumeType: local, so Velero can filesystem-back it up
-# (anki-dashboard-daily Schedule).
+# (anki-dashboard-daily Schedule). /data/sync is the only server-side copy of
+# everyone's collections and media.
 controllers:
   anki-dashboard:
     type: deployment
@@ -43,11 +49,14 @@ controllers:
       app:
         image:
           repository: ghcr.io/davegallant/anki-dashboard
-          tag: v0.4.0
-          digest: sha256:786774f0c01df0687506096e9a38b2fefefc5bf4d510d532e0068540f145b0e7
+          tag: 305d68e
+          digest: sha256:094e882cbec81e792e4b3d327e7bc3604c74ddf091bffb717e50016ed8bb28b0
         env:
-          # Trailing slash required.
-          ANKI_DASHBOARD_SYNC_ENDPOINT: http://anki.anki.svc.cluster.local:8080/
+          # ANKI_DASHBOARD_SYNC_USERS (anki-dashboard-app) turns on the built-in
+          # sync server; the app refuses to start if ANKI_DASHBOARD_SYNC_ENDPOINT
+          # is set too. The server decompresses a whole upload in memory, so the
+          # memory limit must stay well above this cap.
+          MAX_SYNC_PAYLOAD_MEGS: "200"
           # The image sets ANKI_DASHBOARD_DATA=/data and _SECURE_COOKIES=1.
           # Daily study reminders to Gotify through Apprise. Kubernetes expands
           # $(ANKI_DASHBOARD_GOTIFY_TOKEN), which envFrom takes from
@@ -98,11 +107,11 @@ controllers:
               failureThreshold: 3
         resources:
           requests:
-            cpu: 10m
-            memory: 128Mi
+            cpu: 20m
+            memory: 160Mi
           limits:
-            cpu: 1000m
-            memory: 1Gi
+            cpu: 2000m
+            memory: 1792Mi
       newt:
         securityContext:
           runAsNonRoot: true
@@ -175,8 +184,8 @@ rawResources:
         namespace: anki-dashboard
       spec:
         description: >-
-          Default deny with cluster DNS, same-namespace access, the Anki sync
-          server, Gotify, and explicit internal-range denies.
+          Default deny with cluster DNS, same-namespace access, Gotify, and
+          explicit internal-range denies.
         endpointSelector: {}
         ingress:
           - fromEndpoints:
@@ -199,16 +208,6 @@ rawResources:
           - toEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: anki-dashboard
-          - toEndpoints:
-              - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: anki
-                  k8s:app.kubernetes.io/name: anki
-                  k8s:app.kubernetes.io/instance: anki
-                  k8s:app.kubernetes.io/controller: anki
-            toPorts:
-              - ports:
-                  - port: "8080"
-                    protocol: TCP
           # Reminders. Cluster DNS answers gotify.davegallant.ca with Gotify's
           # LAN address, which the LAN deny below excepts.
           - toFQDNs:

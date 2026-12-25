@@ -52,15 +52,6 @@ tailscaleHostname: lan-gateway
 # Headscale address of the lan-gateway node; AdGuard answers it to 100.x clients.
 tailnetIP: 100.100.0.3
 apps:
-  # anki.davegallant.ca: the sync server takes its only routes (Anki clients
-  # use /sync/ and /msync/; /health is its probe), Anki Dashboard the rest.
-  - name: anki
-    port: 8080
-    paths: [/sync/*, /msync/*, /health]
-    # Upstream: Caddy needs a larger read buffer or media downloads fail.
-    readBuffer: 512k
-    selectorLabels:
-      app.kubernetes.io/name: anki
   - name: anki-dashboard
     hostname: anki.davegallant.ca
     port: 8000
@@ -115,6 +106,10 @@ privateApps: []
 
 # Newt workloads deliberately not on the LAN gateway. Each needs a reason.
 excluded:
+  - name: anki
+    reason: >-
+      Stopped (replicas 0) and kept for rollback only; anki-dashboard serves
+      anki.davegallant.ca.
   - name: bedrock
     reason: >-
       Game traffic is raw TCP and UDP, not HTTPS; home clients reach the LXC

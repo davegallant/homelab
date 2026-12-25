@@ -1,4 +1,8 @@
 ---
+# STOPPED: Anki Dashboard runs the sync server now (kubernetes/apps/anki-dashboard).
+# replicas is 0 and the claim is kept only for rollback. Do not scale it up
+# without the rollback steps in its CUTOVER.md: this data is older than the live data.
+#
 # Anki sync server — Argo CD production values (bjw-s app-template).
 # Anki's official sync server (https://docs.ankiweb.net/sync-server.html),
 # built from upstream source by `just publish-anki-sync-server`. Renovate
@@ -23,7 +27,7 @@ controllers:
   anki:
     type: deployment
     strategy: Recreate
-    replicas: 1
+    replicas: 0
     pod:
       automountServiceAccountToken: false
       annotations:

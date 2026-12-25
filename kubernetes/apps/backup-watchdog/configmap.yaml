@@ -25,6 +25,7 @@ data:
         {"pattern": "*-drill*", "reason": "temporary restore drill namespace, not production backup scope"}
       ],
       "volumes": {
+        "anki/anki": "stopped after the move into anki-dashboard; kept for rollback, no pod to back it up",
         "romm/romm-library": "TrueNAS snapshots + Drive sync, not Velero",
         "beszel/beszel-tailscale-state-w2": "Tailnet identity is recreated rather than restored",
         "immich/immich-model-cache-local": "Machine learning models are a disposable download cache"

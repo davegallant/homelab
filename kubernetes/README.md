@@ -59,8 +59,8 @@ server; see [its runbook](apps/headplane/README.md).
 Arca runs as a tailnet-only web archiver with local SQLite/archive storage;
 see [its runbook](apps/arca/README.md).
 
-Anki Dashboard, Anki in the browser, shares `anki.davegallant.ca` with the Anki
-sync server and signs in against it; see [its runbook](apps/anki-dashboard/README.md).
+Anki Dashboard, Anki in the browser, also runs the Anki sync server for desktop
+Anki and AnkiDroid on `anki.davegallant.ca`; see [its runbook](apps/anki-dashboard/README.md).
 
 
 RFD enrichment runs as an Argo CronWorkflow; see

@@ -85,8 +85,7 @@ headlamp_url: "https://headlamp.tail.davegallant.ca"
 argo_workflows_url: "https://argo-workflows.tail.davegallant.ca"
 tubehaus_url: "https://tubehaus.tail.davegallant.ca"
 
-# Anki sync server (/sync/, /msync/, /health) and Anki Dashboard (everything
-# else) on one hostname; public through Pangolin.
+# Anki Dashboard, with the built-in Anki sync server; public through Pangolin.
 anki_url: "https://anki.davegallant.ca"
 
 

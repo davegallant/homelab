@@ -2,10 +2,10 @@
 
 [Anki Dashboard](https://github.com/davegallant/anki-dashboard) is Anki in the
 browser: a deck list, Anki-style review, a settings page, and optional daily
-Gotify reminders. Every account is an Anki sync account on the in-cluster
-[Anki sync server](../anki/values.production.yaml). The app signs in with
-those credentials and syncs each account's collection and media through it, so
-a review here shows up in desktop Anki and AnkiDroid after their next sync.
+Gotify reminders. The same container runs Anki's official sync server, which
+desktop Anki and AnkiDroid use. Every website account is a sync account: the app
+signs in and syncs through its own server, so a review here shows up on the
+devices after their next sync.
 
 It replaced `ed` (namespace `ed`, `ed.davegallant.ca`), the same app before
 its rename. Kids' courses, dashboards and bundled decks are gone. Collections
@@ -13,38 +13,23 @@ were not changed.
 
 ## Exposure
 
-`https://anki.davegallant.ca` is shared with the sync server. Anki clients
-keep `https://anki.davegallant.ca/` as their sync URL.
+One pod serves everything on `https://anki.davegallant.ca`, port 8000. Anki
+clients use `https://anki.davegallant.ca/` as their sync URL; the app passes
+`/sync/…` and `/msync/…` to the sync server, which listens only on localhost.
 
-| Path | Backend |
-|---|---|
-| `/sync/…`, `/msync/…`, `/health` | sync server, `anki` Service `:8080` |
-| everything else (`/`, `/login`, `/settings`, `/study/…`, `/api/…`, `/static/…`, `/media/…`, `/healthz`) | Anki Dashboard, `anki-dashboard` Service `:8000` |
+- **Pangolin** (by hand in the UI): the `anki.davegallant.ca` resource has one
+  target, `127.0.0.1:8000` on Newt site `anki-dashboard`, with no path.
+  Pangolin authentication stays off because Anki clients cannot pass it. The
+  app's own sign-in is the gate. Five wrong passwords block new device
+  sign-ins for five minutes; devices already signed in keep syncing.
+- **LAN gateway**: the `anki-dashboard` entry in
+  `kubernetes/apps/lan-gateway/chart/values.yaml`.
+- **Gatus**: `anki-dashboard` checks `/healthz` and requires the body `ok`. It
+  answers 503 when the sync server keeps crashing. The sync server's own
+  `/health` is not served.
 
-These are the only routes the sync server registers (`/sync` and `/msync`
-nests plus `/health` in upstream `rslib/src/sync/http_server`), so nothing
-collides.
+## Network policy
 
-- **Pangolin** (by hand in the UI): the `anki.davegallant.ca` resource has
-  targets on two Newt sites. On site `anki`, `127.0.0.1:8080` with paths
-  `/sync/` (prefix), `/msync/` (prefix) and `/health` (exact; a prefix would also catch the dashboard's `/healthz`). On site
-  `anki-dashboard`, `127.0.0.1:8000` with no path, as the catch-all. Each Newt
-  sidecar reaches only its own pod over localhost, so no cross-namespace
-  policy is involved. Pangolin authentication stays off because Anki clients
-  cannot pass it. The app's own sign-in, against the sync server, is the gate.
-- **LAN gateway**: the `anki` entry in
-  `kubernetes/apps/lan-gateway/chart/values.yaml` carries the same `paths`.
-  The `anki-dashboard` entry shares its hostname and takes the rest. Keep the
-  two path lists in step.
-- **Gatus**: `anki` checks `/health` (sync server). `anki-dashboard` checks
-  `/healthz` and requires the body `ok`.
-
-## Dependencies and network policy
-
-- `ANKI_DASHBOARD_SYNC_ENDPOINT` is the `anki` Service
-  (`anki.anki.svc.cluster.local:8080`, trailing slash required). The default-deny
-  policy here allows egress to the anki pods on 8080. anki's default-deny
-  accepts ingress from these pods on 8080.
 - Reminders (through Apprise) POST to `https://gotify.davegallant.ca/message`. The policy allows
   `gotify.davegallant.ca` on 443 by FQDN. Cluster DNS answers with Gotify's LAN
   address, `192.168.1.100`, which is excepted from the LAN deny.
@@ -57,16 +42,18 @@ Created from Vault by
 
 | Secret | Vault variables |
 |---|---|
-| `anki-dashboard-app` | `anki_dashboard_secret_key` (`ANKI_DASHBOARD_SECRET_KEY`, a Fernet key), `anki_dashboard_gotify_token` (`ANKI_DASHBOARD_GOTIFY_TOKEN`) |
+| `anki-dashboard-app` | `anki_dashboard_secret_key` (`ANKI_DASHBOARD_SECRET_KEY`, a Fernet key), `anki_dashboard_gotify_token` (`ANKI_DASHBOARD_GOTIFY_TOKEN`), `anki_sync_user1` to `anki_sync_user3` (joined into `ANKI_DASHBOARD_SYNC_USERS`) |
 | `anki-dashboard-newt-external` | `pangolin_endpoint`, `anki_dashboard_newt_id`, `anki_dashboard_newt_secret` |
 
 `ANKI_DASHBOARD_SECRET_KEY` encrypts the stored sync keys and signs sessions.
 Changing it signs everyone out and they must sign in again, so keep it stable.
 It carries the value ed used. No pull secret: the image is public.
 
-Sync accounts are `anki_sync_user<n>` in the `anki-sync-users` Secret
-(`SYNC_USER<n>=<user>:<pbkdf2-sha256 PHC hash>`). After changing that Secret,
-restart the sync server: `kubectl -n anki rollout restart deploy/anki`.
+Sync accounts are `anki_sync_user<n>`, each `<user>:<pbkdf2-sha256 PHC hash>`
+(make a hash with `python -m server.hashpw` in the image). Device sign-in keys
+are derived from the username and the hash, so changing either signs that
+account out on every device, even if the password is the same. After a change,
+rerun the playbook and restart the Deployment.
 
 Any account can add a shared Anki deck on the Settings page (`/settings`),
 either from a direct `.apkg` link or as a file upload
@@ -107,12 +94,21 @@ tags have no order), so bump the tag and digest by hand:
   two.
 - UID/GID 1000, read-only root filesystem, all capabilities dropped,
   `RuntimeDefault` seccomp. `/tmp` is an emptyDir (`HOME=/tmp`).
-- `/data` holds `profiles/<user>/` (collection, media, stored sync key) on a
-  5Gi `local-path` PVC annotated `volumeType: local`.
+- `/data` is a 5Gi `local-path` PVC annotated `volumeType: local`. local-path
+  does not enforce the size.
+  - `sync/<user>/`: the sync server's collection and media (upstream's
+    `SYNC_BASE` layout).
+  - `profiles/<user>/`: the website's own copy, and its stored sync key.
 - Velero `anki-dashboard-daily` backs up the namespace at 05:25 UTC (336h
-  retention, Secrets excluded). The data can also be rebuilt by signing in
-  again, because the sync server holds every collection. Sign-in is a full
-  download, so a copy with unsynced reviews must sync before it is discarded.
+  retention, Secrets excluded). **It is the only server-side backup of
+  everyone's collections**: `sync/` cannot be rebuilt from anything else here.
+  `profiles/` can be, by signing in again, but that is a full download, so a
+  copy with unsynced reviews must sync first.
+- The `anki` version in the image is also the sync server's version. Keep it at
+  or above the clients' version, and take a backup before upgrading: an older
+  version may not open newer data.
+- If a device is offered a full sync (upload or download) after a change here,
+  stop and investigate before choosing: one side is about to be overwritten.
 
 ## Deploy
 
@@ -121,9 +117,9 @@ tags have no order), so bump the tag and digest by hand:
 2. Create the Newt site `anki-dashboard` in Pangolin, then add the Vault
    variables above.
 3. `just run talos-cluster/app-secrets -e app_secrets_only=anki-dashboard`.
-4. Push, sync `argocd`, then review and sync `anki` (policy),
-   `anki-dashboard` and `velero-schedules`.
-5. Add the Pangolin targets (above), then sync `lan-gateway`.
+4. Push, sync `argocd`, then review and sync `anki-dashboard` and
+   `velero-schedules`.
+5. Add the Pangolin target (above), then sync `lan-gateway`.
 6. Run the Gatus playbook.
 7. Verify `/healthz`, a sign-in that lists the account's decks, and a desktop
    Anki sync against `https://anki.davegallant.ca/` from both the LAN and
