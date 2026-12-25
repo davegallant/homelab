@@ -119,8 +119,8 @@ controllers:
       server:
         image:
           repository: ghcr.io/biolend83/tubehaus
-          tag: 2.10.0
-          digest: sha256:49668bd2e873251b250235ff301bd543591e205a4e6b87da457872211d8bdea6
+          tag: 3.1.1
+          digest: sha256:057273ee3cf192d73e37d8e5c83cbdedc21b72c935c081aa488d51cb5c7450fd
         env:
           HT_WARP: "0"
           # BotGuard processes started at once to mint a YouTube token (default
