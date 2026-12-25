@@ -19,8 +19,13 @@ replaces the one on the NAS only after checking it. A run that is killed midway
 leaves the old database in place, and the next run fetches those messages
 again.
 
-A run fails when gyb fails, when any message was skipped (gyb itself reports
-success then), or when `msg-db.sqlite` is missing. That last check stops a
+Gmail allows this project about 250 downloads a minute. gyb goes faster and
+skips what Gmail refuses, so the wrapper runs it again each minute until nothing
+is missing. To stay within the limit it does not refresh labels: each message
+keeps the labels it had when it was first saved.
+
+A run fails when gyb fails, when messages are still skipped after two passes
+that save nothing, or when `msg-db.sqlite` is missing. That last check stops a
 wrong or empty share from starting a new full backup. The Job retries once.
 
 ## Alert
@@ -44,7 +49,9 @@ kubectl -n gyb create job --from=cronjob/gyb gyb-manual-$(date +%s)
 
 The `gyb-credentials` Secret comes from Vault (`gyb_email`,
 `gyb_client_secrets`, `gyb_token`). The login can only read Gmail
-(`gmail.readonly`). Its Google Cloud app must be "In production": in "Testing",
+(`gmail.readonly`). Its client belongs to Google Cloud project
+`gyb-project-7wk-xio-1vi` (number 18591996550); the `project_id` inside the
+client file is wrong. Deleting that project ends the backups. Its app must be "In production": in "Testing",
 Google expires logins after 7 days, and every weekly run would fail. Google
 also expires a login that goes unused for 6 months, or when it is revoked at
 <https://myaccount.google.com/connections>.
@@ -60,7 +67,7 @@ echo "e38d6fbf875d6775e4335dbe6a60744ecffe0c1c97a04c59c31c5f52b52eaff4  gyb-1.95
 tar xf gyb-1.95-linux-x86_64-glibc2.35.tar.xz
 docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/config" \
   --tmpfs /tmp:exec --entrypoint /config/gyb/gyb \
-  ghcr.io/davegallant/homelab-gyb:1.97-1 \
+  ghcr.io/davegallant/homelab-gyb:1.97-2 \
   --email <address> --action count --config-folder /config
 ```
 
@@ -95,4 +102,4 @@ kubectl apply -f kubernetes/apps/gyb/namespace.yaml -f kubernetes/apps/gyb/stora
 To update gyb, change its version and checksum in `docker/gyb/Dockerfile` and
 the tag in the `publish-gyb` recipe, run `just publish-gyb`, then set the new
 tag and digest in `values.production.yaml` and `chart/values.yaml` and sync the
-`gyb` Application. Increase the `-1` suffix when only the wrapper changes.
+`gyb` Application. Increase the `-2` suffix when only the wrapper changes.

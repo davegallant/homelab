@@ -97,7 +97,7 @@ publish-gyb:
     docker buildx build \
         --platform linux/amd64 \
         --push \
-        --tag ghcr.io/davegallant/homelab-gyb:1.97-1 \
+        --tag ghcr.io/davegallant/homelab-gyb:1.97-2 \
         --label org.opencontainers.image.source=https://github.com/davegallant/homelab \
         docker/gyb
 

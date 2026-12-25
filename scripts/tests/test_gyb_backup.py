@@ -53,7 +53,7 @@ class GybBackupTests(unittest.TestCase):
         gyb = self.root / "gyb"
         gyb.write_text(PRELUDE + textwrap.dedent(body))
         gyb.chmod(gyb.stat().st_mode | stat.S_IXUSR)
-        return GYB_BACKUP.run(EMAIL, self.mail, self.work, self.credentials, str(gyb))
+        return GYB_BACKUP.run(EMAIL, self.mail, self.work, self.credentials, str(gyb), pause=0)
 
     def published(self, query="SELECT count(*) FROM messages"):
         database = sqlite3.connect(self.mail / "msg-db.sqlite")
@@ -85,10 +85,33 @@ class GybBackupTests(unittest.TestCase):
     def test_skipped_message_fails_but_keeps_progress(self):
         self.seed()
         self.assertEqual(self.run_with("""
-            print("GYB needs to backup 2 messages")
-            add("2026/7/4/new.eml")
+            saved = (folder / "2026/7/4/new.eml").exists()
+            print(f"GYB needs to backup {1 if saved else 2} messages")
+            if not saved:
+                add("2026/7/4/new.eml")
         """), 1)
         self.assertEqual(self.published(), 2)
+
+    def test_repeats_until_rate_limited_messages_are_saved(self):
+        self.seed()
+        self.assertEqual(self.run_with("""
+            assert "--fast-incremental" in sys.argv
+            with sqlite3.connect(folder / "msg-db.sqlite") as database:
+                saved = database.execute("SELECT count(*) FROM messages").fetchone()[0] - 1
+            print(f"GYB needs to backup {3 - saved} messages")
+            if saved < 3:
+                add(f"2026/7/4/new{saved}.eml")
+        """), 0)
+        self.assertEqual(self.published(), 4)
+
+    def test_stops_when_a_pass_saves_nothing(self):
+        self.seed()
+        self.assertEqual(self.run_with("""
+            with open(config.parent / "passes", "a") as log:
+                log.write("x")
+            print("GYB needs to backup 1 messages")
+        """), 1)
+        self.assertEqual((self.work / "passes").read_text(), "xx")
 
     def test_missing_summary_line_fails(self):
         self.seed()
