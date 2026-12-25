@@ -1,7 +1,7 @@
 // Makes the Shinkansen's sounds in pack/sounds/: a station melody, a chime with announcements in Japanese and English, and the
 // sound of the ride. The tunes are our own; the real ones belong to the railways. Speech is Kokoro (Apache 2.0), run locally:
 //   docker run -d --rm --name kokoro-tts -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:v0.2.4
-//   nix shell nixpkgs#ffmpeg -c node make-sounds.mjs [station ...]    with stations: only their announcements
+//   nix shell nixpkgs#ffmpeg -c node make-sounds.mjs [station ...]    with stations: only their announcements; with ride: only that, after a change of DARK or the speed
 // After a change raise the version of the resource pack, as for the looks.
 import { mkdirSync } from "node:fs";
 import { R, TAU, bells, define, join, level, ogg as save, silence, speak } from "./synth.mjs";
@@ -24,7 +24,7 @@ for (const [id, [ja, en]] of Object.entries(NAMES)) { if (ONLY.length && !ONLY.i
 { const v = [0]; for (let d = 0; d < LEG; d += v.at(-1)) v.push(speed(v.at(-1), Infinity)); for (let i = 0; i < DARK; i++) v.push(TOP); for (let left = LEG; left > 0.01; left -= v.at(-1)) v.push(speed(v.at(-1), left));
   const o = silence(v.length / 20), seed = { s: 7 }, noise = () => { seed.s = (Math.imul(seed.s, 1664525) + 1013904223) | 0; return seed.s / 2 ** 31; }; let low = 0, low2 = 0, ph = 0, ph2 = 0;
   for (let i = 0; i < o.length; i++) { const k = (i / R) * 20, j = Math.floor(k), s = (v[j] + ((v[j + 1] ?? 0) - v[j]) * (k - j)) / TOP, c = 0.01 + 0.07 * s; low += c * (noise() - low); low2 += c * (low - low2); ph += (TAU * (60 + 340 * s)) / R; ph2 += (TAU * (95 + 610 * s)) / R; const motor = (1 - 0.75 * s) * Math.min(1, s * 12); o[i] = low2 * 2.4 * s * (1 + 0.15 * Math.sin((TAU * i) / R / 3.1)) + 0.05 * motor * (Math.sin(ph) + 0.6 * Math.sin(ph2)); }
-  if (!ONLY.length) ogg("ride", level(o, 0.35), 0); }
+  if (!ONLY.length || ONLY.includes("ride")) ogg("ride", level(o, 0.35), 0); }
 // Not placed anywhere in the world: a rider would be out of earshot within a second
 const flat = (f, volume, stream = true) => ({ category: "ui", min_distance: 100000, max_distance: 100000, sounds: [{ name: `sounds/shinkansen/${f}`, volume, is3D: false, stream }] });
 define(Object.fromEntries([["melody", 0.7], ...Object.keys(NAMES).flatMap((id) => [[`welcome_${id}`, 1], [`soon_${id}`, 1]]), ["ride", 0.6]].map(([f, v]) => [`pimp.shinkansen.${f}`, flat(f, v)])));

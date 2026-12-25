@@ -49,7 +49,7 @@ function drive(now) {
   if (now % 2 === 0) sweep();
   const t = trip; if (t.dark !== undefined && !through(t)) { train.clearVelocity(); return; }
   if (!t.second && !t.ready && now % 5 === 0) t.ready = ready(t.to);
-  if (!t.second && t.dark === undefined && t.done >= LEG && t.ready) { t.dark = DARK; for (const p of riders()) p.camera.fade({ fadeColor: { red: 0, green: 0, blue: 0 }, fadeTime: { fadeInTime: 0.3, holdTime: (DARK - 8) / 20, fadeOutTime: 0.5 } }); }
+  if (!t.second && t.dark === undefined && t.done >= LEG && t.ready) { t.dark = DARK; for (const p of riders()) { p.camera.fade({ fadeColor: { red: 0.03, green: 0.12, blue: 0.3 }, fadeTime: { fadeInTime: 0.3, holdTime: (DARK - 8) / 20, fadeOutTime: 0.5 } }); p.onScreenDisplay.setTitle(`§f${STATIONS[t.to].name}`, { subtitle: "§bNext stop", fadeInDuration: 6, stayDuration: DARK - 16, fadeOutDuration: 8 }); } }
   let road = t.second ? t.left : t.ready ? Infinity : LEG + ROOM - t.done;
   if (!dim().isChunkLoaded(place(t, Math.min(AHEAD + t.v * 10, t.second ? t.left : LEG + ROOM - t.done)))) { road = Math.min(road, 6 + t.v * 6); t.waited++; } // the land ahead is late: slow down
   t.v = speed(t.v, road); if (t.second) t.left = Math.max(0, t.left - t.v); else t.done += t.v;

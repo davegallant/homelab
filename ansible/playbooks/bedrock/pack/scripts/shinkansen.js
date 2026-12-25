@@ -12,8 +12,9 @@ export const TOP = 3, GAIN = 0.02; // blocks a tick, and blocks a tick faster ev
 export const speed = (v, road) => Math.max(Math.min(v + GAIN, TOP, Math.sqrt(2 * GAIN * Math.max(0, road))), road > 0.05 ? 0.02 : 0);
 /* ---- Stations. Each has its own way of counting: e blocks from the hall's end wall out into the tunnel, p to the side, where the platform is ---- */
 // A ride runs LEG blocks out of one station, goes dark for DARK ticks, and comes in over the last LEG blocks to any other. So a new
-// station needs no line to the others, only its own hall and a tunnel of STUB blocks; ROOM of them are to brake in if the far end is late
-export const LEG = 300, DARK = 40, ROOM = 90, STUB = STOP + LEG + ROOM;
+// station needs no line to the others, only its own hall and a tunnel of STUB blocks; ROOM of them are to brake in if the far end is late.
+// DARK also gives the riders' games time to draw the far tunnel: until then it is black outside the windows
+export const LEG = 300, DARK = 70, ROOM = 90, STUB = STOP + LEG + ROOM;
 const back = at(LENGTH);
 export const STATIONS = {
   bunker: { name: "Bunker Central", origin: [START.x + 0.5, START.z + 0.5], way: WAY, side: SIDE },

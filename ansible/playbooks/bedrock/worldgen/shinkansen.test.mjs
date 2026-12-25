@@ -27,8 +27,8 @@ test("stays clear of the bunker, but for its own way in, and under everything el
 });
 test("signs hang on something and face free space", () => { for (const { at: g, block } of SIGNS) { assert.equal(w.get(`${g.x},${g.y},${g.z}`), block); const wall = /wall/.test(block), k = wall ? `${g.x - 1},${g.y},${g.z}` : `${g.x},${g.y - 1},${g.z}`; assert(!free(w.get(k) ?? rooms.get(k)), k); } });
 test("the pieces fit the server", () => { for (const [id, f] of Object.entries(EXPRESS)) { const { boxes, areas } = f(); assert(areas.length <= 10); for (const a of areas) assert(((a[2] >> 4) - (a[0] >> 4) + 1) * ((a[3] >> 4) - (a[1] >> 4) + 1) <= 100, id); const has = (x, z) => areas.some((a) => x >= (a[0] >> 4) * 16 && x <= (a[2] >> 4) * 16 + 15 && z >= (a[1] >> 4) * 16 && z <= (a[3] >> 4) * 16 + 15); for (const [x1, , z1, x2, , z2] of boxes) for (const x of [x1, x2]) for (const z of [z1, z2]) assert(has(x, z), `${id}: ${x},${z}`); } });
-test("a ride takes under 21 seconds, starts and stops gently, and ends exactly at the stop", () => {
-  let v = 0, n = DARK; const run = (road) => { const u = speed(v, road); assert(Math.abs(u - v) < 0.045, `${v} -> ${u}`); v = u; assert(++n < 420); return u; };
+test("a ride takes under 23 seconds, starts and stops gently, and ends exactly at the stop", () => {
+  let v = 0, n = DARK; const run = (road) => { const u = speed(v, road); assert(Math.abs(u - v) < 0.045, `${v} -> ${u}`); v = u; assert(++n < 460); return u; };
   for (let d = 0; d < LEG; ) d += run(Infinity); assert.equal(v, TOP, "at full speed into the dark"); for (let left = LEG; left > 0.01; ) left -= run(left);
   v = TOP; let d = 100; for (n = 0; n < 2000 && v > 0; n++) { v = speed(v, LEG + ROOM - d); d += v; } assert(d >= LEG && d <= LEG + ROOM + 0.1, "it stops where it can still go dark if the far end is late");
 });
@@ -46,6 +46,11 @@ test("every sound the train plays exists and is defined", async () => {
 });
 test("the land for a ride is loaded in pieces the server allows, and they cover both legs", () => {
   for (const id of IDS) { const all = pieces(id); assert(all.length <= 5); for (const [x1, z1, x2, z2] of all) assert(((x2 >> 4) - (x1 >> 4) + 1) * ((z2 >> 4) - (z1 >> 4) + 1) <= 100); for (let e = 0; e <= STUB; e++) for (const p of [-IN, IN]) { const q = spotAt(id, e, p); assert(all.some(([x1, z1, x2, z2]) => q.x >= x1 && q.x <= x2 + 1 && q.z >= z1 && q.z <= z2 + 1), `${id} ${e}`); } }
+});
+test("every ride has words for how to get off: without them the game shows their name", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs"), dir = new URL("../pack/entities/", import.meta.url), lang = readFileSync(new URL("../guards/pack/texts/en_US.lang", import.meta.url), "utf8");
+  const rides = readdirSync(dir).map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8"))["minecraft:entity"]).filter((e) => e.components["minecraft:rideable"]).map((e) => e.description.identifier); assert(rides.length >= 4);
+  for (const id of rides) for (const v of ["", "console.", "scheme."]) assert(lang.includes(`\naction.hint.exit.${v}${id}=`), `${v}${id}`);
 });
 test("the world asks for the version of the resource pack that is there: the server ignores any other", async () => {
   const { readFileSync } = await import("node:fs"), read = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), "utf8")), { header, modules } = read("guards/pack/manifest.json");
