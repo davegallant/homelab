@@ -49,15 +49,25 @@ Google expires logins after 7 days, and every weekly run would fail. Google
 also expires a login that goes unused for 6 months, or when it is revoked at
 <https://myaccount.google.com/connections>.
 
-To make a new login, put `client_secrets.json` in an empty directory and run
-gyb there. Choose only option 1, "Gmail Backup Only":
+To make a new login, put `client_secrets.json` in an empty directory and work
+there. gyb 1.97 cannot complete a login on Linux
+([upstream issue](https://github.com/GAM-team/got-your-back/issues/558)), so
+unpack the 1.95 release beside it. Backups are not affected.
 
 ```sh
+curl -LO https://github.com/GAM-team/got-your-back/releases/download/v1.95/gyb-1.95-linux-x86_64-glibc2.35.tar.xz
+echo "e38d6fbf875d6775e4335dbe6a60744ecffe0c1c97a04c59c31c5f52b52eaff4  gyb-1.95-linux-x86_64-glibc2.35.tar.xz" | sha256sum -c
+tar xf gyb-1.95-linux-x86_64-glibc2.35.tar.xz
 docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/config" \
-  --tmpfs /tmp --entrypoint /opt/gyb/gyb \
+  --tmpfs /tmp:exec --entrypoint /config/gyb/gyb \
   ghcr.io/davegallant/homelab-gyb:1.97-1 \
   --email <address> --action count --config-folder /config
 ```
+
+In the menu enter `1`, `5`, `6`, then `7`, so that only "Gmail Backup Only" is
+selected. On Google's page tick the box for viewing email; it starts unticked.
+The browser then fails to load a `127.0.0.1` page: paste its address into the
+terminal.
 
 Save the resulting `<address>.cfg` as `gyb_token` with `just vault` ("Read it
 from a file"), delete the directory, then apply it:
