@@ -13,6 +13,17 @@ physical disk and sends each warning to Gotify twice:
 The hosts do this for the TrueNAS and `cinema` VMs too, whose virtual disks
 hide SMART data.
 
+`storage-health.sh` runs every hour (`storage-health.timer`) and pushes to
+Gotify once each time a level is crossed:
+
+- an LVM thin pool reaches 85, 90 or 95% (data or metadata). 95% sounds on a
+  muted phone, because guests get write errors when a pool is full;
+- an NVMe drive has used 70, 80, 90 or 100% of its rated writes. SATA SSDs are
+  not covered: their wear attributes differ by vendor;
+- the check cannot read a pool or drive.
+
+`journalctl -u storage-health` shows the readings.
+
 ```sh
 just run proxmox                          # apply
 just run proxmox --tags all,smartd_test   # apply, then send a test warning per host

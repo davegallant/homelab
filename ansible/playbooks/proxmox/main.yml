@@ -83,6 +83,28 @@
         enabled: true
         state: started
 
+    - name: Copy the storage health check
+      ansible.builtin.copy:
+        src: storage-health.sh
+        dest: /usr/local/sbin/storage-health
+        mode: "0755"
+
+    - name: Copy the storage health units
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: "0644"
+      loop:
+        - storage-health.service
+        - storage-health.timer
+
+    - name: Enable the storage health timer
+      ansible.builtin.systemd_service:
+        name: storage-health.timer
+        daemon_reload: true
+        enabled: true
+        state: started
+
     # Only with `--tags smartd_test`: sends one real warning from each host
     # along the same path as a disk failure.
     - name: Send a test disk warning

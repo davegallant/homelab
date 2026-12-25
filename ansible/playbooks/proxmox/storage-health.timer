@@ -1,0 +1,11 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Check thin pool usage and NVMe wear every hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Check thin pool usage and NVMe wear
+After=pve-cluster.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/storage-health
+StateDirectory=storage-health
+TimeoutStartSec=5min

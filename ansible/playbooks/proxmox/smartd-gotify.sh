@@ -10,7 +10,8 @@ CONFIG_DIR="${PVE_CONFIG_DIR:-/etc/pve}"
 TARGET=gotify
 # iGotify sends exactly 10 as an iOS critical alert, which sounds even when the
 # phone is muted or in Do Not Disturb. 8 and 9 stay silent on a muted phone.
-PRIORITY=10
+# storage-health.sh also sends through this script and lowers the priority.
+PRIORITY="${GOTIFY_PRIORITY:-10}"
 
 # Print setting $2 of the gotify target in the section config file $1.
 setting() {
