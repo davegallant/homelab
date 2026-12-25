@@ -111,7 +111,8 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   Falls. `pack/scripts/lodge.js` has every position and the ways of the slides, around which the design builds the tubes, so a change there
   changes both: place it again and deploy. `lodgelife.js` moves the rafts, opens the floor of Wolf Tail's capsule and runs the big bucket, the waves, the hot tubs, the wand quest,
   the arcade and the animals; water that the bucket and the waves pour is taken away again, after a restart too. Place `exit-lodge` after
-  `lodge`, or the hatch loses its button. Models and sounds come from `guards/make-lodge.mjs` (needs ffmpeg and Kokoro). `lab/acts/lodge.mjs` tries
+  `lodge`, or the hatch loses its button. Models and sounds come from `guards/make-lodge.mjs` (needs ffmpeg and Kokoro). `lab/acts/rafts.mjs` falls
+  out of every raft, starting where only part of the lodge is loaded. `lab/acts/lodge.mjs` tries
   everything once.
 - Secret bunker: `bunker.mjs` has its rooms and the hidden ways down to every station,
   `pack/scripts/hatches.js` their positions, `hatchlife.js` the hatches that open and close. Floors are at y 12. Preview with
@@ -119,7 +120,7 @@ Generates the castle, village, coaster and redstone placed by the `pack/` behavi
   crops pop off until the light settles. After placing a landmark again, or `pimp:build force`, place its `exit-` again.
   `lab/acts/hatches.mjs` goes up and down one of them.
 - Shinkansen between Bunker Central and every landmark but the Statue of Liberty: 18 stations. The first to board picks where to go;
-  every ride takes 19 to 21 seconds at 60 blocks a second, with the middle left out in the dark. Stations, positions and speed are in
+  every ride takes 20 to 23 seconds at 60 blocks a second, with the middle left out in the dark. Stations, positions and speed are in
   `pack/scripts/shinkansen.js`, the driver in `shinkansenlife.js`, halls and tunnel in `shinkansen.mjs`. The train is made by
   `guards/make-shinkansen.mjs`, its sounds by `make-sounds.mjs`, and the line map in every station by `make-map.mjs`; a change of
   those needs a restart, the driver does not. `lab/acts/shinkansen.mjs` rides it.

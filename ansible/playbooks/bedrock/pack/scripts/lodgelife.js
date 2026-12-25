@@ -6,32 +6,42 @@ import { G, TOP, inLodge, inHall, RIDES, CAPSULE, WAVES, depth, TUBS, BUCKET, LI
 const RAFT = "pimp:raft", BUDDY = "pimp:buddy", DIRTY = "pimp:lodge_dirty", FOUND = "pimp:lodge_quest", BEST = "pimp:lodge_best", IDS = Object.keys(RIDES), WAIT = 30;
 const dim = () => world.getDimension("overworld"), here = (more = 0) => world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld" && inLodge(p.location, more)), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), say = (p, t) => p.onScreenDisplay.setActionBar(t), pick = (a) => a[Math.floor(Math.random() * a.length)];
 const safe = (f) => { try { return f(); } catch (e) { console.warn(`[pimp] lodge: ${e}`); } }, tint = ([red, green, blue]) => { const m = new MolangVariableMap(); m.setColorRGB("variable.color", { red, green, blue }); return m; }, spark = (p, id, at, m) => { try { p.spawnParticle(id, at, m); } catch { /* still loading */ } };
-const play = (id, at, more = 0) => { for (const p of here(more)) p.playSound(`pimp.lodge.${id}`, { location: at, volume: 1 }); }, loaded = (q) => dim().isChunkLoaded(q), built = () => [[-662, 496], [-662, 556], [-605, 500], [-605, 552]].every(([x, z]) => loaded({ x, y: G, z })) && dim().getBlock({ x: HOWL.x, y: HOWL.y, z: HOWL.z })?.typeId.endsWith("_button");
+const play = (id, at, more = 0) => { for (const p of here(more)) p.playSound(`pimp.lodge.${id}`, { location: at, volume: 1 }); }, loaded = (q) => dim().isChunkLoaded(q), is = (q, end) => loaded(q) && dim().getBlock(q)?.typeId.endsWith(end);
+// Never all of it at once: from the slides' tower the far corner is not loaded. One known block in the hall or in the lobby will do
+const built = () => is({ x: LIFT.x, y: G, z: LIFT.z }, "lime_concrete") || is({ x: HOWL.x, y: HOWL.y, z: HOWL.z }, "_button"), pools = () => [[WAVES.x1 - 1, WAVES.z1 - 1], [WAVES.x1 - 1, WAVES.z2 + 1], [BUCKET.x2 + 6, BUCKET.z1 - 6], [BUCKET.x2 + 6, WAVES.z2 + 1]].every(([x, z]) => loaded({ x, y: G, z }));
 let up = false;
 
 /* ---- Rafts: one waits at each pad while somebody is near; it leaves with whoever sits in it, and the next one comes ---- */
-const waiting = new Map(), runs = [], behind = new Map(IDS.map((id) => [id, new Set()]));
+const waiting = new Map(), runs = [], off = new Map(IDS.map((id) => [id, new Map()])); // off: when somebody was last seen in a seat there
 const riders = (e) => (e?.isValid ? e.getComponent("rideable")?.getRiders() ?? [] : []).filter((q) => q.typeId === "minecraft:player");
 const floorOf = (id) => (id === "river" ? G : id === "cub" ? G + 8 : TOP) + 1, onPad = (l, id) => { const [x, z] = RIDES[id].pad; return Math.abs(l.x - x - 0.5) < 1 && Math.abs(l.z - z - 0.5) < 1 && Math.abs(l.y - floorOf(id)) < 1; };
+const touches = (l, q) => far(l, q) < 1 && l.y > q.y - 2.1 && l.y < q.y + 1; // in the river also from below
 function raft(id) { const r = RIDES[id], e = dim().spawnEntity(RAFT, r.at(0)); e.setProperty("pimp:ride", IDS.indexOf(id)); e.setRotation({ x: 0, y: r.turn(0) }); return e; }
 function rest(now, players) {
   const known = new Set([...[...waiting.values()].map((w) => w.e.id), ...runs.map((r) => r.e.id)]); if (now % 40 === 0) for (const e of dim().getEntities({ type: RAFT })) if (!known.has(e.id)) e.remove();
   for (const id of IDS) {
     if (RIDES[id].capsule) continue; const [x, z] = RIDES[id].pad, by = players.filter((p) => far(p.location, { x, z }) < 24), w = waiting.get(id); if (!by.length) { if (w) { if (w.e.isValid) w.e.remove(); waiting.delete(id); } continue; }
     if (!w?.e.isValid) { if (!w || now > w.next) waiting.set(id, { e: raft(id), next: now + 40 }); continue; }
-    const back = behind.get(id); for (const p of by) { if (p.getComponent("riding")) back.delete(p.id); else if (!onPad(p.location, id)) back.add(p.id); else if (back.delete(p.id) && !w.e.getComponent("rideable").addRider(p)) say(p, "§eFull. The next one comes at once"); } // whoever got off steps back first
+    // The pad and the raft itself both give a seat. Whoever got off has a second to walk away, and is then seated again
+    const seen = off.get(id); for (const p of by) { if (p.getComponent("riding")) { seen.set(p.id, now); continue; } if ((!onPad(p.location, id) && !touches(p.location, w.e.location)) || now - (seen.get(p.id) ?? -99) < 20) continue; if (w.e.getComponent("rideable").addRider(p)) seen.set(p.id, now); else say(p, "§eFull. The next one comes at once"); }
     const on = riders(w.e); if (!on.length) { w.leave = undefined; continue; } w.leave ??= now + WAIT; for (const p of on) say(p, `${RIDES[id].colour}${RIDES[id].name}: hold on!`);
-    if (now >= w.leave) { runs.push({ id, e: w.e, s: 0, v: 0.1 }); waiting.set(id, { e: { isValid: false }, next: now + 40 }); for (const p of on) { p.playSound("pimp.lodge.splash", { volume: 0.5 }); p.onScreenDisplay.setTitle(`${RIDES[id].colour}${RIDES[id].name}`, { fadeInDuration: 3, stayDuration: 20, fadeOutDuration: 8 }); } }
+    if (now >= w.leave) { runs.push({ id, e: w.e, s: 0, v: 0.1, people: on.map((p) => p.id) }); waiting.set(id, { e: { isValid: false }, next: now + 40 }); for (const p of on) { p.playSound("pimp.lodge.splash", { volume: 0.5 }); p.onScreenDisplay.setTitle(`${RIDES[id].colour}${RIDES[id].name}`, { fadeInDuration: 3, stayDuration: 20, fadeOutDuration: 8 }); } }
   }
+}
+// A player's game can drop them out of the seat on the way: they are put back, or the raft would vanish under them. In the river
+// whoever sneaks may get off, and whoever is far away was taken there by something else
+function keep(t) {
+  if (!t.e.isValid) return; const l = t.e.location, seat = t.e.getComponent("rideable");
+  t.people = t.people.filter((id) => { const p = world.getEntity(id); if (!p?.isValid || p.dimension.id !== t.e.dimension.id || Math.hypot(p.location.x - l.x, p.location.y - l.y, p.location.z - l.z) > 8) return false; if (p.getComponent("riding")) return true; if (RIDES[t.id].loop && p.isSneaking) return false; if (!t.lost) { t.lost = true; console.warn(`[pimp] lodge: back into the raft on the ${RIDES[t.id].name}, ${t.s.toFixed(1)} blocks down, sneaking ${p.isSneaking}, jumping ${p.isJumping}`); } seat.addRider(p); return true; });
 }
 // As with the boat at Niagara, the script owns the position: each tick it pushes the raft by what is missing to where it should be next
 function run(t, now) {
-  const r = RIDES[t.id], on = riders(t.e); if (!t.e.isValid || !on.length) { if (t.e.isValid) t.e.remove(); return false; }
+  const r = RIDES[t.id]; keep(t); const on = riders(t.e); if (!t.e.isValid || (!on.length && !t.people.length)) { if (t.e.isValid) t.e.remove(); return false; }
   t.v = r.next(t.v, t.s); t.s = Math.min(r.length, t.s + t.v); const l = t.e.location, q = r.at(t.s); t.e.clearVelocity(); t.e.applyImpulse({ x: q.x - l.x, y: q.y - l.y, z: q.z - l.z }); t.e.setRotation({ x: 0, y: r.turn(t.s) });
   if (now % 3 === 0) { const a = r.at(t.s - 1); for (const p of here()) if (far(p.location, a) < 40) spark(p, "minecraft:water_splash_particle_manual", { ...a, y: a.y + 0.2 }); } if (!r.loop && now % 5 === 0) for (const p of on) say(p, `${r.colour}${Math.round(t.v * 72)} km/h`);
   if (t.s < r.length - 0.05) return true;
   t.e.clearVelocity(); t.e.getComponent("rideable").ejectRiders(); const end = r.at(r.length); play("splash", end); for (const p of here()) for (let i = 0; i < 14; i++) spark(p, "minecraft:water_splash_particle_manual", { x: end.x + (Math.random() - 0.5) * 3, y: end.y + Math.random() * 1.5, z: end.z + (Math.random() - 0.5) * 3 });
-  on.forEach((p, i) => { p.teleport(r.loop ? { x: r.pad[0] + 0.5 + i, y: G + 1, z: r.pad[1] + 2 } : { x: end.x, y: G + 0.3, z: end.z + i }, { dimension: dim() }); behind.get(t.id).delete(p.id); if (!r.loop) say(p, pick(["§bSPLASH!", "§bAwooooo!", "§bAgain! Again!"])); }); console.warn(`[pimp] lodge: ${on.length} down the ${r.name}`); t.e.remove(); return false;
+  on.forEach((p, i) => { p.teleport(r.loop ? { x: r.pad[0] + 0.5 + i, y: G + 1, z: r.pad[1] + 2 } : { x: end.x, y: G + 0.3, z: end.z + i }, { dimension: dim() }); if (!r.loop) say(p, pick(["§bSPLASH!", "§bAwooooo!", "§bAgain! Again!"])); }); console.warn(`[pimp] lodge: ${on.length} down the ${r.name}`); t.e.remove(); return false;
 }
 
 /* ---- Wolf Tail: a capsule, a countdown, and the floor opens ---- */
@@ -47,7 +57,7 @@ function plunge(now, players) {
   const t = now - tail.at, on = players.filter((p) => inside(p.location, C.catch - 6)); if (t === 0) play("count", MOUTH);
   if (t >= 0 && t < C.count && t % 20 === 0) for (const p of on) p.onScreenDisplay.setTitle(`§c${3 - t / 20}`, { fadeInDuration: 0, stayDuration: 16, fadeOutDuration: 4 });
   if (t === C.count) { hatch(true, true); play("rush", MOUTH); for (const p of on) { p.addEffect("resistance", 100, { amplifier: 4, showParticles: false }); p.onScreenDisplay.setTitle("§cAWOOOOO!", { fadeInDuration: 0, stayDuration: 16, fadeOutDuration: 6 }); } } // nobody is hurt, even if the raft came late
-  if (t > C.count) for (const p of on) { if (p.getComponent("riding") || tail.fallen.has(p.id) || p.location.y > C.catch) continue; tail.fallen.set(p.id, true); const r = RIDES.drop, s = r.way.find((q) => q[2] <= p.location.y + 0.1)?.[0] ?? r.length / 2; let m = runs.find((q) => q.id === "drop" && now - q.since < 4 && riders(q.e).length < 2); if (!m) { m = { id: "drop", e: dim().spawnEntity(RAFT, r.at(s)), s, v: r.fast, since: now }; m.e.setProperty("pimp:ride", IDS.indexOf("drop")); m.e.setRotation({ x: 0, y: 0 }); runs.push(m); } if (!m.e.getComponent("rideable").addRider(p)) p.teleport({ ...r.at(r.length), y: G + 0.3 }, { dimension: dim() }); }
+  if (t > C.count) for (const p of on) { if (p.getComponent("riding") || tail.fallen.has(p.id) || p.location.y > C.catch) continue; tail.fallen.set(p.id, true); const r = RIDES.drop, s = r.way.find((q) => q[2] <= p.location.y + 0.1)?.[0] ?? r.length / 2; let m = runs.find((q) => q.id === "drop" && now - q.since < 4 && riders(q.e).length < 2); if (!m) { m = { id: "drop", e: dim().spawnEntity(RAFT, r.at(s)), s, v: r.fast, since: now, people: [] }; m.e.setProperty("pimp:ride", IDS.indexOf("drop")); m.e.setRotation({ x: 0, y: 0 }); runs.push(m); } if (m.e.getComponent("rideable").addRider(p)) m.people.push(p.id); else p.teleport({ ...r.at(r.length), y: G + 0.3 }, { dimension: dim() }); }
   if (t >= C.count + C.open && !players.some((p) => inside(p.location, C.catch - 1))) { hatch(false, false); tail = undefined; }
 }
 
@@ -123,12 +133,12 @@ export function startLodge() {
   world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => safe(() => { if (p?.typeId === "minecraft:player" && isWand(itemStack) && inLodge(p.location, 10)) cast(p); }));
   world.afterEvents.projectileHitBlock.subscribe((ev) => safe(() => { if (!game || ev.source?.id !== game.id || ev.projectile?.isValid && ev.projectile.typeId !== "minecraft:snowball") return; const b = ev.getBlockHit().block; if (!TARGETS.has([b.x, b.y, b.z].join())) return; game.points += 10; ev.source.playSound("random.orb", { pitch: 1 + game.points / 200 }); }));
   world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => safe(() => { const b = target?.isValid && target.typeId === BUDDY && BUDDIES.find((q) => target.hasTag(`buddy:${q.id}`)); if (b) talk(player, b, system.currentTick); }));
-  world.afterEvents.playerLeave.subscribe(({ playerId }) => { lifted.delete(playerId); for (const s of behind.values()) s.delete(playerId); for (const k of told.keys()) if (k.startsWith(playerId)) told.delete(k); });
+  world.afterEvents.playerLeave.subscribe(({ playerId }) => { lifted.delete(playerId); for (const s of off.values()) s.delete(playerId); for (const k of told.keys()) if (k.startsWith(playerId)) told.delete(k); });
   let now = -1; system.runInterval(() => {
     if (!SURF) return;
     now++; for (let i = runs.length - 1; i >= 0; i--) { let on = false; safe(() => { on = run(runs[i], now); }); if (!on) runs.splice(i, 1); }
-    if (now % 40 === 0) safe(() => { const all = here(40); up = all.length > 0 && built(); if (!up) return; muster(); name(all); if (world.getDynamicProperty(DIRTY) && !wave?.on && !(bucket && bucket.at <= now)) tidy(); for (const t of TUBS) dim().fillBlocks(volume(t.x - t.r, G + 1, t.z - t.r, t.x + t.r, G + 1, t.z + t.r), "minecraft:water", { blockFilter: { includeTypes: ["minecraft:ice"] }, ignoreChunkBoundErrors: true }); /* no hot tub freezes */ for (const e of dim().getEntities({ families: ["monster"], location: { x: -635, y: G, z: 526 }, maxDistance: 60 })) if (!e.nameTag) e.remove(); });
-    if (!up) { if (waiting.size) safe(() => rest(now, [])); return; } const players = here(); safe(() => plunge(now, players)); safe(() => tip(now, players)); safe(() => surf(now, players)); if (now % 4 === 0) { safe(() => rest(now, players)); safe(() => lift(players, now)); } if (now % 10 === 0) { safe(() => guide(players)); safe(() => soak(players)); if (game) safe(() => score(system.currentTick)); }
+    if (now % 40 === 0) safe(() => { const all = here(40); up = all.length > 0 && built(); if (!up) return; muster(); name(all); if (world.getDynamicProperty(DIRTY) && pools() && !wave?.on && !(bucket && bucket.at <= now)) tidy(); for (const t of TUBS) try { dim().fillBlocks(volume(t.x - t.r, G + 1, t.z - t.r, t.x + t.r, G + 1, t.z + t.r), "minecraft:water", { blockFilter: { includeTypes: ["minecraft:ice"] }, ignoreChunkBoundErrors: true }); } catch { /* still loading */ } /* no hot tub freezes */ for (const e of dim().getEntities({ families: ["monster"], location: { x: -635, y: G, z: 526 }, maxDistance: 60 })) if (!e.nameTag) e.remove(); });
+    if (!up) { if (waiting.size) safe(() => rest(now, [])); return; } const players = here(); safe(() => plunge(now, players)); if (pools()) { safe(() => tip(now, players)); safe(() => surf(now, players)); } if (now % 4 === 0) { safe(() => rest(now, players)); safe(() => lift(players, now)); } if (now % 10 === 0) { safe(() => guide(players)); safe(() => soak(players)); if (game) safe(() => score(system.currentTick)); }
     if (now % 40 === 20 && system.currentTick > howl) safe(() => { for (const b of BUDDIES) { const e = who.get(b.id); if (!e?.isValid) continue; const m = players.some((p) => far(p.location, { x: b.at[0], z: b.at[2] }) < 9) ? 1 : 0; if (e.getProperty("pimp:mood") !== m) e.setProperty("pimp:mood", m); } });
   }, 1);
 }
