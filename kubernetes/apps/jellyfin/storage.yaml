@@ -54,3 +54,42 @@ spec:
   resources:
     requests:
       storage: 1Ti
+---
+# Disposable transcode segments on TrueNAS, to keep about 27 GB/day of
+# writes off k8s-w-1's SSD. The directory must exist before the pod mounts it.
+# "soft" so a NAS outage fails the stream instead of hanging the server.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: jellyfin-transcodes
+spec:
+  capacity:
+    storage: 100Gi # nominal; NFS does not enforce it
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - soft
+    - nfsvers=4.1
+    - noatime
+  csi:
+    driver: nfs.csi.k8s.io
+    volumeHandle: truenas-jellyfin-transcodes
+    volumeAttributes:
+      server: 192.168.1.16
+      share: /mnt/tank/media/jellyfin-transcodes
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: jellyfin-transcodes
+  namespace: jellyfin
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: jellyfin-transcodes
+  resources:
+    requests:
+      storage: 100Gi

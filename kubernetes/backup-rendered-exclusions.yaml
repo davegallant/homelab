@@ -12,6 +12,7 @@ changedetection/changedetection-datastore: Legacy hostPath PV; Velero filesystem
 immich/immich-production-library: NFS storage; protection and recovery are external
   to Velero
 jellyfin/jellyfin-media: NFS storage; protection and recovery are external to Velero
+jellyfin/jellyfin-transcodes: Disposable transcode segments on NFS
 kiwix/kiwix-data: NFS storage; protection and recovery are external to Velero
 lidarr/lidarr-media: NFS storage; protection and recovery are external to Velero
 lidarr/lidarr-music: NFS storage; protection and recovery are external to Velero

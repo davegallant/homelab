@@ -113,6 +113,13 @@ persistence:
       jellyfin:
         server:
           - path: /cache
+  transcodes:
+    type: persistentVolumeClaim
+    existingClaim: jellyfin-transcodes
+    advancedMounts:
+      jellyfin:
+        server:
+          - path: /cache/transcodes
   tmp:
     type: emptyDir
     advancedMounts:
