@@ -83,6 +83,9 @@ On a failed gate, halt and preserve state and logs.
 1. Edit `vars.yaml` or the `*.patch.yaml.j2` files in this directory.
 2. Regenerate with `just run talos-cluster/generate-config` (run from the
    repo root; `TALOSCTL` must be the same minor as the cluster).
+   It needs the cluster's own `~/.local/share/homelab-talos/secrets.yaml` and
+   stops without it: configs built from new secrets break a running cluster.
+   Pass `-e talos_new_cluster=true` only to create a brand-new cluster.
 3. Reapply with `just run talos-cluster/reapply-config` — this is the
 authenticated path for live nodes. `apply-config.yml` is the insecure
    initial-provision path only.

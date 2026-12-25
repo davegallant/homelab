@@ -17,6 +17,21 @@
           - talos_nodes | map(attribute='address') | select('equalto', '') | list | length == 0
           - talos_nodes | map(attribute='address') | unique | list | length == 3
 
+    # New secrets do not match a running cluster: applying configs built from
+    # them breaks it. Stop before anything in the private directory changes.
+    - name: Look for the existing cluster secrets
+      ansible.builtin.stat:
+        path: "{{ talos_private_dir }}/secrets.yaml"
+      register: talos_cluster_secrets
+
+    - name: Require the existing cluster secrets
+      ansible.builtin.assert:
+        that:
+          - talos_cluster_secrets.stat.exists or (talos_new_cluster | default(false) | bool)
+        fail_msg: >-
+          {{ talos_private_dir }}/secrets.yaml is missing. Restore it before generating
+          configs. Only for a brand-new cluster, pass -e talos_new_cluster=true.
+
     - name: Check talosctl version
       ansible.builtin.command:
         argv:
