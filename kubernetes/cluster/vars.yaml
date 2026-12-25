@@ -1,9 +1,9 @@
 ---
 # Renovate only bumps patches within this minor; change minors via the Talos upgrade runbook.
 # renovate: datasource=custom.talos depName=siderolabs/talos versioning=semver
-talos_version: v1.14.8
-talos_iso_filename: metal-amd64-v1.14.8.iso
-talos_iso_sha256: 78a6ded30a72cad468edbe53d624c26a9eb64ebf72012f3b8077fd6b215d08bd
+talos_version: v1.15.0
+talos_iso_filename: metal-amd64-v1.15.0.iso
+talos_iso_sha256: ded06c1535c06864770e95b3bc3dfa7238db5b50fc8dab8253becd6a8d3232e8
 # Image Factory schematic with the i915 extension (GPU workers); the installer
 # image must keep it or a reinstall drops GPU support.
 talos_schematic_id: dc8730aa8cc7bfa5ef7e2b3284248f2631135b2faf4ae11aa997a0c1987b0eee
