@@ -1,0 +1,34 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gyb
+  namespace: {{ .Release.Namespace }}
+spec:
+  description: Allow the Gmail backup to reach only DNS and the Google APIs it uses.
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchName: gmail.googleapis.com
+              - matchName: oauth2.googleapis.com
+              - matchName: www.googleapis.com
+    - toFQDNs:
+        - matchName: gmail.googleapis.com
+        - matchName: oauth2.googleapis.com
+        - matchName: www.googleapis.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

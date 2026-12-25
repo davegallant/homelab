@@ -91,6 +91,8 @@ spec:
       namespace: arca
     - server: https://kubernetes.default.svc
       namespace: freshrss
+    - server: https://kubernetes.default.svc
+      namespace: gyb
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - group: apps

@@ -1,0 +1,76 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: gyb
+  folder: Homelab
+  interval: 1m
+  rules:
+  - uid: gyb_backup_stale
+    title: Gmail backup has no recent successful run
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: victoriametrics
+      model:
+        datasource:
+          type: prometheus
+          uid: victoriametrics
+        editorMode: code
+        expr: >-
+          clamp_max((time() - max(kube_cronjob_status_last_successful_time{namespace="gyb", cronjob="gyb"}) > bool 626400)
+          + (max(kube_cronjob_spec_suspend{namespace="gyb", cronjob="gyb"}) == bool 1), 1)
+          or absent(kube_cronjob_status_last_successful_time{namespace="gyb", cronjob="gyb"})
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: last
+        refId: B
+        type: reduce
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    for: 5m
+    annotations:
+      summary: The weekly Gmail backup failed, was missed or is suspended (no success in 7 days 6 hours).
+      description: Check the last Job in the gyb namespace; see kubernetes/apps/gyb/README.md.
+    labels:
+      severity: warning
+      service: backups
+    isPaused: false

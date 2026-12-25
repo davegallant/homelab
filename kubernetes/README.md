@@ -63,6 +63,9 @@ Anki Dashboard, Anki in the browser, also runs the Anki sync server for desktop
 Anki and AnkiDroid on `anki.davegallant.ca`; see [its runbook](apps/anki-dashboard/README.md).
 
 
+Got Your Back copies new Gmail to TrueNAS every Saturday night; see
+[its runbook](apps/gyb/README.md).
+
 RFD enrichment runs as an Argo CronWorkflow; see
 [its runbook](apps/rfd-enrich/README.md).
 

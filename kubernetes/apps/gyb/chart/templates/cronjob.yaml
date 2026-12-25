@@ -1,0 +1,84 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: gyb
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: gyb
+spec:
+  schedule: {{ .Values.schedule | quote }}
+  timeZone: {{ .Values.timezone | quote }}
+  suspend: {{ .Values.suspend }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A retry picks up any messages the first attempt skipped.
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: gyb
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: gyb
+              image: {{ .Values.image }}
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: GYB_EMAIL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.credentialsSecret }}
+                      key: email
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                # gyb holds ten messages in memory at once, each up to 25 MB
+                # before encoding.
+                limits:
+                  cpu: "1"
+                  memory: 2Gi
+              volumeMounts:
+                - name: mail
+                  mountPath: /mail
+                - name: credentials
+                  mountPath: /credentials
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: mail
+              persistentVolumeClaim:
+                claimName: {{ .Values.mailClaim }}
+            - name: credentials
+              secret:
+                secretName: {{ .Values.credentialsSecret }}
+                defaultMode: 0444
+            # In memory: holds the database copy and the access token.
+            - name: work
+              emptyDir:
+                medium: Memory
+                sizeLimit: 512Mi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 512Mi

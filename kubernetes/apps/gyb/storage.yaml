@@ -1,0 +1,40 @@
+---
+# Gmail backup folder on TrueNAS. Applied by hand (see README.md) and not
+# chart-managed, so an Argo CD change can never remove it. Protected by
+# TrueNAS snapshots and the nightly restic job, not Velero.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: gyb-mail
+spec:
+  capacity:
+    storage: 1Ti # nominal; NFS reports the export's real size
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - hard
+    - nfsvers=4.1
+    - noatime
+  csi:
+    driver: nfs.csi.k8s.io
+    volumeHandle: truenas-gyb-mail
+    volumeAttributes:
+      server: 192.168.1.16
+      share: /mnt/tank/dave/Gmail
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gyb-mail
+  namespace: gyb
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: gyb-mail
+  resources:
+    requests:
+      storage: 1Ti

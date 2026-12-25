@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gyb
+description: Weekly Gmail backup with Got Your Back
+type: application
+version: 0.1.0
+appVersion: "1.97"
