@@ -3,7 +3,7 @@
 # them from Ansible Vault through ../values.secrets.yaml.j2 into an external Secret.
 
 searxng:
-  image: docker.io/searxng/searxng:2026.12.20-a2522c85b@sha256:28f72cb4c9b3c6d3e9cf597c76ffb73dbb29d17af5bf666a99d8dae41fe06774
+  image: docker.io/searxng/searxng:2026.12.22-3d7dbb6a3@sha256:56b2e6d3c3d1ba7dc91d85404a84fadf9138e7ccb88bdd55571f2840390354e6
   uwsgiWorkers: "4"
   uwsgiThreads: "4"
   resources:
