@@ -51,7 +51,7 @@ talos_nodes:
     memory_mib: 12288
     allowed_memory_mib: [3072, 4096, 8192, 10240, 12288]
     disk_gib: 100
-    storage: local-lvm
+    storage: moredata
   - name: k8s-w-2
     host: pve-g3-2
     role: worker
