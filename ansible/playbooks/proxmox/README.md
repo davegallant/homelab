@@ -65,7 +65,7 @@ Pacific). A dump copied after that reaches Google Drive a day later.
 `proxmox_nightly_backup` in the same file sets the 02:00 job's guests and
 settings. To back up a new guest, add it there and run `configure-backups`; the
 playbook stops if the job has a guest that is not listed. `mullvad-toronto`
-(108) and `mullvad-tokyo` (109) are in neither job. TrueNAS (111) and OPNsense
+(108) and `mullvad-japan` (109) are in neither job. TrueNAS (111) and OPNsense
 (132) have a local job at 06:00, which is set only in Proxmox.
 
 ### Disks
