@@ -15,7 +15,7 @@ lint:
 # Lint checks that decrypt the Vault (run by lint inside one Bitwarden unlock)
 [private]
 _lint-vault:
-    cd ansible && ansible-lint
+    scripts/ansible-lint-quiet.sh
     python3 scripts/check-vault-vars.py
 
 # Lint checks that need no Vault; Foreman runs these on a PR before merging it
@@ -35,7 +35,7 @@ check-lan-gateway-pangolin:
 
 # Run regression tests for repository scripts
 test:
-    python3 -m unittest discover -s scripts/tests
+    python3 -m unittest discover -b -s scripts/tests
 
 # Validate the Renovate repository configuration with Renovate's own validator
 lint-renovate:

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 
@@ -47,7 +48,7 @@ class GybBackupTests(unittest.TestCase):
     def seed(self):
         (self.mail / "2020/1/1").mkdir(parents=True)
         (self.mail / "2020/1/1/old.eml").write_text("Subject: old")
-        with sqlite3.connect(self.mail / "msg-db.sqlite") as database:
+        with closing(sqlite3.connect(self.mail / "msg-db.sqlite")) as database, database:
             database.execute("CREATE TABLE messages (message_num INTEGER PRIMARY KEY, message_filename TEXT)")
             database.execute("CREATE TABLE uids (message_num INTEGER, uid TEXT PRIMARY KEY)")
             database.execute("INSERT INTO messages (message_filename) VALUES ('2020/1/1/old.eml')")

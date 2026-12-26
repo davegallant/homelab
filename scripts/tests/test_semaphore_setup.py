@@ -71,6 +71,7 @@ class ConfigureTest(unittest.TestCase):
     def test_error_names_only_path_and_status(self):
         api = setup.Semaphore("http://semaphore.invalid")
         refused = urllib.error.HTTPError("u", 400, "VAULTPW", {}, io.BytesIO(b"VAULTPW"))
+        self.addCleanup(refused.close)
         with mock.patch.object(api.opener, "open", side_effect=refused):
             with self.assertRaises(setup.SetupError) as caught:
                 api.call("POST", "/project/1/keys", {"password": "VAULTPW"})
