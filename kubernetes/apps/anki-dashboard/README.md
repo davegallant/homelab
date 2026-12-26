@@ -69,9 +69,9 @@ A daily Gotify notification lists the waiting reviews for each account in
 `ANKI_DASHBOARD_REMIND_USERS` (only `dave`, who must have signed in here). It
 is sent at `ANKI_DASHBOARD_REMIND_AT` (`18:00`; comma-separated times are
 allowed) in `ANKI_DASHBOARD_TZ` (`America/Toronto`; the app defaults to UTC).
-Nothing is sent when no reviews are waiting. The message text ends with a link
-to the dashboard, `ANKI_DASHBOARD_PUBLIC_URL` (`https://anki.davegallant.ca/`);
-tapping the notification itself no longer opens it.
+Nothing is sent when no reviews are waiting. The message ends with a clickable
+link to the dashboard, `ANKI_DASHBOARD_PUBLIC_URL`
+(`https://anki.davegallant.ca/`), and tapping the notification opens it too.
 
 Reminders go through [Apprise](https://github.com/caronc/apprise) and stay off
 unless `ANKI_DASHBOARD_NOTIFY_URLS` and `ANKI_DASHBOARD_REMIND_USERS` are both
