@@ -72,3 +72,18 @@ just run talos-cluster/configure-backups          # after adding a VM
 ssh pve-g3-1 systemctl start staged-vm-backup     # run now
 ssh pve-g3-1 journalctl -u staged-vm-backup       # result
 ```
+
+## WD Black PCIe errors
+
+On `pve-g3-2`, `nvme-disable-l1.service` turns off L1, a PCIe power-saving
+state, for the WD Black SN750 at every boot. With L1 on, the drive logged about
+157 corrected `RxErr` a day; with it off on 2026-12-26 the count stopped. The
+kernel does not manage this link's power states, so the script uses `setpci`.
+
+```sh
+just run proxmox --tags nvme_l1
+ssh pve-g3-2 'grep TOTAL /sys/bus/pci/devices/0000:01:00.0/aer_dev_correctable'
+```
+
+The count restarts at 0 on a reboot. If it climbs, check
+`systemctl status nvme-disable-l1`.

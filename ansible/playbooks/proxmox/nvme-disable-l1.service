@@ -1,0 +1,11 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Turn off PCIe L1 for the WD Black NVMe
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/local/sbin/nvme-disable-l1
+
+[Install]
+WantedBy=multi-user.target

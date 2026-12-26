@@ -198,3 +198,30 @@
         daemon_reload: true
         enabled: true
         state: started
+
+# L1 caused about 157 corrected PCIe errors a day on this drive: see README.md.
+- name: Install nvme-disable-l1
+  hosts: pve-g3-2
+  gather_facts: false
+  tags: [nvme_l1]
+  tasks:
+    - name: Copy the L1 script
+      ansible.builtin.copy:
+        src: nvme-disable-l1.sh
+        dest: /usr/local/sbin/nvme-disable-l1
+        mode: "0755"
+      register: proxmox_l1_script
+
+    - name: Copy the L1 unit
+      ansible.builtin.copy:
+        src: nvme-disable-l1.service
+        dest: /etc/systemd/system/nvme-disable-l1.service
+        mode: "0644"
+      register: proxmox_l1_unit
+
+    - name: Turn off L1 now and at every boot
+      ansible.builtin.systemd_service:
+        name: nvme-disable-l1.service
+        daemon_reload: true
+        enabled: true
+        state: "{{ 'restarted' if proxmox_l1_script is changed or proxmox_l1_unit is changed else 'started' }}"
