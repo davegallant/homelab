@@ -214,7 +214,8 @@ rawResources:
       spec:
         description: >-
           Allow Jellyfin DNS tracking and HTTPS to TMDb metadata, TMDb artwork,
-          OpenSubtitles, OMDb, Jellyfin repository, and Jellyfin Toronto mirror.
+          OpenSubtitles, OMDb, Jellyfin repository, Jellyfin Toronto mirror,
+          and GitHub-hosted plugins and studio artwork.
         endpointSelector:
           matchLabels:
             k8s:app.kubernetes.io/name: jellyfin
@@ -254,6 +255,14 @@ rawResources:
               - matchName: manifest.intro-skipper.org
               - matchName: github.com
               - matchName: objects.githubusercontent.com
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+          # Studio artwork: raw.github.com redirects to raw.githubusercontent.com.
+          - toFQDNs:
+              - matchName: raw.github.com
+              - matchName: raw.githubusercontent.com
             toPorts:
               - ports:
                   - port: "443"
