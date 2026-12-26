@@ -40,25 +40,35 @@ the loud one is missing, check `journalctl -u smartmontools`; for the other,
 - `smartctl -l selftest /dev/<disk>` shows self-test results, and
   `smartd -q showtests` shows upcoming tests.
 
-## Control-plane backup
+## Staged VM backups
 
-`staged-vm-backup` backs up `k8s-cp-1` (VM 142) at 01:15 to `backup-staging`, a
-60 GiB volume on the WD Blue in `pve-g3-1`. It then copies the finished dump to
-the `proxmox-backups` NFS share on TrueNAS. One dump stays local and two stay on
-TrueNAS. A failure of any step is pushed to Gotify.
+At 01:15 `staged-vm-backup` backs up the VMs in `proxmox_staged_vms`
+(`group_vars/proxmox/vars.yaml`): `k8s-cp-1`, `k8s-w-2` and Home Assistant. It
+dumps each VM to `backup-staging`, a volume on a local SSD, then copies the
+finished dump to the `proxmox-backups` NFS share on TrueNAS. One dump per VM
+stays local and two stay on TrueNAS. A failure is pushed to Gotify and does not
+stop the VMs after it.
 
-Do not add VM 142 back to the Proxmox 02:00 job, which writes to TrueNAS
+Do not add these VMs back to the Proxmox 02:00 job, which writes to TrueNAS
 directly. While a VM is backed up live, its disk writes can wait for the backup
 target. On 2026-12-26 that caused etcd timeouts, lost leader elections and 503s
 on both gateways. Fleecing and `iothread=1` did not prevent it; the same backup
 to a local disk caused no timeouts.
 
+`k8s-w-1` stays in the 02:00 job. Its disk is on the same WD Blue as the staging
+volume. In a test at 80 MiB/s its I/O stalled for 26–52% of the time and Grafana
+and FreshRSS restarted; the NFS backup stalls it for 1–4%.
+
+TrueNAS takes the ZFS snapshot that goes off-site at 03:00 Eastern (00:00
+Pacific). A dump copied after that reaches Google Drive a day later.
+
 The 02:00 job lives only in Proxmox (`/etc/pve/jobs.cfg`). It uses fleecing on
-`local-lvm`, and `talos-cluster/configure-backups.yml` sets which Talos VMs are
-in it.
+`local-lvm`. `talos-cluster/configure-backups.yml` removes the staged VMs from
+it.
 
 ```sh
 just run proxmox --tags staged_backup             # apply
-ssh pve-g3-1 systemctl start staged-vm-backup     # run now, about 40 minutes
+just run talos-cluster/configure-backups          # after adding a VM
+ssh pve-g3-1 systemctl start staged-vm-backup     # run now
 ssh pve-g3-1 journalctl -u staged-vm-backup       # result
 ```

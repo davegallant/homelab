@@ -1,0 +1,20 @@
+# VMs that staged-vm-backup dumps to a local disk before copying them to
+# TrueNAS (playbooks/proxmox/README.md), in run order. An optional ":<KiB/s>"
+# limits the dump. talos-cluster/configure-backups.yml keeps them out of the
+# Proxmox 02:00 job.
+proxmox_staged_vms:
+  pve-g3-1:
+    # k8s-cp-1: etcd was only tested at this speed.
+    - "142:20480"
+    # homeassistant
+    - "140"
+    # Not k8s-w-1 (146): its disk and the staging volume share the WD Blue, and
+    # a dump there stalled its apps on 2026-12-26.
+  pve-g3-2:
+    # k8s-w-2
+    - "147"
+
+# Room for one dump of every VM on the host, plus a second one of the largest.
+proxmox_staging_volumes:
+  pve-g3-1: { vg: moredata, thinpool: moredata, size: 260g }
+  pve-g3-2: { vg: pve, thinpool: data, size: 160g }

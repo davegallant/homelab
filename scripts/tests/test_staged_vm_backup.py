@@ -17,6 +17,7 @@ class StagedVmBackupTest(unittest.TestCase):
             (self.dir / name).mkdir(parents=True)
         self.stub("mountpoint", '[ ! -e "$FAKE/unmounted" ]')
         self.stub("vzdump", 'echo "vzdump $*" >>"$FAKE/calls"; [ ! -e "$FAKE/dumpfails" ] || exit 1\n'
+                  '[ "$1" != 999 ] || exit 1\n'
                   f'sleep 0.05; for s in .vma .vma.notes .log; do echo data >"$FAKE/stage/dump/{NAME}$s"; done')
         self.stub("rsync", '[ ! -e "$FAKE/copyfails" ] || { echo x >"${@: -1}"; exit 1; }\n'
                   'cp "${@: -2:1}" "${@: -1}"; [ ! -e "$FAKE/short" ] || : >"${@: -1}"')
@@ -67,6 +68,14 @@ class StagedVmBackupTest(unittest.TestCase):
     def test_unmounted_disk_stops_before_the_dump(self):
         self.assert_fails_without_copy_or_prune("unmounted")
         self.assertEqual(self.calls(), "")
+
+    def test_dump_limit_can_be_set_per_vm(self):
+        self.assertEqual(self.run_script("142:20480"), 0)
+        self.assertIn("--bwlimit 20480 ", self.calls())
+
+    def test_a_failed_vm_does_not_skip_the_next(self):
+        self.assertNotEqual(self.run_script("999", "142"), 0)
+        self.assertIn(f"{NAME}.vma", self.nas())
 
     def test_rejects_a_bad_vm_id(self):
         self.assertNotEqual(self.run_script("--all"), 0)

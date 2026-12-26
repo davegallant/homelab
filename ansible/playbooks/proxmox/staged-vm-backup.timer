@@ -1,9 +1,9 @@
 # Managed by Ansible (playbooks/proxmox).
 [Unit]
-Description=Back up VM {{ proxmox_staged_vmid }} every night
+Description=Back up VMs locally every night
 
 [Timer]
-# Done before the 02:00 Proxmox job starts writing to TrueNAS.
+# Copies must finish before the 03:00 ZFS snapshot that goes off-site.
 OnCalendar=*-*-* 01:15:00
 Persistent=false
 

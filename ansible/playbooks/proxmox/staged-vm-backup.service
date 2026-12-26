@@ -1,6 +1,6 @@
 # Managed by Ansible (playbooks/proxmox).
 [Unit]
-Description=Back up VM {{ proxmox_staged_vmid }} locally, then copy it to TrueNAS
+Description=Back up VMs locally, then copy them to TrueNAS
 After=pve-cluster.service network-online.target
 Wants=network-online.target
 # Also covers a timeout, for example when the NFS share hangs.
@@ -8,5 +8,5 @@ OnFailure=staged-vm-backup-alert.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/staged-vm-backup {{ proxmox_staged_vmid }}
-TimeoutStartSec=3h
+ExecStart=/usr/local/sbin/staged-vm-backup {{ proxmox_staged_vms[inventory_hostname] | join(' ') }}
+TimeoutStartSec=6h

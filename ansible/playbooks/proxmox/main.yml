@@ -114,32 +114,32 @@
       changed_when: true
       tags: [never, smartd_test]
 
-# The control plane is not in the Proxmox 02:00 job: see README.md.
+# These VMs are not in the Proxmox 02:00 job: see README.md.
 - name: Install staged-vm-backup
-  hosts: pve-g3-1
+  hosts: proxmox
   gather_facts: false
   tags: [staged_backup]
   vars:
-    proxmox_staged_vmid: 142
     proxmox_staging_storage: backup-staging
     proxmox_staging_path: /mnt/backup-staging
   tasks:
-    - name: Create the staging volume on the WD Blue
+    - name: Create the staging volume
       community.general.lvol:
-        vg: moredata
-        thinpool: moredata
+        vg: "{{ proxmox_staging_volumes[inventory_hostname].vg }}"
+        thinpool: "{{ proxmox_staging_volumes[inventory_hostname].thinpool }}"
         lv: backup-staging
-        size: 60g
+        size: "{{ proxmox_staging_volumes[inventory_hostname].size }}"
+        resizefs: true
         shrink: false
 
     - name: Format the staging volume
       community.general.filesystem:
-        dev: /dev/moredata/backup-staging
+        dev: "/dev/{{ proxmox_staging_volumes[inventory_hostname].vg }}/backup-staging"
         fstype: ext4
 
     - name: Mount the staging volume
       ansible.posix.mount:
-        src: /dev/moredata/backup-staging
+        src: "/dev/{{ proxmox_staging_volumes[inventory_hostname].vg }}/backup-staging"
         path: "{{ proxmox_staging_path }}"
         fstype: ext4
         opts: defaults,nofail,discard
@@ -151,6 +151,7 @@
       register: proxmox_storages
       changed_when: false
       check_mode: false
+      run_once: true
 
     - name: Register the staging storage in Proxmox
       ansible.builtin.command:
@@ -164,7 +165,7 @@
           - --content
           - backup
           - --nodes
-          - "{{ inventory_hostname }}"
+          - "{{ groups['proxmox'] | join(',') }}"
           - --is_mountpoint
           - "1"
           - --prune-backups
@@ -173,6 +174,7 @@
         proxmox_staging_storage not in
         (proxmox_storages.stdout | from_json | map(attribute='storage'))
       changed_when: true
+      run_once: true
 
     - name: Copy the staged backup script
       ansible.builtin.copy:

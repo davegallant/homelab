@@ -9,16 +9,18 @@
     - name: Select Talos VMs on this Proxmox host
       ansible.builtin.set_fact:
         talos_host_nodes: "{{ talos_nodes | selectattr('host', 'equalto', inventory_hostname) | list }}"
+        talos_host_staged_vmids: >-
+          {{ proxmox_staged_vms[inventory_hostname] | map('split', ':') | map('first') | map('int') | list }}
 
-    # A live backup of the control plane to NFS stalls etcd. This unit dumps it
-    # to a local disk first. See playbooks/proxmox/README.md.
-    - name: Run the staged control-plane backup
+    # Dumps to a local disk first, because a live backup to NFS stalls etcd. It
+    # covers every staged VM on the host. See playbooks/proxmox/README.md.
+    - name: Run the staged backups
       ansible.builtin.command:
         argv: [systemctl, start, staged-vm-backup.service]
-      when: talos_host_nodes | selectattr('role', 'equalto', 'controlplane') | list | length > 0
       changed_when: true
 
-    - name: Run off-host snapshot backups of the workers
+    # Same settings as the Proxmox 02:00 job.
+    - name: Back up the Talos VMs without a staged backup
       ansible.builtin.command:
         argv:
           - vzdump
@@ -28,12 +30,19 @@
           - --mode
           - snapshot
           - --compress
-          - zstd
-      loop: "{{ talos_host_nodes | selectattr('role', 'equalto', 'worker') | list }}"
+          - "0"
+          - --bwlimit
+          - "20480"
+          - --fleecing
+          - "1,storage=local-lvm"
+          - --notes-template
+          - !unsafe "{{guestname}}"
+          - --prune-backups
+          - keep-last=2
+      loop: "{{ talos_host_nodes | rejectattr('vmid', 'in', talos_host_staged_vmids) | list }}"
       loop_control:
         label: "{{ item.name }} ({{ item.vmid }})"
       changed_when: true
-      no_log: true
 
     - name: List completed backup archives
       ansible.builtin.command:

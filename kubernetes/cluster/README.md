@@ -148,10 +148,10 @@ ssh pve-g3-1 'systemctl start staged-vm-backup'
 just run talos-cluster/resize-control-plane -e talos_control_plane_resize_approved=true
 ```
 
-Back up the control plane only with `staged-vm-backup`: a live backup to the
-NFS share stalls etcd. For a worker, run `vzdump` with its `host` and `vmid`
-from `vars.yaml`. Do not use the all-node `backup-now` playbook when only one VM needs a
-fresh backup. A disk resize does not relocate node-local PVCs.
+This backs up every staged VM on that host. Do not run `vzdump` against the NFS
+share for these VMs: a live backup to it stalls etcd. `k8s-w-1` is not staged;
+run `vzdump` for it with the 02:00 job's settings. A disk resize does not
+relocate node-local PVCs.
 
 ### Talos OS upgrade (one node at a time, workers first)
 
