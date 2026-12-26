@@ -1,0 +1,12 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Check that every guest has a recent backup on TrueNAS
+After=pve-cluster.service network-online.target remote-fs.target
+Wants=network-online.target
+# The script sends its own warnings. This covers a crash or a hung NFS share.
+OnFailure=backup-check-alert.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/backup-check {{ (proxmox_staged_vms.values() | flatten | map('split', ':') | map('first') | list + proxmox_nightly_backup.vmids) | join(' ') }}
+TimeoutStartSec=5min

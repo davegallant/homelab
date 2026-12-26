@@ -114,3 +114,46 @@ ssh pve-g3-2 'grep TOTAL /sys/bus/pci/devices/0000:01:00.0/aer_dev_correctable'
 
 The count restarts at 0 on a reboot. If it climbs, check
 `systemctl status nvme-disable-l1`.
+
+## Missing backups
+
+`backup-check` runs on `pve-g3-1` at 07:00. It warns through Gotify when a guest
+in the 01:15 or 02:00 job has no backup on TrueNAS from the last 20 hours, or
+its newest one is under 70% of the size of the one before. It reads both lists
+from `group_vars/proxmox/vars.yaml`. It cannot warn while `pve-g3-1` is off.
+
+```sh
+just run proxmox --tags backup_check
+ssh pve-g3-1 systemctl start backup-check      # check now
+ssh pve-g3-1 journalctl -u backup-check        # age and size of each backup
+# Send a test warning about a guest that does not exist:
+ssh pve-g3-1 'ALERT_PREFIX="TEST: " backup-check 999999'
+```
+
+## Power cuts
+
+Both hosts are on one UPS, whose USB cable is in `pve-g3-2`. `pve-g3-1` reads
+its status over the network. `proxmox_ups` sets when each host shuts down:
+
+| On battery | What happens |
+|---|---|
+| 6 seconds | Gotify warning |
+| 1 minute | `pve-g3-1` shuts down first, because it uses TrueNAS on `pve-g3-2` |
+| 4 minutes | `pve-g3-2` shuts down and tells the UPS to cut its output |
+
+Both shut down sooner if the battery runs low. If power returns while only
+`pve-g3-1` is off, `pve-g3-2` wakes it with Wake-on-LAN.
+
+- The network switch must be on a battery outlet too.
+- The BIOS of both hosts must turn them on when power returns.
+- The cluster has two votes, so no guest starts until both hosts are up.
+
+A real shutdown has not been tested. The UPS reports a battery date of June
+2021; the full-charge estimate on 2026-12-26 was 11.5 minutes at 122 W.
+
+```sh
+just run proxmox --tags ups
+ssh pve-g3-1 apcaccess                         # status as pve-g3-1 sees it
+ssh pve-g3-2 tail /var/log/apcupsd.events      # recent cuts and self-tests
+ssh pve-g3-2 'ALERT_PREFIX="TEST: " /etc/apcupsd/onbattery'   # test warning
+```

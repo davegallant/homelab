@@ -1,0 +1,10 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Warn that the backup check itself failed
+
+[Service]
+Type=oneshot
+Environment=GOTIFY_PRIORITY=8
+Environment="SMARTD_SUBJECT=Backup check failed on %H"
+Environment="SMARTD_FULLMESSAGE=Could not check the VM backups on TrueNAS. See journalctl -u backup-check."
+ExecStart=/etc/smartmontools/run.d/20gotify

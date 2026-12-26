@@ -225,3 +225,158 @@
         daemon_reload: true
         enabled: true
         state: "{{ 'restarted' if proxmox_l1_script is changed or proxmox_l1_unit is changed else 'started' }}"
+
+- name: Install backup-check
+  hosts: pve-g3-1
+  gather_facts: false
+  tags: [backup_check]
+  tasks:
+    - name: Copy the backup check
+      ansible.builtin.copy:
+        src: backup-check.sh
+        dest: /usr/local/sbin/backup-check
+        mode: "0755"
+
+    - name: Copy the backup check units
+      ansible.builtin.template:
+        src: "{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: "0644"
+      loop:
+        - backup-check.service
+        - backup-check-alert.service
+        - backup-check.timer
+
+    - name: Enable the backup check timer
+      ansible.builtin.systemd_service:
+        name: backup-check.timer
+        daemon_reload: true
+        enabled: true
+        state: started
+
+- name: Install UPS shutdown
+  hosts: proxmox
+  gather_facts: false
+  tags: [ups]
+  vars:
+    proxmox_ups_firewall_path: "/nodes/{{ proxmox_ups.usb_host }}/firewall/rules"
+  tasks:
+    - name: Read the MAC address of the host to wake
+      ansible.builtin.command:
+        argv: [cat, /sys/class/net/vmbr0/address]
+      delegate_to: "{{ proxmox_ups.client_host }}"
+      register: proxmox_ups_peer_mac
+      changed_when: false
+      check_mode: false
+      run_once: true
+
+    - name: Read the firewall rules of the UPS host
+      ansible.builtin.command:
+        argv: [pvesh, get, "{{ proxmox_ups_firewall_path }}", --output-format, json]
+      register: proxmox_ups_firewall
+      changed_when: false
+      check_mode: false
+      run_once: true
+
+    - name: Let the other host read the UPS status
+      ansible.builtin.command:
+        argv:
+          - pvesh
+          - create
+          - "{{ proxmox_ups_firewall_path }}"
+          - --type
+          - in
+          - --action
+          - ACCEPT
+          - --enable
+          - "1"
+          - --source
+          - "{{ proxmox_ups.client_host_ip }}"
+          - --dest
+          - "{{ proxmox_ups.usb_host_ip }}"
+          - --proto
+          - tcp
+          - --dport
+          - "3551"
+          - --comment
+          - "UPS status for {{ proxmox_ups.client_host }} (managed by Ansible)"
+      when: >-
+        proxmox_ups_firewall.stdout | from_json
+        | selectattr('dport', 'defined') | selectattr('dport', 'equalto', '3551')
+        | selectattr('source', 'defined') | selectattr('source', 'equalto', proxmox_ups.client_host_ip)
+        | length == 0
+      changed_when: true
+      run_once: true
+
+    - name: Create the apcupsd directory
+      ansible.builtin.file:
+        path: /etc/apcupsd
+        state: directory
+        mode: "0755"
+
+    # Before the package, so its daemon never starts with the default settings.
+    - name: Copy apcupsd.conf
+      ansible.builtin.template:
+        src: apcupsd.conf
+        dest: /etc/apcupsd/apcupsd.conf
+        mode: "0644"
+      register: proxmox_ups_config
+
+    - name: Install apcupsd
+      ansible.builtin.apt:
+        name: apcupsd
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Copy the UPS event script
+      ansible.builtin.copy:
+        src: ups-event.sh
+        dest: "/etc/apcupsd/{{ item }}"
+        mode: "0755"
+      loop: [onbattery, offbattery, doshutdown]
+
+    - name: Copy the Wake-on-LAN sender
+      ansible.builtin.copy:
+        src: wake-on-lan.py
+        dest: /usr/local/sbin/wake-on-lan
+        mode: "0755"
+      when: inventory_hostname == proxmox_ups.usb_host
+
+    - name: Copy the Wake-on-LAN unit
+      ansible.builtin.template:
+        src: ups-wake-peer.service
+        dest: /etc/systemd/system/ups-wake-peer.service
+        mode: "0644"
+      when: inventory_hostname == proxmox_ups.usb_host
+
+    - name: Create the apcupsd drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/apcupsd.service.d
+        state: directory
+        mode: "0755"
+      when: inventory_hostname == proxmox_ups.client_host
+
+    - name: Wait for the UPS host before apcupsd starts
+      ansible.builtin.template:
+        src: apcupsd-client.conf
+        dest: /etc/systemd/system/apcupsd.service.d/client.conf
+        mode: "0644"
+      register: proxmox_ups_client
+      when: inventory_hostname == proxmox_ups.client_host
+
+    - name: Start apcupsd
+      ansible.builtin.systemd_service:
+        name: apcupsd
+        daemon_reload: true
+        enabled: true
+        state: "{{ 'restarted' if proxmox_ups_config is changed or proxmox_ups_client is changed else 'started' }}"
+
+    - name: Wait for the UPS status
+      ansible.builtin.command:
+        argv: [apcaccess, -u, -p, TIMELEFT]
+      register: proxmox_ups_status
+      until: proxmox_ups_status.stdout | float > 0
+      retries: 9
+      delay: 5
+      changed_when: false
+      when: not ansible_check_mode

@@ -34,3 +34,15 @@ proxmox_nightly_backup:
     bwlimit: "20480"
     fleecing: enabled=1,storage=local-lvm
     prune-backups: keep-last=2
+
+# One UPS powers both hosts and has its USB cable in usb_host. The other host
+# uses TrueNAS there, so it shuts down first (playbooks/proxmox/README.md).
+proxmox_ups:
+  usb_host: pve-g3-2
+  usb_host_ip: 192.168.1.206
+  client_host: pve-g3-1
+  client_host_ip: 192.168.1.205
+  broadcast: 192.168.1.255
+  shutdown:
+    pve-g3-1: { seconds_on_battery: 60, minutes_left: 7, percent_left: 50 }
+    pve-g3-2: { seconds_on_battery: 240, minutes_left: 5, percent_left: 40 }

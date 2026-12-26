@@ -1,0 +1,7 @@
+# Managed by Ansible (playbooks/proxmox). Started by ups-event.sh.
+[Unit]
+Description=Wake the other Proxmox host after a power cut
+
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/wake-on-lan {{ proxmox_ups_peer_mac.stdout }} {{ proxmox_ups.broadcast }}
