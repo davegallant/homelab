@@ -1,80 +1,65 @@
 ---
-- name: Keep staged VMs out of the Proxmox backup job
+- name: Configure the Proxmox nightly backup job
   hosts: pve-g3-1
   gather_facts: false
   vars_files:
     - ../../../kubernetes/cluster/vars.yaml
   vars:
-    talos_backup_job_id: backup-60dffa30-abad
-  tasks:
-    - name: Read existing Proxmox backup job
-      ansible.builtin.command:
-        argv:
-          - pvesh
-          - get
-          - "/cluster/backup/{{ talos_backup_job_id }}"
-          - --output-format
-          - json
-      register: talos_backup_job_raw
-      changed_when: false
-
-    - name: Parse backup job and preserve its existing VM selection
-      ansible.builtin.set_fact:
-        talos_backup_job: "{{ talos_backup_job_raw.stdout | from_json }}"
-
-    - name: Require the existing off-host snapshot job
-      ansible.builtin.assert:
-        that:
-          - talos_backup_job.enabled == 1
-          - talos_backup_job.storage == 'proxmox-backups'
-          - talos_backup_job.mode == 'snapshot'
-          - talos_backup_job.all | default(0) | int == 0
-
+    talos_backup_path: "/cluster/backup/{{ proxmox_nightly_backup.id }}"
     # These VMs have a staged backup instead: a live backup to NFS stalls them.
     # See playbooks/proxmox/README.md.
-    - name: List the VMs with a staged backup
-      ansible.builtin.set_fact:
-        talos_staged_vmids: >-
-          {{ proxmox_staged_vms.values() | flatten | map('split', ':') | map('first') | map('int') | list }}
-
-    - name: Require a backup for every Talos node
+    talos_staged_vmids: >-
+      {{ proxmox_staged_vms.values() | flatten | map('split', ':') | map('first') | map('int') | list }}
+  tasks:
+    - name: Require one backup for every Talos node
       ansible.builtin.assert:
         that:
+          - proxmox_nightly_backup.vmids | intersect(talos_staged_vmids) | length == 0
           - >-
-            talos_nodes | map(attribute='vmid') | difference(talos_staged_vmids)
-            | difference(talos_backup_job.vmid.split(',') | map('int')) | length == 0
+            talos_nodes | map(attribute='vmid')
+            | difference(talos_staged_vmids + proxmox_nightly_backup.vmids) | length == 0
 
-    - name: Build the backup VM list without the staged VMs
-      ansible.builtin.set_fact:
-        talos_backup_vmids: >-
-          {{ talos_backup_job.vmid.split(',') | map('int') | difference(talos_staged_vmids)
-              | unique | sort | join(',') }}
-
-    - name: Update the VMs in the scheduled Proxmox backup job
+    - name: Read the backup job
       ansible.builtin.command:
-        argv:
-          - pvesh
-          - set
-          - "/cluster/backup/{{ talos_backup_job_id }}"
-          - --vmid
-          - "{{ talos_backup_vmids }}"
-      when: talos_backup_job.vmid != talos_backup_vmids
-      changed_when: true
+        argv: [pvesh, get, "{{ talos_backup_path }}", --output-format, json]
+      register: talos_backup_before
+      changed_when: false
+      check_mode: false
+
+    # A guest added in the Proxmox UI would otherwise lose its backup.
+    - name: Require every guest in the job to be listed in Git
+      ansible.builtin.assert:
+        that:
+          - talos_backup_unlisted | length == 0
+        fail_msg: "Add {{ talos_backup_unlisted | join(', ') }} to proxmox_nightly_backup.vmids"
+      vars:
+        talos_backup_unlisted: >-
+          {{ (talos_backup_before.stdout | from_json).vmid.split(',') | map('int')
+              | difference(proxmox_nightly_backup.vmids + talos_staged_vmids) }}
+
+    - name: Apply the backup job settings
+      ansible.builtin.command:
+        argv: >-
+          {{ ['pvesh', 'set', talos_backup_path, '--enabled', '1',
+              '--vmid', proxmox_nightly_backup.vmids | join(',')]
+             + (proxmox_nightly_backup.settings | dict2items
+                | map(attribute='key') | map('regex_replace', '^', '--')
+                | zip(proxmox_nightly_backup.settings.values()) | flatten) }}
+      changed_when: false
 
     - name: Read the updated backup job
       ansible.builtin.command:
-        argv:
-          - pvesh
-          - get
-          - "/cluster/backup/{{ talos_backup_job_id }}"
-          - --output-format
-          - json
-      register: talos_backup_verified
-      changed_when: false
+        argv: [pvesh, get, "{{ talos_backup_path }}", --output-format, json]
+      register: talos_backup_after
+      # Proxmox does not say whether the settings differed.
+      changed_when: >-
+        (talos_backup_after.stdout | from_json) != (talos_backup_before.stdout | from_json)
+      check_mode: false
 
-    - name: Confirm no staged VM is selected
+    - name: Confirm the VMs in the job
       ansible.builtin.assert:
         that:
           - >-
-            (talos_backup_verified.stdout | from_json).vmid.split(',') | map('int')
-            | intersect(talos_staged_vmids) | length == 0
+            (talos_backup_after.stdout | from_json).vmid.split(',') | map('int') | sort
+            == proxmox_nightly_backup.vmids | sort
+      when: not ansible_check_mode

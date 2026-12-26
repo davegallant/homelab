@@ -26,19 +26,19 @@
           - vzdump
           - "{{ item.vmid }}"
           - --storage
-          - proxmox-backups
+          - "{{ proxmox_nightly_backup.settings.storage }}"
           - --mode
-          - snapshot
+          - "{{ proxmox_nightly_backup.settings.mode }}"
           - --compress
-          - "0"
+          - "{{ proxmox_nightly_backup.settings.compress }}"
           - --bwlimit
-          - "20480"
+          - "{{ proxmox_nightly_backup.settings.bwlimit }}"
           - --fleecing
-          - "1,storage=local-lvm"
+          - "{{ proxmox_nightly_backup.settings.fleecing }}"
           - --notes-template
           - !unsafe "{{guestname}}"
           - --prune-backups
-          - keep-last=2
+          - "{{ proxmox_nightly_backup.settings['prune-backups'] }}"
       loop: "{{ talos_host_nodes | rejectattr('vmid', 'in', talos_host_staged_vmids) | list }}"
       loop_control:
         label: "{{ item.name }} ({{ item.vmid }})"

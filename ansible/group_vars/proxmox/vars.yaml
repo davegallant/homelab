@@ -18,3 +18,19 @@ proxmox_staged_vms:
 proxmox_staging_volumes:
   pve-g3-1: { vg: moredata, thinpool: moredata, size: 260g }
   pve-g3-2: { vg: pve, thinpool: data, size: 160g }
+
+# The Proxmox "General backup" job, which writes straight to TrueNAS.
+# talos-cluster/configure-backups.yml applies this. Change it here, not in the
+# Proxmox UI. TrueNAS (111) must never be in it: it would back up to itself.
+proxmox_nightly_backup:
+  id: backup-60dffa30-abad
+  vmids: [100, 101, 102, 103, 104, 105, 106, 107, 112, 132, 146]
+  settings:
+    schedule: "02:00"
+    storage: proxmox-backups
+    mode: snapshot
+    # Uncompressed so restic can deduplicate: see truenas/restic/README.md.
+    compress: "0"
+    bwlimit: "20480"
+    fleecing: enabled=1,storage=local-lvm
+    prune-backups: keep-last=2

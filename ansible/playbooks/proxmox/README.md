@@ -62,13 +62,40 @@ and FreshRSS restarted; the NFS backup stalls it for 1–4%.
 TrueNAS takes the ZFS snapshot that goes off-site at 03:00 Eastern (00:00
 Pacific). A dump copied after that reaches Google Drive a day later.
 
-The 02:00 job lives only in Proxmox (`/etc/pve/jobs.cfg`). It uses fleecing on
-`local-lvm`. `talos-cluster/configure-backups.yml` removes the staged VMs from
-it.
+`proxmox_nightly_backup` in the same file sets the 02:00 job's guests and
+settings. To back up a new guest, add it there and run `configure-backups`; the
+playbook stops if the job has a guest that is not listed. `mullvad-toronto`
+(108) and `mullvad-tokyo` (109) are in neither job. TrueNAS (111) and OPNsense
+(132) have a local job at 06:00, which is set only in Proxmox.
+
+### Disks
+
+| Host | Disk | Proxmox storage | Holds |
+|---|---|---|---|
+| `pve-g3-1` | Toshiba 256 GB NVMe | `local-lvm` | `k8s-cp-1`, Home Assistant, `cinema`, the containers |
+| `pve-g3-1` | WD Blue 1 TB SATA | `moredata` | `k8s-w-1`, `backup-staging` |
+| `pve-g3-2` | WD Black SN750 1 TB NVMe | `local-lvm` | every guest, `backup-staging` |
+
+Keep `k8s-cp-1` on a different disk from `backup-staging`: a SATA SSD cannot
+read and write a dump at once without stalling the VM.
+
+### Test results from 2026-12-26
+
+Backups of `k8s-cp-1`. Write latency is normally about 0.7 ms.
+
+| Backup | Write latency | etcd and lease errors |
+|---|---|---|
+| To NFS, the night of the outage | 19–32 ms | 20 log lines |
+| To NFS with fleecing | up to 18 ms | none, but node-exporter restarted |
+| To NFS with fleecing and `iothread=1` | 3–22 ms | 39 log lines, stopped halfway |
+| Staged, whole job | under 1 ms | none |
+
+The staged jobs took 37 minutes for `k8s-cp-1` (at 20 MiB/s), 10 for Home
+Assistant and 38 for `k8s-w-2`.
 
 ```sh
 just run proxmox --tags staged_backup             # apply
-just run talos-cluster/configure-backups          # after adding a VM
+just run talos-cluster/configure-backups          # after changing either VM list
 ssh pve-g3-1 systemctl start staged-vm-backup     # run now
 ssh pve-g3-1 journalctl -u staged-vm-backup       # result
 ```
