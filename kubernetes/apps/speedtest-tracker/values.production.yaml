@@ -40,8 +40,8 @@ controllers:
       prepare-writable-paths:
         image:
           repository: ghcr.io/alexjustesen/docker-speedtest-tracker
-          tag: 1.15.3
-          digest: sha256:6170d80082f7813b94c35d677caaae9046a34bfeecddc707df613ee7d9a5ae1e
+          tag: 1.16.0
+          digest: sha256:26a18b19f139f4fec5b0cd0b9359253ee2ab4baf6fcbaf6032ae02ee3f1ac049
         command:
           - /bin/sh
           - -ec
@@ -85,8 +85,8 @@ controllers:
             type: RuntimeDefault
         image:
           repository: ghcr.io/alexjustesen/docker-speedtest-tracker
-          tag: 1.15.3
-          digest: sha256:6170d80082f7813b94c35d677caaae9046a34bfeecddc707df613ee7d9a5ae1e
+          tag: 1.16.0
+          digest: sha256:26a18b19f139f4fec5b0cd0b9359253ee2ab4baf6fcbaf6032ae02ee3f1ac049
         envFrom:
           - secretRef:
               name: speedtest-tracker-external
