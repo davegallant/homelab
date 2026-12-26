@@ -122,7 +122,8 @@
           - --net0
           - "virtio,bridge={{ talos_proxmox_bridge }}"
           - --virtio0
-          - "{{ item.storage }}:{{ item.disk_gib }}"
+          # A separate I/O thread keeps a slow backup from freezing the VM.
+          - "{{ item.storage }}:{{ item.disk_gib }}{{ ',iothread=1' if item.role == 'controlplane' else '' }}"
           - --efidisk0
           - "{{ item.storage }}:0,efitype=4m"
           - --ide2

@@ -1,0 +1,11 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Back up VM {{ proxmox_staged_vmid }} every night
+
+[Timer]
+# Done before the 02:00 Proxmox job starts writing to TrueNAS.
+OnCalendar=*-*-* 01:15:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

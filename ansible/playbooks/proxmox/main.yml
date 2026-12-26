@@ -113,3 +113,86 @@
         stdin: /dev/nvme0 -a -m root -M test -M exec /usr/share/smartmontools/smartd-runner
       changed_when: true
       tags: [never, smartd_test]
+
+# The control plane is not in the Proxmox 02:00 job: see README.md.
+- name: Install staged-vm-backup
+  hosts: pve-g3-1
+  gather_facts: false
+  tags: [staged_backup]
+  vars:
+    proxmox_staged_vmid: 142
+    proxmox_staging_storage: backup-staging
+    proxmox_staging_path: /mnt/backup-staging
+  tasks:
+    - name: Create the staging volume on the WD Blue
+      community.general.lvol:
+        vg: moredata
+        thinpool: moredata
+        lv: backup-staging
+        size: 60g
+        shrink: false
+
+    - name: Format the staging volume
+      community.general.filesystem:
+        dev: /dev/moredata/backup-staging
+        fstype: ext4
+
+    - name: Mount the staging volume
+      ansible.posix.mount:
+        src: /dev/moredata/backup-staging
+        path: "{{ proxmox_staging_path }}"
+        fstype: ext4
+        opts: defaults,nofail,discard
+        state: mounted
+
+    - name: Read Proxmox storages
+      ansible.builtin.command:
+        argv: [pvesh, get, /storage, --output-format, json]
+      register: proxmox_storages
+      changed_when: false
+      check_mode: false
+
+    - name: Register the staging storage in Proxmox
+      ansible.builtin.command:
+        argv:
+          - pvesm
+          - add
+          - dir
+          - "{{ proxmox_staging_storage }}"
+          - --path
+          - "{{ proxmox_staging_path }}"
+          - --content
+          - backup
+          - --nodes
+          - "{{ inventory_hostname }}"
+          - --is_mountpoint
+          - "1"
+          - --prune-backups
+          - keep-last=1
+      when: >-
+        proxmox_staging_storage not in
+        (proxmox_storages.stdout | from_json | map(attribute='storage'))
+      changed_when: true
+
+    - name: Copy the staged backup script
+      ansible.builtin.copy:
+        src: staged-vm-backup.sh
+        dest: /usr/local/sbin/staged-vm-backup
+        mode: "0755"
+
+    - name: Copy the staged backup units
+      ansible.builtin.template:
+        src: "{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: "0644"
+      loop:
+        - staged-vm-backup.service
+        - staged-vm-backup-alert.service
+        - staged-vm-backup.timer
+
+    - name: Enable the staged backup timer
+      ansible.builtin.systemd_service:
+        name: staged-vm-backup.timer
+        daemon_reload: true
+        enabled: true
+        state: started

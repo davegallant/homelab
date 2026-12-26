@@ -144,12 +144,13 @@ For a control-plane memory resize, update `memory_mib` and
 
 ```sh
 just run talos-cluster/snapshot-etcd
-ssh pve-g3-1 'vzdump 142 --storage proxmox-backups --mode snapshot --compress zstd'
+ssh pve-g3-1 'systemctl start staged-vm-backup'
 just run talos-cluster/resize-control-plane -e talos_control_plane_resize_approved=true
 ```
 
-Use the target node's `host` and `vmid` from `vars.yaml` in the backup
-command. Do not use the all-node `backup-now` playbook when only one VM needs a
+Back up the control plane only with `staged-vm-backup`: a live backup to the
+NFS share stalls etcd. For a worker, run `vzdump` with its `host` and `vmid`
+from `vars.yaml`. Do not use the all-node `backup-now` playbook when only one VM needs a
 fresh backup. A disk resize does not relocate node-local PVCs.
 
 ### Talos OS upgrade (one node at a time, workers first)
@@ -158,7 +159,7 @@ Order: workers first, the single control plane last, so the new image is
 proven before touching the only etcd host. Expect API downtime during the
 control-plane reboot — there is no control-plane HA.
 
-1. Backups first: a Proxmox snapshot (`backup-now.yml`, or the 02:00 job)
+1. Backups first: a Proxmox snapshot (`backup-now.yml`, or the nightly jobs)
    and an off-host etcd snapshot (`snapshot-etcd.yml`). Confirm Argo
    Applications are Synced/Healthy (subject to the watchdog exception above)
    and all nodes are Ready.

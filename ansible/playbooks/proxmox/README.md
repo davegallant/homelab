@@ -39,3 +39,26 @@ the loud one is missing, check `journalctl -u smartmontools`; for the other,
   run the playbook again.
 - `smartctl -l selftest /dev/<disk>` shows self-test results, and
   `smartd -q showtests` shows upcoming tests.
+
+## Control-plane backup
+
+`staged-vm-backup` backs up `k8s-cp-1` (VM 142) at 01:15 to `backup-staging`, a
+60 GiB volume on the WD Blue in `pve-g3-1`. It then copies the finished dump to
+the `proxmox-backups` NFS share on TrueNAS. One dump stays local and two stay on
+TrueNAS. A failure of any step is pushed to Gotify.
+
+Do not add VM 142 back to the Proxmox 02:00 job, which writes to TrueNAS
+directly. While a VM is backed up live, its disk writes can wait for the backup
+target. On 2026-12-26 that caused etcd timeouts, lost leader elections and 503s
+on both gateways. Fleecing and `iothread=1` did not prevent it; the same backup
+to a local disk caused no timeouts.
+
+The 02:00 job lives only in Proxmox (`/etc/pve/jobs.cfg`). It uses fleecing on
+`local-lvm`, and `talos-cluster/configure-backups.yml` sets which Talos VMs are
+in it.
+
+```sh
+just run proxmox --tags staged_backup             # apply
+ssh pve-g3-1 systemctl start staged-vm-backup     # run now, about 40 minutes
+ssh pve-g3-1 journalctl -u staged-vm-backup       # result
+```

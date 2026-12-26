@@ -30,13 +30,17 @@
           - talos_backup_job.mode == 'snapshot'
           - talos_backup_job.all | default(0) | int == 0
 
-    - name: Build backup VM list with all Talos nodes
+    # The control plane has its own staged backup: a live backup to NFS stalls
+    # etcd. See playbooks/proxmox/README.md.
+    - name: Build backup VM list with the Talos workers only
       ansible.builtin.set_fact:
         talos_backup_vmids: >-
           {{ ((talos_backup_job.vmid.split(',') | map('int') | list)
-              + (talos_nodes | map(attribute='vmid') | list)) | unique | sort | join(',') }}
+              + (talos_nodes | selectattr('role', 'equalto', 'worker') | map(attribute='vmid') | list))
+              | difference(talos_nodes | selectattr('role', 'equalto', 'controlplane') | map(attribute='vmid') | list)
+              | unique | sort | join(',') }}
 
-    - name: Add Talos VMs to the scheduled Proxmox backup job
+    - name: Update the VMs in the scheduled Proxmox backup job
       ansible.builtin.command:
         argv:
           - pvesh
@@ -47,7 +51,7 @@
       when: talos_backup_job.vmid != talos_backup_vmids
       changed_when: true
 
-    - name: Verify backup job covers all three Talos VMs
+    - name: Read the updated backup job
       ansible.builtin.command:
         argv:
           - pvesh
@@ -58,10 +62,12 @@
       register: talos_backup_verified
       changed_when: false
 
-    - name: Confirm each VM ID is selected
+    - name: Confirm only the workers are selected
       ansible.builtin.assert:
         that:
-          - item.vmid | string in (talos_backup_verified.stdout | from_json).vmid.split(',')
+          - >-
+            (item.vmid | string in (talos_backup_verified.stdout | from_json).vmid.split(','))
+            == (item.role == 'worker')
       loop: "{{ talos_nodes }}"
       loop_control:
         label: "{{ item.name }} ({{ item.vmid }})"

@@ -1,0 +1,10 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Warn that the staged VM backup failed
+
+[Service]
+Type=oneshot
+Environment=GOTIFY_PRIORITY=8
+Environment="SMARTD_SUBJECT=Backup of VM {{ proxmox_staged_vmid }} failed on %H"
+Environment="SMARTD_FULLMESSAGE=The dump or its copy to TrueNAS failed. See journalctl -u staged-vm-backup."
+ExecStart=/etc/smartmontools/run.d/20gotify

@@ -36,7 +36,9 @@ The Proxmox "General backup" job (`backup-60dffa30-abad` in
 2026-12-12). Its zstd dumps never deduplicated, so restic uploaded about
 110 GiB every night. Uncompressed dumps let restic deduplicate and compress
 them itself, so it uploads only what changed. The job's `bwlimit` caps disk
-reads, so dropping compression does not lengthen the backup window.
+reads, so dropping compression does not lengthen the backup window. The
+control plane's own backup (`ansible/playbooks/proxmox/README.md`) writes the
+same uncompressed dumps to the same folder.
 
 ## How a run works
 
