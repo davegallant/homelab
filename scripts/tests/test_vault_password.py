@@ -8,10 +8,12 @@ neither the real bw nor a real password prompt can be reached.
 import fcntl
 import os
 import pty
+import select
 import shutil
 import subprocess
 import tempfile
 import termios
+import threading
 import unittest
 from pathlib import Path
 
@@ -72,6 +74,16 @@ UNLOCK = "bw unlock --raw --passwordenv BW_PASSWORD"
 UNLOCKED_GET = ["zenity", UNLOCK, f"{GET} --session session", "bw lock"]
 
 
+def drain(master, done):
+    """Discard terminal output: macOS blocks the script's exit until it is read."""
+    while not done.is_set():
+        if select.select([master], [], [], 0.05)[0]:
+            try:
+                os.read(master, 1024)
+            except OSError:
+                return
+
+
 class VaultPasswordTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -96,6 +108,12 @@ class VaultPasswordTest(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             os.write(master, typed)
+            done = threading.Event()
+            reader = threading.Thread(target=drain, args=(master, done), daemon=True)
+            reader.start()
+            # Cleanups run last-in first-out: stop reading before closing the pty.
+            self.addCleanup(reader.join)
+            self.addCleanup(done.set)
             options["preexec_fn"] = lambda: fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
             options["pass_fds"] = (slave,)
         result = subprocess.run(
