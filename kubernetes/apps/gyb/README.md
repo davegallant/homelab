@@ -69,7 +69,7 @@ echo "e38d6fbf875d6775e4335dbe6a60744ecffe0c1c97a04c59c31c5f52b52eaff4  gyb-1.95
 tar xf gyb-1.95-linux-x86_64-glibc2.35.tar.xz
 docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/config" \
   --tmpfs /tmp:exec --entrypoint /config/gyb/gyb \
-  ghcr.io/davegallant/homelab-gyb:1.97-3 \
+  ghcr.io/davegallant/homelab-gyb:1.97-4 \
   --email <address> --action count --config-folder /config
 ```
 
@@ -104,4 +104,4 @@ kubectl apply -f kubernetes/apps/gyb/namespace.yaml -f kubernetes/apps/gyb/stora
 To update gyb, change its version and checksum in `docker/gyb/Dockerfile` and
 the tag in the `publish-gyb` recipe, run `just publish-gyb`, then set the new
 tag and digest in `values.production.yaml` and `chart/values.yaml` and sync the
-`gyb` Application. Increase the `-3` suffix when only the wrapper changes.
+`gyb` Application. Increase the `-4` suffix when only the wrapper or base image changes.

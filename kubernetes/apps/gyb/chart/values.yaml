@@ -1,6 +1,6 @@
 schedule: "0 22 * * 6"
 timezone: America/Toronto
 suspend: true
-image: ghcr.io/davegallant/homelab-gyb:1.97-3@sha256:9b1e1842f5affc54597e2f166d45ad1f205c0a1f14368772a24106b16d348f43
+image: ghcr.io/davegallant/homelab-gyb:1.97-4@sha256:c995f25c310dbb5fd7547956c6beb228df5e802c9f65e848af287f770f60a46a
 credentialsSecret: gyb-credentials
 mailClaim: gyb-mail
