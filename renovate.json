@@ -266,6 +266,13 @@
       "enabled": false
     },
     {
+      "description": "The gyb image is self-built; its Python only runs the backup wrapper, so refresh the base when rebuilding for gyb or the wrapper",
+      "matchFileNames": [
+        "docker/gyb/Dockerfile"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Keep the beszel agent .deb and the beszel hub image in lockstep",
       "matchPackageNames": [
         "henrygd/beszel",

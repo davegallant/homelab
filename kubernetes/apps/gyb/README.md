@@ -105,3 +105,6 @@ To update gyb, change its version and checksum in `docker/gyb/Dockerfile` and
 the tag in the `publish-gyb` recipe, run `just publish-gyb`, then set the new
 tag and digest in `values.production.yaml` and `chart/values.yaml` and sync the
 `gyb` Application. Increase the `-4` suffix when only the wrapper or base image changes.
+
+Renovate ignores `docker/gyb/Dockerfile`, because a new Python alone is not worth
+a rebuild. Update the `python` tag and digest there whenever you rebuild.
