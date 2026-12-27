@@ -225,3 +225,76 @@ groups:
           severity: warning
           service: kubernetes
         isPaused: false
+      - uid: k8s_released_volume_leftover
+        title: Leftover Kubernetes volume
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: victoriametrics
+            model:
+              datasource:
+                type: prometheus
+                uid: victoriametrics
+              editorMode: code
+              expr: >-
+                min_over_time((max by (persistentvolume)
+                (kube_persistentvolume_status_phase{cluster="homelab", phase="Released"}))[14d:6h])
+                and on (persistentvolume) max by (persistentvolume)
+                (kube_persistentvolume_status_phase{cluster="homelab", phase="Released"}) == 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: []
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 30m
+        annotations:
+          summary: A Kubernetes volume has been unused for 14 days.
+          description: >-
+            {{ $labels.persistentvolume }} lost its claim at least 14 days ago but its data is still
+            on the node. If nothing needs it, patch its persistentVolumeReclaimPolicy to Delete and the
+            local-path provisioner removes the data. To keep it, silence this alert.
+        labels:
+          severity: warning
+          service: kubernetes
+        isPaused: false
