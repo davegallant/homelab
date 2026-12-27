@@ -62,8 +62,6 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: tubehaus
     - server: https://kubernetes.default.svc
-      namespace: anki
-    - server: https://kubernetes.default.svc
       namespace: anki-dashboard
     - server: https://kubernetes.default.svc
       namespace: speedtest-tracker

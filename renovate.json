@@ -109,7 +109,6 @@
       "customType": "regex",
       "description": "Keep Kubernetes Helm image tags and digests in sync",
       "managerFilePatterns": [
-        "/^kubernetes/apps/anki/values\\.production\\.yaml$/",
         "/^kubernetes/apps/anki-dashboard/values\\.production\\.yaml$/",
         "/^kubernetes/apps/audiobookshelf/values\\.production\\.yaml$/",
         "/^kubernetes/apps/beszel/values\\.production\\.yaml$/",
@@ -259,13 +258,6 @@
       "pinDigests": false
     },
     {
-      "description": "The Anki sync server image is self-built from source and bumped by hand",
-      "matchDepNames": [
-        "ghcr.io/davegallant/homelab-anki-sync-server"
-      ],
-      "enabled": false
-    },
-    {
       "description": "The gyb image is self-built; its Python only runs the backup wrapper, so refresh the base when rebuilding for gyb or the wrapper",
       "matchFileNames": [
         "docker/gyb/Dockerfile"
@@ -303,7 +295,6 @@
         "helm-values"
       ],
       "matchFileNames": [
-        "kubernetes/apps/anki/values.production.yaml",
         "kubernetes/apps/anki-dashboard/values.production.yaml",
         "kubernetes/apps/audiobookshelf/values.production.yaml",
         "kubernetes/apps/beszel/values.production.yaml",
