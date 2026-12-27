@@ -123,9 +123,10 @@ controllers:
           digest: sha256:057273ee3cf192d73e37d8e5c83cbdedc21b72c935c081aa488d51cb5c7450fd
         env:
           HT_WARP: "0"
-          # BotGuard processes started at once to mint a YouTube token (default
-          # 3); that burst OOM-killed the server even at 1536Mi. Not 1: that
-          # mints inside the main process, which never gives the memory back.
+          # BotGuard processes that mint a YouTube token (default 3). They share
+          # up to 60 tries, and each try holds memory until its process ends, so
+          # the count barely changes the peak: see the memory limit below. Not 1:
+          # that mints inside the main process, which never gives the memory back.
           HT_SABR_PAR: "2"
           HT_PUBLIC_URL: https://tubehaus.davegallant.ca
           HOME: /tmp
@@ -174,9 +175,10 @@ controllers:
             cpu: 2000m
             # Use crept 475Mi -> 880Mi over five days on k8s-w-2. Cap it so
             # any leak OOM-kills this pod alone instead of the whole node.
-            # Minting a YouTube token starts three Deno processes at once
-            # by default, also at every start; 1Gi crash-looped on that.
-            memory: 1536Mi
+            # Minting a YouTube token at every start peaks at about 1560Mi
+            # when no try is trusted (measured on 3.1.1), which OOM-killed the
+            # server at 1536Mi. A renewal adds the old process, about 300Mi.
+            memory: 2304Mi
       newt:
         securityContext:
           runAsNonRoot: true
