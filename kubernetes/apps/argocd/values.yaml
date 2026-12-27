@@ -13,6 +13,26 @@ configs:
     # low-risk Renovate PRs. It may read any app and sync any but Cilium
     # (manual runbook), nothing else.
     accounts.foreman: apiKey
+    # Argo CD has no built-in cilium.io health checks, so a policy that Cilium
+    # rejects (and does not enforce) would otherwise still show as Healthy.
+    resource.customizations.health.cilium.io_CiliumNetworkPolicy: |
+      hs = {status = "Progressing", message = "Waiting for policy validation"}
+      for _, c in ipairs((obj.status or {}).conditions or {}) do
+        if c.type == "Valid" then
+          hs.status = c.status == "True" and "Healthy" or "Degraded"
+          hs.message = c.message
+        end
+      end
+      return hs
+    resource.customizations.health.cilium.io_CiliumClusterwideNetworkPolicy: |
+      hs = {status = "Progressing", message = "Waiting for policy validation"}
+      for _, c in ipairs((obj.status or {}).conditions or {}) do
+        if c.type == "Valid" then
+          hs.status = c.status == "True" and "Healthy" or "Degraded"
+          hs.message = c.message
+        end
+      end
+      return hs
   rbac:
     policy.default: ""
     policy.csv: |
