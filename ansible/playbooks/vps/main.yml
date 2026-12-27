@@ -50,9 +50,6 @@
     host_maintenance_health_gotify_header: /etc/fail2ban/gotify.header
     host_maintenance_health_gotify_url: https://gotify.davegallant.ca
     host_maintenance_health_schedule: "*-*-* 14:20:00"
-    # ifupdown and systemd-networkd both configure eth0, so ifupdown fails at
-    # boot with the address already set. Remove this once ifupdown is disabled.
-    host_maintenance_health_ignored_units: networking.service
     # Enforce role and monitoring tags by hostname after nodes enroll.
     headscale_node_tags:
       adguard-home: [tag:monitored]
@@ -68,6 +65,24 @@
       semaphore: [tag:monitored, tag:semaphore]
       upsnap-debian: [tag:monitored]
   tasks:
+    # The provider image configures eth0 in both netplan (systemd-networkd) and
+    # ifupdown, so ifupdown fails at boot with the address already set. Only
+    # disable it: stopping it could take eth0 down.
+    - name: Check that systemd-networkd manages eth0
+      ansible.builtin.command:
+        cmd: networkctl status eth0 --json=short
+      register: vps_eth0_status
+      changed_when: false
+      check_mode: false
+      failed_when: >-
+        vps_eth0_status.rc != 0 or
+        (vps_eth0_status.stdout | from_json).AdministrativeState != 'configured'
+
+    - name: Disable ifupdown at boot
+      ansible.builtin.systemd_service:
+        name: networking.service
+        enabled: false
+
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-docker.yml
 
