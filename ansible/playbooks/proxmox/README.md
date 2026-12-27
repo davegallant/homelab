@@ -54,8 +54,8 @@ the config still shows it, and a reboot from inside the guest is not enough.
 
 ## Staged VM backups
 
-At 01:15 `staged-vm-backup` backs up the VMs in `proxmox_staged_vms`
-(`group_vars/proxmox/vars.yaml`): `k8s-cp-1`, `k8s-w-2` and Home Assistant. It
+At 23:15 `staged-vm-backup` backs up the VMs in `proxmox_staged_vms`
+(`group_vars/proxmox/vars.yaml`): the Kubernetes nodes and Home Assistant. It
 dumps each VM to `backup-staging`, a volume on a local SSD, then copies the
 finished dump to the `proxmox-backups` NFS share on TrueNAS. One dump per VM
 stays local and two stay on TrueNAS. A failure is pushed to Gotify and does not
@@ -67,9 +67,10 @@ target. On 2026-12-26 that caused etcd timeouts, lost leader elections and 503s
 on both gateways. Fleecing and `iothread=1` did not prevent it; the same backup
 to a local disk caused no timeouts.
 
-`k8s-w-1` stays in the 02:00 job. Its disk is on the same WD Blue as the staging
-volume. In a test at 80 MiB/s its I/O stalled for 26–52% of the time and Grafana
-and FreshRSS restarted; the NFS backup stalls it for 1–4%.
+`k8s-w-1` shares the WD Blue with the staging volume, so keep its 20 MiB/s limit:
+at 80 MiB/s its I/O stalled for 26–52% of the time and Grafana and FreshRSS
+restarted. If the shared disk causes trouble, move the VM to the Toshiba, which
+would then be about 78% full.
 
 TrueNAS takes the ZFS snapshot that goes off-site at 03:00 Eastern (00:00
 Pacific). A dump copied after that reaches Google Drive a day later.
@@ -105,6 +106,19 @@ Backups of `k8s-cp-1`. Write latency is normally about 0.7 ms.
 The staged jobs took 37 minutes for `k8s-cp-1` (at 20 MiB/s), 10 for Home
 Assistant and 38 for `k8s-w-2`.
 
+### `k8s-w-1` on 2026-12-27
+
+Both dumps ran at 20 MiB/s. The metrics show a frozen VM as missed node-exporter
+samples and CPU pressure; its own I/O pressure stayed under 5% in both.
+
+| Backup | Missed samples | Peak CPU pressure | Restarts |
+|---|---|---|---|
+| To NFS with fleecing | 49 | 83% | Homepage, node-exporter |
+| Staged, whole job | 0 | 54%, during app updates | none |
+
+NFS backups on 2026-12-22, 23 and 25 missed none, so a good night to NFS proves
+little. The staged job took 1 h 53 min, 26 minutes of it the copy to TrueNAS.
+
 ```sh
 just run proxmox --tags staged_backup             # apply
 just run talos-cluster/configure-backups          # after changing either VM list
@@ -130,7 +144,7 @@ The count restarts at 0 on a reboot. If it climbs, check
 ## Missing backups
 
 `backup-check` runs on `pve-g3-1` at 07:00. It warns through Gotify when a guest
-in the 01:15 or 02:00 job has no backup on TrueNAS from the last 20 hours, or
+in the 23:15 or 02:00 job has no backup on TrueNAS from the last 20 hours, or
 its newest one is under 70% of the size of the one before. It reads both lists
 from `group_vars/proxmox/vars.yaml`. It cannot warn while `pve-g3-1` is off.
 

@@ -16,7 +16,7 @@ fi
 TARGET_PATH="${TARGET_PATH:-/mnt/pve/proxmox-backups}"
 NODES_DIR="${NODES_DIR:-/etc/pve/nodes}"
 NOTIFY="${NOTIFY:-/etc/smartmontools/run.d/20gotify}"
-# At 07:00 last night's backups are under 6 hours old and those of the night
+# At 07:00 last night's backups are under 8 hours old and those of the night
 # before are over 24.
 MAX_AGE_HOURS="${MAX_AGE_HOURS:-20}"
 MIN_PERCENT="${MIN_PERCENT:-70}"

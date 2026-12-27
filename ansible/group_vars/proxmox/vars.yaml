@@ -8,8 +8,9 @@ proxmox_staged_vms:
     - "142:20480"
     # homeassistant
     - "140"
-    # Not k8s-w-1 (146): its disk and the staging volume share the WD Blue, and
-    # a dump there stalled its apps on 2026-12-26.
+    # k8s-w-1: its disk and the staging volume share the WD Blue. A dump at
+    # 80 MiB/s stalled its apps; one at this speed did not.
+    - "146:20480"
   pve-g3-2:
     # k8s-w-2
     - "147"
@@ -24,7 +25,7 @@ proxmox_staging_volumes:
 # Proxmox UI. TrueNAS (111) must never be in it: it would back up to itself.
 proxmox_nightly_backup:
   id: backup-60dffa30-abad
-  vmids: [100, 101, 102, 103, 104, 105, 106, 107, 112, 132, 146]
+  vmids: [100, 101, 102, 103, 104, 105, 106, 107, 112, 132]
   settings:
     schedule: "02:00"
     storage: proxmox-backups

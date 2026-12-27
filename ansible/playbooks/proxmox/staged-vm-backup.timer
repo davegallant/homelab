@@ -3,8 +3,9 @@
 Description=Back up VMs locally every night
 
 [Timer]
-# Copies must finish before the 03:00 ZFS snapshot that goes off-site.
-OnCalendar=*-*-* 01:15:00
+# pve-g3-1 needs about 2.5 hours. Copies must finish before the 03:00 ZFS
+# snapshot that goes off-site, and should finish before the 02:00 job.
+OnCalendar=*-*-* 23:15:00
 Persistent=false
 
 [Install]
