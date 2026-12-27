@@ -123,7 +123,8 @@
           - "virtio,bridge={{ talos_proxmox_bridge }}"
           - --virtio0
           # A separate I/O thread keeps a slow backup from freezing the VM.
-          - "{{ item.storage }}:{{ item.disk_gib }}{{ ',iothread=1' if item.role == 'controlplane' else '' }}"
+          # discard lets Talos's weekly trim return freed space to the thin pool.
+          - "{{ item.storage }}:{{ item.disk_gib }},discard=on{{ ',iothread=1' if item.role == 'controlplane' else '' }}"
           - --efidisk0
           - "{{ item.storage }}:0,efitype=4m"
           - --ide2

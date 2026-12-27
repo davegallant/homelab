@@ -44,9 +44,13 @@ the loud one is missing, check `journalctl -u smartmontools`; for the other,
 
 `container-trim.sh` runs `pct fstrim` on every running container, Sundays at
 12:30 (`container-trim.timer`), so space freed inside them goes back to the thin
-pool. A failure is pushed to Gotify. VMs trim themselves and need `discard=on`
-on the virtual disk. Deploy with
+pool. A failure is pushed to Gotify. Deploy with
 `just run proxmox --tags container_trim`.
+
+VMs trim themselves (Talos does so weekly) and need `discard=on` on the virtual
+disk. Changing it, or moving a disk while the VM runs, takes effect only after a
+full stop and start: a live move drops `discard` from the running VM even though
+the config still shows it, and a reboot from inside the guest is not enough.
 
 ## Staged VM backups
 

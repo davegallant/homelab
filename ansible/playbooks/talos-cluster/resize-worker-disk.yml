@@ -40,7 +40,7 @@
             talos_disk_resize_config.stdout is search(
             '(?m)^virtio0: ' ~ talos_disk_resize_nodes[0].storage
             ~ ':vm-' ~ talos_disk_resize_nodes[0].vmid
-            ~ '-disk-1,size=([0-9]+)G(?:,.*)?$')
+            ~ '-disk-[0-9]+,(?:.*,)?size=([0-9]+)G(?:,.*)?$')
         fail_msg: >-
           Refusing to resize because the VM identity or virtio0 disk does not
           match {{ talos_disk_resize_nodes[0].name }}.
@@ -49,7 +49,7 @@
       ansible.builtin.set_fact:
         talos_disk_resize_current_gib: >-
           {{ talos_disk_resize_config.stdout
-          | regex_findall('(?m)^virtio0: [^,]+,size=([0-9]+)G(?:,.*)?$')
+          | regex_findall('(?m)^virtio0: (?:.*,)?size=([0-9]+)G(?:,.*)?$')
           | first | int }}
 
     - name: Require the expected current size and refuse any shrink
@@ -141,7 +141,7 @@
             talos_disk_resize_final_config.stdout is search(
             '(?m)^virtio0: ' ~ talos_disk_resize_nodes[0].storage
             ~ ':vm-' ~ talos_disk_resize_nodes[0].vmid
-            ~ '-disk-1,size=' ~ talos_disk_resize_nodes[0].disk_gib ~ 'G(?:,.*)?$')
+            ~ '-disk-[0-9]+,(?:.*,)?size=' ~ talos_disk_resize_nodes[0].disk_gib ~ 'G(?:,.*)?$')
         fail_msg: >-
           Proxmox did not report the expected {{ talos_disk_resize_nodes[0].disk_gib }} GiB
           disk for {{ talos_disk_resize_nodes[0].name }}. Stop and inspect the VM before rebooting it.
