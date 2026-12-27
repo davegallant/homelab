@@ -40,6 +40,14 @@ the loud one is missing, check `journalctl -u smartmontools`; for the other,
 - `smartctl -l selftest /dev/<disk>` shows self-test results, and
   `smartd -q showtests` shows upcoming tests.
 
+## Container trim
+
+`container-trim.sh` runs `pct fstrim` on every running container, Sundays at
+12:30 (`container-trim.timer`), so space freed inside them goes back to the thin
+pool. A failure is pushed to Gotify. VMs trim themselves and need `discard=on`
+on the virtual disk. Deploy with
+`just run proxmox --tags container_trim`.
+
 ## Staged VM backups
 
 At 01:15 `staged-vm-backup` backs up the VMs in `proxmox_staged_vms`

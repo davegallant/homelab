@@ -1,0 +1,10 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Warn that trimming containers failed
+
+[Service]
+Type=oneshot
+Environment=GOTIFY_PRIORITY=5
+Environment="SMARTD_SUBJECT=Container trim failed on %H"
+Environment="SMARTD_FULLMESSAGE=Freed container space was not returned to the thin pool. See journalctl -u container-trim."
+ExecStart=/etc/smartmontools/run.d/20gotify

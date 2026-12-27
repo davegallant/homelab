@@ -1,0 +1,11 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Trim the disks of running containers every week
+
+[Timer]
+# Midday, away from the nightly backups.
+OnCalendar=Sun *-*-* 12:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+# Managed by Ansible (playbooks/proxmox).
+[Unit]
+Description=Trim the disks of running containers
+After=pve-cluster.service
+OnFailure=container-trim-alert.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/container-trim
+TimeoutStartSec=2h

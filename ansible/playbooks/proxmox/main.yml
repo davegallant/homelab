@@ -200,6 +200,35 @@
         state: started
 
 # L1 caused about 157 corrected PCIe errors a day on this drive: see README.md.
+- name: Install container-trim
+  hosts: proxmox
+  gather_facts: false
+  tags: [container_trim]
+  tasks:
+    - name: Copy the container trim script
+      ansible.builtin.copy:
+        src: container-trim.sh
+        dest: /usr/local/sbin/container-trim
+        mode: "0755"
+
+    - name: Copy the container trim units
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: "0644"
+      loop:
+        - container-trim.service
+        - container-trim-alert.service
+        - container-trim.timer
+
+    - name: Enable the container trim timer
+      ansible.builtin.systemd_service:
+        name: container-trim.timer
+        daemon_reload: true
+        enabled: true
+        state: started
+      when: not ansible_check_mode
+
 - name: Install nvme-disable-l1
   hosts: pve-g3-2
   gather_facts: false
