@@ -14,16 +14,17 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-common-packages.yml
 
-    # Proxmox rewrites the container's resolv.conf on start, replacing the
-    # tailnet resolver Tailscale installs. Without MagicDNS, Alloy cannot
-    # resolve `loki`. The marker file tells Proxmox to leave it alone.
-    - name: Keep Proxmox from managing resolv.conf
-      ansible.builtin.file:
-        path: /etc/.pve-ignore.resolv.conf
-        state: touch
-        mode: "0644"
-        modification_time: preserve
-        access_time: preserve
+    # dhcpcd writes the router's resolver to resolv.conf on lease events, over
+    # the tailnet resolver Tailscale installs. Without MagicDNS, Alloy cannot
+    # resolve `loki`.
+    - name: Keep dhcpcd from managing resolv.conf
+      ansible.builtin.lineinfile:
+        path: /etc/dhcpcd.conf
+        line: nohook resolv.conf
+      notify: Reload dhcpcd
+
+    - name: Apply the dhcpcd change before checking the resolver
+      ansible.builtin.meta: flush_handlers
 
     - name: Read the active resolver
       ansible.builtin.command:
@@ -188,6 +189,12 @@
       notify: Reload exports
 
   handlers:
+    # Rereads the config and renews the lease; the address stays up.
+    - name: Reload dhcpcd
+      ansible.builtin.command:
+        cmd: dhcpcd --rebind ens18
+      changed_when: true
+
     - name: Reload exports
       ansible.builtin.command:
         cmd: exportfs -ra
