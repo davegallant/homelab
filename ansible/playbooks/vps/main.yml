@@ -89,8 +89,8 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-common-packages.yml
 
-    # Alloy still cannot reach Loki from this off-tailnet host. Beszel uses
-    # SSH mode, with its agent port restricted to the hub's verified egress IP.
+    # Alloy still cannot reach Loki from this off-tailnet host. The Beszel
+    # hub reaches the agent in SSH mode, only over the wg-beszel tunnel below.
 
     - name: Install Beszel agent in SSH mode
       ansible.builtin.include_tasks:

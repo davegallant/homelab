@@ -96,7 +96,8 @@ Every service playbook follows this exact pattern:
   `~/.ssh/config`, not the tailnet — set `ansible_user: root` in the play,
   allow SSH and required agent ports before enabling UFW, and skip Alloy
   without a Loki route. The VPS runs Beszel in SSH
-  mode; restrict its agent port to the hub's verified egress IP.
+  mode; the hub reaches its agent port only over the `wg-beszel` WireGuard
+  tunnel. Never open that port on the public interface.
 - **Task directive order**: `name:` first, then module with parameters, then conditionals
 - **Hosts value**: must match the playbook directory name and the inventory hostname
 - **Use `ansible.builtin.template`** for copying compose files (even if no variables),
@@ -116,8 +117,9 @@ Every service playbook follows this exact pattern:
 Hosts without Docker (e.g. `cinema`) skip `install-docker.yml` and set
 `alloy_docker_discovery: false` in the play's `vars:` so Alloy ships journal
 logs only. The `vps` play skips `install-alloy.yml` because it has no route to
-Loki. It includes `install-beszel-agent.yml` in SSH mode and allows the agent
-port only from the hub's configured egress IP.
+Loki. It includes `install-beszel-agent.yml` in SSH mode and
+`install-wireguard-beszel.yml`, and allows the agent port only on the `wg-beszel`
+interface.
 
 ## Docker Compose Conventions
 
