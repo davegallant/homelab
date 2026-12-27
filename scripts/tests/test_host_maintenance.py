@@ -129,6 +129,55 @@ class HostMaintenanceTest(unittest.TestCase):
         expected = int(re.search(r"less the VPS\.\n\s+- (\d+)", rules).group(1))
         self.assertEqual(expected, len(set(inventory) - {"vps"}))
 
+    def prune(self, images, used=("app-new",), fail="none", **env):
+        """images: (repository, tag, id, days since the pull, or None if unknown)."""
+        listing = self.root / "images"
+        listing.write_text("".join(f"{repo}|{tag}|sha256:{ident}|{ident}\n" for repo, tag, ident, _ in images))
+        for _, _, ident, age in images:
+            stamp = "0001-01-01 00:00:00" if age is None else time.strftime(
+                "%Y-%m-%d %H:%M:%S", time.gmtime(time.time() - age * DAY))
+            (self.root / f"pulled-{ident}").write_text(f"{stamp}.123 +0000 UTC\n")
+        self.stub("docker", f"""case "$1 $2" in
+"ps --all") printf '%s\\n' {" ".join(used)} ;;
+"inspect --format") echo "$4" ;;
+"image ls") cat "{listing}" ;;
+"image inspect") cat "{self.root}/pulled-$5" ;;
+"image rm") echo "$3" >>"$CALLS"; [ "$3" != "{fail}" ] ;;
+*) exit 9 ;;
+esac""")
+        self.calls.write_text("")
+        result = self.run_script("docker-image-prune.sh", **env)
+        return result.returncode, self.calls.read_text().split(), result.stdout
+
+    OLD_IMAGES = [
+        ("app", "<none>", "app-new", 40), ("app", "<none>", "app-prev", 50),
+        ("app", "<none>", "app-older", 60), ("app", "<none>", "app-recent-ish", 55),
+        ("retired", "v1", "retired-1", 90), ("retired", "v2", "retired-2", 5),
+        ("unknown", "v1", "unknown-1", None),
+    ]
+
+    def test_prune_keeps_used_rollback_and_recent_images(self):
+        code, removed, _ = self.prune(self.OLD_IMAGES)
+        self.assertEqual(code, 0)
+        self.assertEqual(removed, ["app@sha256:app-recent-ish", "app@sha256:app-older", "retired:v1"])
+
+    def test_prune_dry_run_removes_nothing(self):
+        code, removed, output = self.prune(self.OLD_IMAGES, DRY_RUN="1")
+        self.assertEqual((code, removed), (0, []))
+        self.assertIn("would remove retired:v1", output)
+
+    def test_prune_failure_is_reported_after_trying_the_rest(self):
+        code, removed, _ = self.prune(self.OLD_IMAGES, fail="app@sha256:app-older")
+        self.assertEqual(code, 1)
+        self.assertIn("retired:v1", removed)
+
+    def test_prune_stops_when_docker_is_down(self):
+        self.stub("docker", "exit 1")
+        self.assertNotEqual(self.run_script("docker-image-prune.sh").returncode, 0)
+
+    def test_prune_without_images(self):
+        self.assertEqual(self.prune([], used=())[:2], (0, []))
+
 
 if __name__ == "__main__":
     unittest.main()

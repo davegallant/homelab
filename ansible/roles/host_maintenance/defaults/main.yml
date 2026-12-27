@@ -1,6 +1,6 @@
 ---
 # Role: host_maintenance. Reboots a host in a weekly window when an update needs
-# it, and reports whether patching works. Included for every host by
+# it, removes old Docker images, and reports whether patching works. Included for every host by
 # tasks/install-common-packages.yml.
 
 # Failed systemd units host-health ignores (space-separated).

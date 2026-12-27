@@ -1,0 +1,10 @@
+# Managed by Ansible (roles/host_maintenance).
+[Unit]
+Description=Remove old unused Docker images
+After=docker.service
+# Installed on every host; hosts without Docker skip it.
+ConditionPathExists=/var/run/docker.sock
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/docker-image-prune

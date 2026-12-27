@@ -7,6 +7,7 @@
     group: root
     mode: "0755"
   loop:
+    - docker-image-prune
     - host-health
     - host-reboot
 
@@ -21,6 +22,18 @@
     - host-health.service
     - host-health.timer
   register: host_maintenance_health_units
+
+- name: Install the Docker image prune units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - docker-image-prune.service
+    - docker-image-prune.timer
+  register: host_maintenance_prune_units
 
 - name: Install the reboot window units
   ansible.builtin.template:
@@ -41,6 +54,14 @@
     name: host-health.timer
     enabled: true
     state: "{{ 'restarted' if host_maintenance_health_units is changed else 'started' }}"
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Enable the Docker image prune timer
+  ansible.builtin.systemd_service:
+    name: docker-image-prune.timer
+    enabled: true
+    state: "{{ 'restarted' if host_maintenance_prune_units is changed else 'started' }}"
     daemon_reload: true
   when: not ansible_check_mode
 
