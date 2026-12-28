@@ -77,6 +77,13 @@ spec:
         - ports:
             - port: "8443"
               protocol: TCP
+    # The trusted site deployment workflow connects to the VPS over SSH.
+    - toCIDRSet:
+        - cidr: 72.11.149.242/32
+      toPorts:
+        - ports:
+            - port: "22"
+              protocol: TCP
     - toFQDNs:
         - matchName: data.forgejo.org
         - matchName: forgejo.davegallant.ca
