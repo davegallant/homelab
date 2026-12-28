@@ -30,7 +30,9 @@ spec:
               - matchName: deb.debian.org
               - matchName: security.debian.org
               - matchName: github.com
+              - matchName: api.github.com
               - matchName: codeload.github.com
+              - matchName: nodejs.org
               - matchName: registry-1.docker.io
               - matchName: auth.docker.io
               - matchName: ghcr.io
@@ -79,7 +81,9 @@ spec:
         - matchName: forgejo.davegallant.ca
         - matchName: deb.debian.org
         - matchName: github.com
+        - matchName: api.github.com
         - matchName: codeload.github.com
+        - matchName: nodejs.org
         - matchName: registry-1.docker.io
         - matchName: auth.docker.io
         - matchName: ghcr.io

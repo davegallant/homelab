@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ORIGINAL_COMMAND="${SSH_ORIGINAL_COMMAND:-}"
+
+if [[ "$ORIGINAL_COMMAND" =~ ^activate[[:space:]]([0-9a-f]{40})$ ]]; then
+  exec sudo -n /usr/local/sbin/site-deploy-activate "${BASH_REMATCH[1]}"
+fi
+
+if [[ "$ORIGINAL_COMMAND" == rsync\ --server\ * ]]; then
+  exec /usr/bin/rrsync -wo /srv/site/incoming
+fi
+
+exit 64

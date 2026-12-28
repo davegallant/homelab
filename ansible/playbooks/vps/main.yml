@@ -101,6 +101,93 @@
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-wireguard-beszel.yml
 
+    - name: Install restricted site deployment packages
+      ansible.builtin.apt:
+        name:
+          - rsync
+          - sudo
+        state: present
+
+    - name: Create site deployment account
+      ansible.builtin.user:
+        name: site-deploy
+        comment: Restricted static site deployment account
+        home: /var/lib/site-deploy
+        create_home: true
+        system: true
+        shell: /bin/sh
+
+    - name: Create site deployment directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - path: /srv/site
+          owner: root
+          group: root
+          mode: "0755"
+        - path: /srv/site/releases
+          owner: root
+          group: root
+          mode: "0755"
+        - path: /srv/site/releases/0000000000000000000000000000000000000000
+          owner: root
+          group: root
+          mode: "0755"
+        - path: /srv/site/incoming
+          owner: site-deploy
+          group: site-deploy
+          mode: "0750"
+
+    - name: Check for the current site release link
+      ansible.builtin.stat:
+        path: /srv/site/current
+        follow: false
+      register: site_current_link
+
+    - name: Initialize the current site release link
+      ansible.builtin.file:
+        path: /srv/site/current
+        src: releases/0000000000000000000000000000000000000000
+        state: link
+      when: not site_current_link.stat.exists
+
+    - name: Authorize the restricted site deployment key
+      ansible.posix.authorized_key:
+        user: site-deploy
+        key: "{{ site_deploy_ssh_public_key }}"
+        key_options: 'restrict,command="/usr/local/sbin/site-deploy-ssh"'
+        exclusive: true
+        state: present
+
+    - name: Install restricted site deployment command
+      ansible.builtin.template:
+        src: site-deploy-ssh.sh.j2
+        dest: /usr/local/sbin/site-deploy-ssh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install atomic site deployment command
+      ansible.builtin.template:
+        src: site-deploy-activate.sh.j2
+        dest: /usr/local/sbin/site-deploy-activate
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Allow only the site activation command through sudo
+      ansible.builtin.template:
+        src: site-deploy-sudoers.j2
+        dest: /etc/sudoers.d/site-deploy
+        owner: root
+        group: root
+        mode: "0440"
+        validate: visudo -cf %s
+
     # Headscale state lives outside ~/config, which Pangolin and Gerbil mount
     # read-write. Move it once, with Headscale stopped so SQLite is checkpointed.
     - name: Check for Headscale state in the old location
@@ -151,6 +238,7 @@
         - config/letsencrypt
         - config/traefik
         - config/traefik/logs
+        - config/site
 
     - name: Copy docker-compose.yml
       ansible.builtin.template:
@@ -184,6 +272,12 @@
       ansible.builtin.template:
         src: dynamic_config.yml.j2
         dest: "~/config/traefik/dynamic_config.yml"
+        mode: "0640"
+
+    - name: Copy static site nginx config
+      ansible.builtin.template:
+        src: site-nginx.conf.j2
+        dest: "~/config/site/nginx.conf"
         mode: "0640"
 
     - name: Harden SSH and ban brute-force sources

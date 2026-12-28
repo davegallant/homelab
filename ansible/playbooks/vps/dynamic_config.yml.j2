@@ -24,6 +24,11 @@ http:
     redirect-to-https:
       redirectScheme:
         scheme: https
+    www-to-apex:
+      redirectRegex:
+        regex: "^https?://www\\.davegallant\\.ca/(.*)"
+        replacement: "https://davegallant.ca/${1}"
+        permanent: true
   routers:
     main-app-router-redirect:
       rule: "Host(`{{ pangolin_dashboard_domain }}`)"
@@ -76,6 +81,36 @@ http:
         - headscale-cors
       tls:
         certResolver: letsencrypt
+    site-router-redirect:
+      rule: "Host(`davegallant.ca`)"
+      service: site-service
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-to-https
+    site-router:
+      rule: "Host(`davegallant.ca`)"
+      service: site-service
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: letsencrypt
+    site-www-http-router:
+      rule: "Host(`www.davegallant.ca`)"
+      service: site-service
+      entryPoints:
+        - web
+      middlewares:
+        - www-to-apex
+    site-www-https-router:
+      rule: "Host(`www.davegallant.ca`)"
+      service: site-service
+      entryPoints:
+        - websecure
+      middlewares:
+        - www-to-apex
+      tls:
+        certResolver: letsencrypt
   services:
     next-service:
       loadBalancer:
@@ -89,6 +124,10 @@ http:
       loadBalancer:
         servers:
           - url: "http://headscale:8080"
+    site-service:
+      loadBalancer:
+        servers:
+          - url: "http://site:8080"
 tcp:
   serversTransports:
     pp-transport-v1:

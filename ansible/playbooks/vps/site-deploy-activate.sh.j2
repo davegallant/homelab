@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+RELEASE="${1:-}"
+if [[ ! "$RELEASE" =~ ^[0-9a-f]{40}$ ]]; then
+  exit 64
+fi
+
+SITE_ROOT=/srv/site
+INCOMING="$SITE_ROOT/incoming/$RELEASE"
+RELEASE_PATH="$SITE_ROOT/releases/$RELEASE"
+
+if [[ -L "$INCOMING" || ! -d "$INCOMING" || -e "$RELEASE_PATH" ]]; then
+  exit 65
+fi
+if [[ ! -f "$INCOMING/index.html" ]]; then
+  exit 66
+fi
+if find "$INCOMING" \( ! -type d -a ! -type f \) -print -quit | grep -q .; then
+  exit 67
+fi
+
+chown -R root:root "$INCOMING"
+chmod -R a+rX,go-w "$INCOMING"
+mv -- "$INCOMING" "$RELEASE_PATH"
+
+CURRENT_LINK="$SITE_ROOT/.current-$RELEASE-$$"
+trap 'rm -f -- "$CURRENT_LINK"' EXIT
+ln -s "releases/$RELEASE" "$CURRENT_LINK"
+mv -Tf -- "$CURRENT_LINK" "$SITE_ROOT/current"
+docker compose -f /root/docker-compose.yml -p pangolin up -d --no-deps --force-recreate site
+touch "$RELEASE_PATH"
+
+mapfile -t OLD_RELEASES < <(
+  find "$SITE_ROOT/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' \
+    | sort -nr \
+    | awk 'NR > 5 { print $2 }'
+)
+for OLD_RELEASE in "${OLD_RELEASES[@]}"; do
+  rm -rf -- "$SITE_ROOT/releases/$OLD_RELEASE"
+done

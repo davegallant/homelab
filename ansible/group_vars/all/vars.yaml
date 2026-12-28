@@ -75,6 +75,8 @@ ufw_docker_allowed_sources:
 pangolin_dashboard_domain: "pangolin.davegallant.ca"
 # Public address of the VPS. The bedrock worlds advertise it to outside players.
 vps_public_ipv4: "72.11.149.242"
+# Public key for the forced-command site deployment account on the VPS.
+site_deploy_ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGwd3Asn4kUEIKk3gmevdNAWjZGYdJscZbIyFT0HrdOI forgejo-actions-site-deploy"
 
 # Tailnet-only SearXNG endpoint through the Kubernetes Tailnet Gateway.
 searxng_url: "https://searxng.tail.davegallant.ca"
