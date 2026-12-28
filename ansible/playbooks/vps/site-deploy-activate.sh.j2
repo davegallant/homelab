@@ -10,19 +10,39 @@ SITE_ROOT=/srv/site
 INCOMING="$SITE_ROOT/incoming/$RELEASE"
 RELEASE_PATH="$SITE_ROOT/releases/$RELEASE"
 
-if [[ -L "$INCOMING" || ! -d "$INCOMING" || -e "$RELEASE_PATH" ]]; then
+if [[ -L "$INCOMING" ]]; then
   exit 65
 fi
-if [[ ! -f "$INCOMING/index.html" ]]; then
-  exit 66
-fi
-if find "$INCOMING" \( ! -type d -a ! -type f \) -print -quit | grep -q .; then
-  exit 67
+
+if [[ -e "$RELEASE_PATH" ]]; then
+  # Releases are immutable. A retry may upload the same SHA again, so discard
+  # that staging copy and reuse the already validated release.
+  if [[ -L "$RELEASE_PATH" || ! -d "$RELEASE_PATH" ]]; then
+    exit 65
+  fi
+  if [[ ! -f "$RELEASE_PATH/index.html" ]]; then
+    exit 66
+  fi
+  rm -rf -- "$INCOMING"
+else
+  if [[ ! -d "$INCOMING" ]]; then
+    exit 65
+  fi
+  if [[ ! -f "$INCOMING/index.html" ]]; then
+    exit 66
+  fi
+  if find "$INCOMING" \( ! -type d -a ! -type f \) -print -quit | grep -q .; then
+    exit 67
+  fi
+
+  chown -R root:root "$INCOMING"
+  chmod -R a+rX,go-w "$INCOMING"
+  mv -- "$INCOMING" "$RELEASE_PATH"
 fi
 
-chown -R root:root "$INCOMING"
-chmod -R a+rX,go-w "$INCOMING"
-mv -- "$INCOMING" "$RELEASE_PATH"
+if [[ -L "$SITE_ROOT/current" && "$(readlink -- "$SITE_ROOT/current")" == "releases/$RELEASE" ]]; then
+  exit 0
+fi
 
 CURRENT_LINK="$SITE_ROOT/.current-$RELEASE-$$"
 trap 'rm -f -- "$CURRENT_LINK"' EXIT
