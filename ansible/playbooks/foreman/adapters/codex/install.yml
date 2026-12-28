@@ -1,0 +1,14 @@
+- name: Install Node.js for Codex CLI
+  ansible.builtin.apt:
+    name:
+      - nodejs
+      - npm
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install Codex CLI
+  community.general.npm:
+    name: "@openai/codex"
+    version: "{{ codex_cli_version }}"
+    global: true

@@ -7,30 +7,24 @@ It has three jobs:
 
 - **`foreman review`** runs twice daily, at 09:00 and 17:00 Toronto time.
   For each open, non-draft PR from `foreman_authors`, it reviews every head
-  commit it has not reviewed yet and posts the review as a PR comment. If the
-  PR is safe, Foreman merges it and syncs its Argo CD apps (see Auto-merge).
-  Otherwise the PR waits for Dave.
-  Outside `foreman_merge_hours` (08:00–21:00 Toronto), Renovate PRs wait
-  unreviewed for the first run inside them, so a bad sync never lands
-  overnight.
+  commit it has not reviewed yet and posts the review as a PR comment. It
+  never merges automatically; PRs wait for Dave to merge them or issue
+  `/foreman merge`.
 - **`foreman commands`** runs every 5 minutes. It acts on PR comments from
   `foreman_approvers` that start with `/foreman`. `/foreman merge` merges a PR
-  Foreman held back and syncs its apps, with the same deploy checks as
-  auto-merge, including `just check`; it skips only the author, risk, and
-  merge-hours checks. Foreman merges only
+  Foreman held back and syncs its apps after deployment checks, including
+  `just check`. Foreman merges only
   the head commit it last reviewed. If the PR changed after that review,
   Foreman says so on the PR and you comment the command again once it has
   re-reviewed. `/foreman review` reviews the current head again. A
   requested review only posts the review and replies on the PR, with no
-  Gotify notification: auto-merge
-  happens only on the first review of each commit, so asking for another
-  review never merges. `/foreman-merge` and `/foreman-review` work too.
+  Gotify notification. `/foreman-merge` and `/foreman-review` work too.
   Foreman replies to every command on the PR.
 - **`foreman digest`** runs daily at 07:00 Toronto time. It sends a Markdown
   report covering the last 24 hours:
   - action required: open PRs to review, drifted Argo CD apps, and
-    playbooks to run for bot-merged Ansible changes;
-  - what changed, and which of those PRs Foreman merged and synced.
+    playbooks to run for merged Ansible changes;
+  - what changed, and which PRs Foreman synced after Dave's merge command.
 
 ## Rendered changes
 
@@ -52,47 +46,17 @@ one-line chart bump really changes.
 To see it locally, pass two checkouts:
 `python3 scripts/render_diff.py <before> <after> | jq -r .diff`.
 
-## Auto-merge
+## Manual merge
 
-Foreman merges a PR without Dave only when every one of these holds:
-
-- The author is in `foreman_automerge_authors` (Renovate).
-- The review's first line is `Risk: low`. The prompt forbids a low rating
-  unless the agent read the upstream changes. The one exception is a
-  same-tag digest refresh, which has no upstream changes to read.
-- Every affected app rendered (see Rendered changes). `/foreman merge` skips
-  this check.
-- Every `update:<type>` label on the PR names a type in
-  `foreman_automerge_update_types` (never `major`), and there is at least one.
-  `renovate.json` adds the labels. The review reads untrusted release notes,
-  so this fixed limit sits under its rating.
-- Every status check on the head has passed. `renovate.json` opens minor and
-  patch PRs only once the release is 3 days old (a supply-chain cooldown);
-  if `renovate/stability-days` is still pending, Foreman waits for Dave.
-- A digest PR's head commit is at least `foreman_digest_min_age_days` old.
-  Until then it waits unreviewed; a newer digest restarts the wait. Renovate's
-  cooldown does not cover digests. `/foreman review` followed by
-  `/foreman merge` skips the wait.
-- Every changed file is under `ansible/` or `kubernetes/apps/`.
-- Each changed file maps to an Argo CD app:
-  - a file in `kubernetes/apps/<dir>/` maps to the Applications whose
-    manifests reference that directory;
-  - an Application manifest, such as a chart bump, maps to `argocd`, which
-    applies it, and to the Application itself;
-  - any other file under `kubernetes/apps/argocd/` maps to `argocd`.
-- No affected app is in `foreman_argocd_excluded_apps` (empty by default).
-- The PR is not a Talos, Kubernetes or Cilium update. Those touch
-  `foreman_protected_paths` or match `foreman_protected_pattern` (in the
-  title or branch). Foreman reviews them and notifies Dave, but never merges
-  them, even on `/foreman merge`; they follow the manual upgrade runbooks.
-- Each affected app is Synced and Healthy before the merge. A sync deploys
-  everything pending for an app, so Dave's own unsynced changes never ride
-  along.
-- `just check` passes on the PR head: yamllint, shellcheck, and the rendered
-  pod-security, backup-coverage, and LAN gateway checks. It runs the parts of
-  `just lint` that need no Vault, as the `checker` user, which holds no
-  credentials. This tests the change itself, whatever the review's rating.
-- It is within `foreman_merge_hours` (Renovate PRs wait unreviewed until then).
+Scheduled Foreman reviews never merge a PR. `foreman_automerge_authors` and
+`foreman_automerge_update_types` are empty, so the automatic merge path is
+disabled. Dave can still explicitly request `/foreman merge`; that command
+checks that the PR is open and its head matches the latest reviewed commit.
+It refuses protected Talos, Kubernetes, Cilium, and Semaphore changes, files
+outside `ansible/` and `kubernetes/apps/`, affected apps that are not Synced
+and Healthy, or failed `just check` runs. It then merges the reviewed commit
+and syncs affected Argo CD apps without pruning. Dave's command is the
+explicit approval; a low risk rating is not required.
 
 After merging (squash, pinned to the reviewed commit), Foreman deploys each
 affected app, `argocd` first:
@@ -141,11 +105,10 @@ GitHub, Gotify, and Argo CD I/O. Its tokens reach it as systemd credentials. A
 lock lets only one job run at a time.
 
 The adapter runs as the unprivileged `agent` user, with an empty environment
-and none of those tokens. The agent's own credential still reaches its
-process, so the `claude` adapter denies reads of `$HOME`, `/proc`, `/etc`,
-`/run`, and other homes, plus `git diff`, which reads arbitrary paths. The
-worker also refuses to post or send any output that contains a value from
-`agent.env`. The adapter saves no session transcripts.
+and none of those tokens. Codex runs in an ephemeral, read-only sandbox. Its
+ChatGPT authentication is stored for the agent user and is not passed to the
+worker. The worker refuses to post or send any output that contains a value
+from `agent.env`.
 
 The `agent` and `checker` users may reach only the internet and the
 tailnet's DNS resolver: a ufw `after.rules` block rejects their traffic to the
@@ -181,11 +144,10 @@ An adapter directory holds:
 |---|---|
 | `adapter.sh` | Runs the agent read-only, following the contract above |
 | `install.yml` | Ansible tasks that install the agent's CLI |
-| `agent.env.j2` | The agent's credentials and settings, from Vault |
+| `agent.env.j2` | Agent settings for this user |
 
-To switch agents, add a directory for the new agent and change
-`foreman_adapter` in `main.yml`. The `claude` adapter uses
-`foreman_claude_model`.
+Foreman uses the `codex` adapter and the pinned Codex CLI version in
+`main.yml`; `foreman_codex_model` selects its model.
 
 ## Secrets
 
@@ -195,12 +157,15 @@ Add these with `just edit-secrets`:
   `foreman_github_app_key`: the GitHub App, written by `setup/github-app.sh`.
   Foreman mints an installation token valid for one hour on each run.
 - `foreman_gotify_token`: the token of the Gotify application **Foreman**.
-- `foreman_claude_token`: the output of `claude setup-token`. It lasts about a
-  year; when it expires, reviews fail and Gatus alerts.
+- Codex ChatGPT authentication: after deploying the playbook, run
+  `runuser -u agent -- env HOME=/home/agent codex login --device-auth` on
+  Foreman and complete the displayed device-code flow. The credentials are
+  stored under the `agent` user's home; when authentication expires, reviews
+  fail and Gatus alerts.
 - `foreman_gatus_token`: the push token for the `foreman` Gatus endpoints
   (any random string; the Gatus playbook reads the same variable).
 - `foreman_argocd_token`: from `argocd account generate-token --account
-  foreman`. Without it, auto-merge stays off and every PR waits for Dave.
+  foreman`. It is used only to sync after Dave explicitly requests a merge.
 
 ## Operating
 

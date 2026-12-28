@@ -9,9 +9,9 @@ configs:
     timeout.reconciliation.jitter: 60s
     accounts.admin: apiKey
     accounts.muse: apiKey
-    # Foreman (ansible/playbooks/foreman) syncs apps after auto-merging
-    # low-risk Renovate PRs. It may read any app and sync any but Cilium
-    # (manual runbook), nothing else.
+    # Foreman (ansible/playbooks/foreman) syncs apps only after Dave explicitly
+    # requests a merge. It may read any app and sync any but Cilium (manual
+    # runbook), nothing else.
     accounts.foreman: apiKey
     # Argo CD has no built-in cilium.io health checks, so a policy that Cilium
     # rejects (and does not enforce) would otherwise still show as Healthy.

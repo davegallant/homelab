@@ -6,7 +6,7 @@
     alloy_docker_discovery: false
     # Which adapters/<name>/ directory to install. Swapping agents means adding
     # a directory there and changing this value; nothing else changes.
-    foreman_adapter: claude
+    foreman_adapter: codex
     foreman_agent_user: agent
     foreman_repo: davegallant/homelab
     # Only review PRs from these authors: a public PR's text is untrusted input.
@@ -32,21 +32,11 @@
     foreman_timeout: 20m
     foreman_gotify_url: https://gotify.davegallant.ca
     foreman_timezone: America/Toronto
-    foreman_claude_model: claude-opus-5-5
-    # Auto-merge: low-risk PRs from these authors that touch only ansible/ or
-    # kubernetes/apps/. Foreman syncs every affected Argo CD app except the
-    # excluded ones; its Argo CD account (kubernetes/apps/argocd/values.yaml)
-    # can get any app and sync any but cilium.
-    foreman_automerge_authors:
-      - app/renovate
-    # ...and only these Renovate update types, read from the PR's update:<type>
-    # labels (renovate.json adds them). A PR without one never auto-merges.
-    foreman_automerge_update_types:
-      - patch
-      - minor
-      - digest
-      - pin
-      - pinDigest
+    foreman_codex_model: gpt-6-luna
+    # Foreman reviews and reports only. A merge requires Dave's explicit
+    # /foreman merge command.
+    foreman_automerge_authors: []
+    foreman_automerge_update_types: []
     # Only these GitHub users' "/foreman merge" comments are obeyed.
     foreman_approvers:
       - davegallant
@@ -78,6 +68,7 @@
     # Each job reports its runs here (external endpoints foreman_<job> in
     # ansible/playbooks/gatus/config/config.yaml).
     foreman_gatus_url: https://gatus.tail.davegallant.ca
+    codex_cli_version: "0.180.0"
   tasks:
     - ansible.builtin.include_tasks:
         file: ../../tasks/install-common-packages.yml
@@ -197,9 +188,9 @@
         file: "adapters/{{ foreman_adapter }}/install.yml"
 
     - name: Remove kept agent transcripts
-      # The adapter no longer saves sessions; older ones hold untrusted input.
+      # Adapters do not save sessions; remove transcripts from earlier versions.
       ansible.builtin.file:
-        path: "/home/{{ foreman_agent_user }}/.claude/projects"
+        path: "/home/{{ foreman_agent_user }}/.codex/sessions"
         state: absent
 
     - name: Create agent config directory

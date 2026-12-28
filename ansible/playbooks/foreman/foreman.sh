@@ -2,11 +2,9 @@
 # Foreman runs an agent adapter over the repository and reports to Dave.
 #
 #   foreman review   Review each new head commit of the open pull requests and
-#                    post the review as a PR comment. A low-risk PR from an
-#                    auto-merge author (Renovate) that only touches allowed
-#                    paths is merged, and its Argo CD apps are synced and
-#                    checked. Dave hears through Gotify only when a PR needs
-#                    him or a merge or sync fails. (Twice daily.)
+#                    post the review as a PR comment. Scheduled reviews never
+#                    merge. Dave hears through Gotify when a PR needs him or a
+#                    merge or sync fails. (Twice daily.)
 #   foreman commands Act on Dave's PR commands (every few minutes). Today:
 #                    "/foreman merge" merges and syncs a PR Foreman held back.
 #   foreman digest   Send a morning report through Gotify: what changed in the
@@ -646,19 +644,16 @@ review_one() {
   if [[ "$MODE" == requested ]]; then
     # Dave asked on the PR; command_review's reply there is his answer.
     :
-  elif plan_automerge "$AUTHOR" "$RISK" "$DIR/repo" "$CONTEXT_DIR/pr.json" "$SHA"; then
-    merge_and_deploy "$PR" "$SHA" "$URL" "$TITLE" || true
   else
-    echo "Not auto-merging PR #$PR: $PLAN_REASON"
-    # Dave hears about a PR only when it needs him: anything not low risk, or
-    # a low-risk Renovate PR Foreman may not merge on its own. His own
-    # low-risk PRs are already in his hands.
+    echo "Scheduled review of PR #$PR completed; waiting for Dave to merge"
+    # Keep the scheduled review path read-only even if merge settings are
+    # accidentally populated. Dave's own low-risk PRs are already in his hands.
     case "$RISK" in
       high) notify "PR #$PR is not safe to merge (high risk)" "$(pr_link "$TITLE" "$URL")" 8 "$URL" ;;
       medium | unknown) notify "PR #$PR needs your review ($RISK risk)" "$(pr_link "$TITLE" "$URL")" 5 "$URL" ;;
       low)
-        if [[ ",$AUTOMERGE_AUTHORS," == *",$AUTHOR,"* ]]; then
-          notify "PR #$PR needs you" "$(pr_link "$TITLE" "$URL")"$'\n\n'"Low risk, but $PLAN_REASON." 4 "$URL"
+        if [[ "$AUTHOR" != "davegallant" ]]; then
+          notify "PR #$PR is ready for your merge" "$(pr_link "$TITLE" "$URL")" 4 "$URL"
         fi
         ;;
     esac
