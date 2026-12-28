@@ -28,7 +28,6 @@ CURRENT_LINK="$SITE_ROOT/.current-$RELEASE-$$"
 trap 'rm -f -- "$CURRENT_LINK"' EXIT
 ln -s "releases/$RELEASE" "$CURRENT_LINK"
 mv -Tf -- "$CURRENT_LINK" "$SITE_ROOT/current"
-docker compose -f /root/docker-compose.yml -p pangolin up -d --no-deps --force-recreate site
 touch "$RELEASE_PATH"
 
 mapfile -t OLD_RELEASES < <(

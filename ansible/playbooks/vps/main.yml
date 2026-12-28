@@ -279,6 +279,7 @@
         src: site-nginx.conf.j2
         dest: "~/config/site/nginx.conf"
         mode: "0644"
+      register: site_nginx_config
 
     - name: Harden SSH and ban brute-force sources
       ansible.builtin.include_role:
@@ -321,6 +322,15 @@
 
     - name: Apply pending restarts after stack reconciliation
       ansible.builtin.meta: flush_handlers
+
+    # Single-file bind mount: a changed nginx.conf is invisible to the
+    # running container until it restarts.
+    - name: Restart site after nginx configuration changes # noqa: no-handler
+      community.docker.docker_container:
+        name: davegallant-site
+        state: started
+        restart: true
+      when: site_nginx_config.changed
 
     - name: Restart Headscale after configuration changes # noqa: no-handler
       community.docker.docker_container:
