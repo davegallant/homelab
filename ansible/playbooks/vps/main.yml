@@ -278,7 +278,7 @@
       ansible.builtin.template:
         src: site-nginx.conf.j2
         dest: "~/config/site/nginx.conf"
-        mode: "0640"
+        mode: "0644"
 
     - name: Harden SSH and ban brute-force sources
       ansible.builtin.include_role:
