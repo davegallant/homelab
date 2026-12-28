@@ -33,6 +33,7 @@ spec:
               - matchName: api.github.com
               - matchName: codeload.github.com
               - matchName: nodejs.org
+              - matchName: registry.npmjs.org
               - matchName: release-assets.githubusercontent.com
               - matchName: registry-1.docker.io
               - matchName: auth.docker.io
@@ -92,6 +93,7 @@ spec:
         - matchName: api.github.com
         - matchName: codeload.github.com
         - matchName: nodejs.org
+        - matchName: registry.npmjs.org
         - matchName: release-assets.githubusercontent.com
         - matchName: registry-1.docker.io
         - matchName: auth.docker.io
