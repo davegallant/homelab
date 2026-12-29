@@ -1,4 +1,5 @@
-import { world, system, TextPrimitive, BlockPermutation, BlockVolume } from "@minecraft/server";
+import { world, system, ItemStack, TextPrimitive, BlockPermutation, BlockVolume } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
 import { ORIGIN as O, SIZE, LAUNCHER } from "./data.js";
 import { loadLauncher } from "./builder.js";
 import { SUMMIT, REGION, ANIMALS } from "./fuji.js";
@@ -6,22 +7,70 @@ import { fujiDone } from "./fujibuild.js";
 import { CLAW } from "./crab.js";
 import { crabDone } from "./crabbuild.js";
 import { ARCHES } from "./arches.js";
+import { STATIONS } from "./shinkansen.js";
+import { rideTo } from "./shinkansenlife.js";
+import { leadToStation } from "./stationsignlife.js";
 import { inRanch } from "./ranch.js";
 import { inPalace } from "./palace.js";
 import { inPyramid } from "./pyramid.js";
 import { inColosseum } from "./colosseum.js";
 import { TAG, leave, startArena, tickArena, clearMobs, onWin } from "./arena.js";
 import { ranchBuilt } from "./ranchlife.js";
+import { isBuilder } from "./travel.js";
+import { adventureMenu } from "./adventures.js";
+import { protectMenu } from "./protectlife.js";
 
 const dim = () => world.getDimension("overworld");
 // Design coordinates face west; the placed site is turned to face south.
 const at = (x, y, z) => ({ x: O.x + z + 0.5, y: O.y + y, z: O.z + SIZE - 1 - x + 0.5 });
 // The castle's own land. To every other place the menu takes people by train
 const HIKED = "pimp:fuji";
+const PLACES = {
+  "Village square": at(24, 0, 80), "Castle courtyard": at(81, 6, 80), "Throne room": at(106, 6, 80), "Keep gallery": at(124, 65, 80),
+  Coaster: at(50, 1, 137), Concert: { x: -17.5, y: 69, z: -8.5 }, "Secret vault niche": at(68, 0, 102), Plots: at(96, 0, 23),
+};
+const PLOTS = [72, 96, 120];
 const inSite = (p) => p.x >= O.x && p.x < O.x + SIZE && p.z >= O.z && p.z < O.z + SIZE && p.y > O.y - 50;
 const onFuji = (p) => p.x >= REGION.x && p.x < REGION.x + REGION.w && p.z >= REGION.z && p.z < REGION.z + REGION.d && p.y > 50;
+const go = (p, name) => { p.teleport(PLACES[name], { dimension: dim() }); p.playSound("mob.endermen.portal"); };
 const safely = (f) => () => { try { f(); } catch (e) { console.warn(`[pimp] ${e}`); } };
 let done = () => false;
+
+/* Shared-world menu. Cross-world travel is intentionally absent. */
+const STAR = "minecraft:nether_star", STAR_NAME = "§bWorld Menu";
+function giveStar(p) {
+  const inv = p.getComponent("minecraft:inventory")?.container;
+  if (!inv) return;
+  for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.typeId === STAR) return;
+  const s = new ItemStack(STAR, 1); s.nameTag = STAR_NAME; s.keepOnDeath = true; inv.addItem(s);
+}
+async function choose(p, title, entries) {
+  const f = new ActionFormData().title(title);
+  for (const [text] of entries) f.button(text);
+  const { selection } = await f.show(p);
+  if (selection !== undefined && p.isValid) await entries[selection][1]();
+}
+const menu = (p) => choose(p, "World Menu", [
+  ["§3Teleport", () => teleportMenu(p)], ["§bFind the nearest train", () => leadToStation(p)], ["§6Adventures", () => adventureMenu(p)],
+  ["§4Fight in the arena", () => startArena(p)], ["§5Launch fireworks", () => fireworks()], ["§2Claim a plot", () => claim(p)],
+  ...(isBuilder(p) ? [["§8Landmark protection", () => protectMenu(p)]] : []),
+]);
+function teleportMenu(p) {
+  const rides = Object.entries(STATIONS).map(([id, s]) => [s.name, `${s.name}\n§1by Shinkansen`, () => rideTo(p, id)]), jumps = [...Object.keys(PLACES).map((n) => [n, n, () => go(p, n)]), ["Back to world spawn", "Back to world spawn", () => goToSpawn(p)]];
+  return choose(p, "Teleport", [...rides, ...jumps].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, text, f]) => [text, f]));
+}
+function goToSpawn(p) {
+  const q = p.getSpawnPoint(), w = world.getDefaultSpawnLocation(), y = w.y > 319 ? dim().getTopmostBlock({ x: w.x, z: w.z })?.y : w.y;
+  if (q) p.teleport(q, { dimension: q.dimension }); else if (y !== undefined) p.teleport({ x: w.x, y: y + 1, z: w.z }, { dimension: dim() }); else p.sendMessage("Sleep in a bed first to set your way home.");
+}
+function claim(p) {
+  const mine = PLOTS.findIndex((_, i) => world.getDynamicProperty(`pimp:plot${i}`) === p.name);
+  const free = PLOTS.findIndex((_, i) => !world.getDynamicProperty(`pimp:plot${i}`));
+  const i = mine >= 0 ? mine : free;
+  if (i < 0) return p.sendMessage("Every plot is taken.");
+  world.setDynamicProperty(`pimp:plot${i}`, p.name);
+  labels(); p.teleport(at(PLOTS[i] + 8, 0, 23), { dimension: dim() });
+}
 
 /* Floating text */
 let shown = [];
@@ -29,6 +78,7 @@ function labels() {
   const m = world.primitiveShapesManager;
   shown.forEach((t) => m.removeText(t)); shown = [];
   const add = (p, text, scale = 1) => { const t = new TextPrimitive(p, text); t.scale = scale; m.addText(t, dim()); shown.push(t); };
+  PLOTS.forEach((x, i) => add(at(x + 8.5, 4, 21), world.getDynamicProperty(`pimp:plot${i}`) ? `§l§e${world.getDynamicProperty(`pimp:plot${i}`)}` : "§lFree plot", 2));
   add(at(56, 11, 80), "§l§bSchloss Himmelblau", 3); add(at(52, 5, 134), "§lCastle Coaster\n§rPlace a minecart and hop in", 1.5);
   if (fujiDone()) { add({ x: -152.5, y: 72, z: -174 }, "§l§fMount Fuji trail\n§rFollow the lanterns to the summit", 1.5); add({ x: SUMMIT.x + 0.5, y: SUMMIT.y + 6, z: SUMMIT.z + 0.5 }, "§l§fMount Fuji", 2); }
   if (crabDone()) add({ x: CLAW.x + 25, y: CLAW.y + 2, z: CLAW.z + 6 }, "§l§6Giant Crab Claw\n§rMonbetsu, Hokkaido, 1983\nThere is a small door in the rear", 1.5);
@@ -78,7 +128,8 @@ function clearArches() {
 export function startFeatures(isDone) {
   done = isDone; onWin(() => fireworks());
   let labelled = false, lastTime = world.getTimeOfDay();
-  world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(safely(() => { if (player.isValid) leave(player); }), 20));
+  world.afterEvents.itemUse.subscribe(({ source, itemStack }) => { if (done() && itemStack.typeId === STAR) menu(source).catch((e) => console.warn(`[pimp] ${e}`)); });
+  world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(safely(() => { if (player.isValid) { leave(player); if (done()) giveStar(player); } }), 20));
   world.afterEvents.entitySpawn.subscribe(({ entity }) => system.runTimeout(safely(() => {
     if (done() && entity.isValid && entity.dimension.id === "minecraft:overworld" && (inSite(entity.location) || (fujiDone() && onFuji(entity.location)) || (inRanch(entity.location) && ranchBuilt()) || inColosseum(entity.location) || inPalace(entity.location) || inPyramid(entity.location)) && !entity.hasTag(TAG) && !entity.nameTag && entity.matches({ families: ["monster"] })) entity.remove();
   }), 2));
@@ -87,7 +138,7 @@ export function startFeatures(isDone) {
   system.runInterval(safely(() => { const built = `${fujiDone()},${crabDone()}`; if (built !== signed) { signed = built; labels(); } if (fujiDone()) tickFuji(); }), 40);
   system.runInterval(safely(() => {
     if (!done()) return;
-    if (!labelled) { labelled = true; labels(); clearMobs(); }
+    if (!labelled) { labelled = true; labels(); world.getAllPlayers().forEach(giveStar); clearMobs(); }
     const here = world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld" && inSite(p.location));
     tickArena();
     const t = world.getTimeOfDay();

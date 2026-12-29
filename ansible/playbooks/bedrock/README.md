@@ -1,7 +1,8 @@
 # Bedrock worlds
 
-One shared Minecraft Bedrock world runs on the `bedrock` LXC. The two unused kid worlds and the shared world's World Menu
-have been removed. Add-ons: the shared world's castle (`worldgen/README.md`) and snow (`snow/README.md`).
+One shared Minecraft Bedrock world runs on the `bedrock` LXC. The two unused kid worlds and their cross-world travel
+links have been removed. The shared world's Nether Star menu remains for teleport, adventures and other castle features.
+Add-ons: the shared world's castle (`worldgen/README.md`) and snow (`snow/README.md`).
 
 | World | Container | TCP | UDP | Data on host |
 |---|---|---|---|---|
