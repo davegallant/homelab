@@ -32,18 +32,10 @@
         proto: udp
       - port: "21820"
         proto: udp
-      # Bedrock worlds (playbooks/bedrock).
+      # Shared Bedrock world (playbooks/bedrock).
       - port: "19132"
         proto: tcp
       - port: "19132"
-        proto: udp
-      - port: "19133"
-        proto: tcp
-      - port: "19133"
-        proto: udp
-      - port: "19134"
-        proto: tcp
-      - port: "19134"
         proto: udp
     # No route to Loki, so host-health posts failures to Gotify itself, once a
     # day. edge-bans.yml installs the header file.

@@ -1,4 +1,4 @@
-"""Every Bedrock world must be published, on TCP and UDP, all the way through the VPS."""
+"""The shared Bedrock world must be published, on TCP and UDP, through the VPS."""
 
 from pathlib import Path
 import re
@@ -18,7 +18,7 @@ def is_world_port(port):
 class BedrockPortsTests(unittest.TestCase):
     def setUp(self):
         play = yaml.safe_load((PLAYBOOKS / "bedrock/main.yml").read_text())[0]["vars"]
-        ports = [w["port"] for w in [play["bedrock_shared"], *play["bedrock_kids"]]]
+        ports = [play["bedrock_shared"]["port"]]
         self.assertEqual(len(ports), len(set(ports)))
         self.expected = {(port, proto) for port in ports for proto in BOTH}
 

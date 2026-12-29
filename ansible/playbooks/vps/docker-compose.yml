@@ -79,10 +79,6 @@ services:
       - 80:80
       - 19132:19132
       - 19132:19132/udp
-      - 19133:19133
-      - 19133:19133/udp
-      - 19134:19134
-      - 19134:19134/udp
     security_opt:
       - no-new-privileges:true
 

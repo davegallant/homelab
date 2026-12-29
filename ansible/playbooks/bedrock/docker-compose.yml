@@ -9,7 +9,7 @@ services:
       EULA: "TRUE"
       LEVEL_NAME: "Bedrock level"
       VIEW_DISTANCE: "32"
-      # Portals ask bedrock-travel for a trip through the log.
+      # Keep content logs available for server-side pack diagnostics.
       CONTENT_LOG_CONSOLE_OUTPUT_ENABLED: "true"
       SERVER_PORT: "{{ bedrock_shared.port }}"
       SERVER_UDP_PORTS: "{{ bedrock_shared.port }}"
@@ -33,32 +33,3 @@ services:
       - NEWT_SECRET={{ bedrock_newt_secret }}
     security_opt:
       - no-new-privileges:true
-  # Text after each loop tag keeps Jinja from joining the next line to the comment.
-  # {% for kid in bedrock_kids %} One world per kid.
-  "bedrock-{{ kid.id }}":
-    image: docker.io/itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
-    container_name: "bedrock-{{ kid.id }}"
-    network_mode: host
-    mem_limit: 1280m
-    environment:
-      EULA: "TRUE"
-      LEVEL_NAME: "{{ kid.id }}"
-      SERVER_NAME: "{{ kid.server_name }}"
-      SERVER_PORT: "{{ kid.port }}"
-      SERVER_UDP_PORTS: "{{ kid.port }}"
-      SERVER_PUBLIC_IP: "{{ vps_public_ipv4 }}"
-      GAMEMODE: creative
-      DIFFICULTY: peaceful
-      ALLOW_CHEATS: "true"
-      ALLOW_LIST: "true"
-      DEFAULT_PLAYER_PERMISSION_LEVEL: visitor
-      # The build kit and the portals talk through the log.
-      CONTENT_LOG_CONSOLE_OUTPUT_ENABLED: "true"
-    volumes:
-      - ./worlds/{{ kid.id }}/data:/data
-    stdin_open: true
-    tty: true
-    restart: always
-    security_opt:
-      - no-new-privileges:true
-      # {% endfor %} End of the kids' worlds.
