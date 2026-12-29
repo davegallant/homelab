@@ -2,4 +2,4 @@ schedule: "0 12 * * *"
 timezone: America/Toronto
 suspend: true
 sendGotify: false
-image: dhi.io/python:3.15.3-debian13@sha256:393c812988d0d42812baba8228df37c2b71527039eabe41487e5b6bee83bd624
+image: dhi.io/python:3.15.3-debian13@sha256:f01ffca9619322e988d98cb79584b84ec115e17ec47e9cd9f018a356596a3397
