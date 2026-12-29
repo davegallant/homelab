@@ -24,8 +24,10 @@ groups:
           uid: P8E80F9AEF21F6940
         editorMode: code
         expr: >-
-          sum by (host) (count_over_time({unit="host-health.service"}
-          |= "status=FAIL" [7h]))
+          last_over_time({unit="host-health.service"}
+          | regexp "status=(?P<status>OK|FAIL)"
+          | label_format status_code="{{ if eq .status \"FAIL\" }}1{{ else }}0{{ end }}"
+          | unwrap status_code | __error__="" [7h])
         queryType: instant
         intervalMs: 1000
         maxDataPoints: 43200
@@ -66,15 +68,16 @@ groups:
         maxDataPoints: 43200
         refId: C
         type: threshold
-    # No failures means no series: that is the healthy state.
+    # Each report carries status_code=0 (OK) or 1 (FAIL). The newest report
+    # wins, so a later healthy check clears a transient failure immediately.
     noDataState: OK
     # loki.yaml reports a Loki outage once, instead of every rule doing it.
     execErrState: KeepLast
     for: 0s
     annotations:
       summary: '{{ $labels.host }} is not patching or rebooting, or has a failed service.'
-      description: The reasons are in Loki under {unit="host-health.service"} |= "status=FAIL". Clears within 7 hours of
-        the problem being fixed.
+      description: The reasons are in Loki under {unit="host-health.service"} |= "status=FAIL". Clears on the next
+        healthy report.
     labels:
       severity: warning
       service: host-health
