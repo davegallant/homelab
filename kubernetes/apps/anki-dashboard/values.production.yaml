@@ -49,8 +49,8 @@ controllers:
       app:
         image:
           repository: ghcr.io/davegallant/anki-dashboard
-          tag: 72559ab
-          digest: sha256:ee2b3151f2b9c5c8a96e2afb5f8fd58c386c44d436beef7fc5a345c9d4335cba
+          tag: v0.5.0
+          digest: sha256:092d43ef2c4730e64a8c5ecb329177dba3bb989a2716af64d39713d443b0e5f2
         env:
           # ANKI_DASHBOARD_SYNC_USERS (anki-dashboard-app) turns on the built-in
           # sync server; the app refuses to start if ANKI_DASHBOARD_SYNC_ENDPOINT
