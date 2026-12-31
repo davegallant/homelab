@@ -100,7 +100,7 @@ services:
       - no-new-privileges:true
 
   site:
-    image: docker.io/nginx/nginx-unprivileged:1.31.10-alpine@sha256:0b6e0a5899ea3f5f9cb08ffa346501ffce05bc2e7b88f45e1289386667eaaf97
+    image: docker.io/nginx/nginx-unprivileged:1.31.11-alpine@sha256:91ef99031c8597c197829080207d8c44cf057ec0f9bbd3b1bfe5824281b4900c
     container_name: davegallant-site
     restart: always
     read_only: true
