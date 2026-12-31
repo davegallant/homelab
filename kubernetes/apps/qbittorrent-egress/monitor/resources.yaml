@@ -150,7 +150,7 @@ spec:
           # fail-closed boundary. The actual exit is checked by check.py.
           initContainers:
             - name: reconciliation-delay
-              image: docker.io/linuxserver/qbittorrent:5.3.2@sha256:5f60c84225b8798b5e5d80773b5f9788858062ae925984be76718bea912f32a7
+              image: docker.io/linuxserver/qbittorrent:5.3.2@sha256:868760f6cfd3c2c5ecb759ddf95767f054cd2d04a4bae5bc5968274b171c6754
               command: [sleep, '20']
               securityContext:
                 runAsNonRoot: true
@@ -167,7 +167,7 @@ spec:
                   memory: 32Mi
           containers:
             - name: check
-              image: docker.io/linuxserver/qbittorrent:5.3.2@sha256:5f60c84225b8798b5e5d80773b5f9788858062ae925984be76718bea912f32a7
+              image: docker.io/linuxserver/qbittorrent:5.3.2@sha256:868760f6cfd3c2c5ecb759ddf95767f054cd2d04a4bae5bc5968274b171c6754
               command: [python3, /checks/check.py]
               envFrom:
                 - secretRef:
