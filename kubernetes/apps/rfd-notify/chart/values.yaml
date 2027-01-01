@@ -7,7 +7,7 @@ suspend: true
 image:
   repository: ghcr.io/davegallant/rfd-notify
   tag: "2"
-  digest: sha256:2c646a4305b665966674019887612a7deea46c1082544d0b24031cbdc6db7569
+  digest: sha256:04bd76dfa625a143397476529feb4f34431eb1291bf1cd2dd1990ade0001c55b
 state:
   claimName: rfd-notify-state
   size: 64Mi
