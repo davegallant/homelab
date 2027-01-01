@@ -81,15 +81,16 @@ change, override, or delete an app.
 
 | Event | Priority |
 |---|---|
-| Review rated high risk | 8 |
 | Merge or sync failed | 8 |
 | Review or report could not be produced (once per commit) | 8 |
-| Review rated medium risk, or the rating is unparsed | 5 |
-| Low-risk Renovate PR that Foreman may not merge (the message gives the reason) | 4 |
 | Morning report | 4 |
 | Morning report on a quiet day | 1 |
 
-Successful merges and syncs, and Dave's own low-risk PRs, send nothing.
+Routine scheduled review outcomes do not send individual Gotify notifications;
+the morning report already batches open PRs and their latest review risk.
+Requested `/foreman review` commands remain silent. Review failures and merge
+or sync failures still notify immediately. Successful merges and syncs send
+nothing.
 
 Foreman's own health is watched by Gatus. Each job reports every run to the
 external endpoint `foreman_<job>` in `ansible/playbooks/gatus/config/config.yaml`,
