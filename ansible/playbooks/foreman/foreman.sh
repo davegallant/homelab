@@ -632,32 +632,6 @@ review_one() {
   gh pr comment "$PR" --repo "$FOREMAN_REPO" --body-file "$BODY" >/dev/null
   echo "Posted review on PR #$PR"
 
-  local RISK TITLE URL AUTHOR
-  # Only the exact first line the prompt asks for counts; anything else is
-  # "unknown" and waits for Dave.
-  RISK="$(head -n 1 <<<"$OUTPUT" | tr -d '\r' | sed -nE 's/^Risk: (low|medium|high)[[:space:]]*$/\1/p')"
-  RISK="${RISK:-unknown}"
-  TITLE="$(jq -r .title "$CONTEXT_DIR/pr.json")"
-  URL="$(jq -r .url "$CONTEXT_DIR/pr.json")"
-  AUTHOR="$(jq -r .author.login "$CONTEXT_DIR/pr.json")"
-
-  if [[ "$MODE" == requested ]]; then
-    # Dave asked on the PR; command_review's reply there is his answer.
-    :
-  else
-    echo "Scheduled review of PR #$PR completed; waiting for Dave to merge"
-    # Keep the scheduled review path read-only even if merge settings are
-    # accidentally populated. Dave's own low-risk PRs are already in his hands.
-    case "$RISK" in
-      high) notify "PR #$PR is not safe to merge (high risk)" "$(pr_link "$TITLE" "$URL")" 8 "$URL" ;;
-      medium | unknown) notify "PR #$PR needs your review ($RISK risk)" "$(pr_link "$TITLE" "$URL")" 5 "$URL" ;;
-      low)
-        if [[ "$AUTHOR" != "davegallant" ]]; then
-          notify "PR #$PR is ready for your merge" "$(pr_link "$TITLE" "$URL")" 4 "$URL"
-        fi
-        ;;
-    esac
-  fi
   rm -rf "$DIR"
 }
 
