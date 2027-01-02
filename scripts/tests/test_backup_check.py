@@ -58,10 +58,10 @@ class BackupCheckTest(unittest.TestCase):
             self.dump(name, 1)
         self.assertIn("100 (box): no backup", self.check("100")[1])
 
-    def test_shrunken_backup(self):
+    def test_smaller_recent_backup_does_not_alert(self):
         self.dump("vzdump-qemu-142-2026_12_27-01_15_00.vma", 5, 600)
         self.dump("vzdump-qemu-142-2026_12_26-01_15_00.vma", 29, 1000)
-        self.assertIn("142 (cp): newest backup is 60% of the previous size", self.check("142")[1])
+        self.assertEqual(self.check("142"), (0, ""))
 
     def test_unmounted_share(self):
         (self.dir / "unmounted").touch()

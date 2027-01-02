@@ -144,9 +144,9 @@ The count restarts at 0 on a reboot. If it climbs, check
 ## Missing backups
 
 `backup-check` runs on `pve-g3-1` at 07:00. It warns through Gotify when a guest
-in the 23:15 or 02:00 job has no backup on TrueNAS from the last 20 hours, or
-its newest one is under 70% of the size of the one before. It reads both lists
-from `group_vars/proxmox/vars.yaml`. It cannot warn while `pve-g3-1` is off.
+in the 23:15 or 02:00 job has no backup on TrueNAS from the last 20 hours.
+It logs the newest backup's age and size for each guest. It reads both guest
+lists from `group_vars/proxmox/vars.yaml`. It cannot warn while `pve-g3-1` is off.
 
 ```sh
 just run proxmox --tags backup_check

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Managed by Ansible (playbooks/proxmox).
-# Warns through Gotify when a guest has no recent backup on TrueNAS, or its
-# newest one is much smaller than the one before. A job that never runs reports
-# no failure, so nothing else would notice.
+# Warns through Gotify when a guest has no recent backup on TrueNAS.
+# A job that never runs reports no failure, so nothing else would notice.
 #
 # Usage: backup-check <vmid>...
 set -euo pipefail
@@ -19,7 +18,6 @@ NOTIFY="${NOTIFY:-/etc/smartmontools/run.d/20gotify}"
 # At 07:00 last night's backups are under 8 hours old and those of the night
 # before are over 24.
 MAX_AGE_HOURS="${MAX_AGE_HOURS:-20}"
-MIN_PERCENT="${MIN_PERCENT:-70}"
 # Set to "TEST: " to try the alert.
 ALERT_PREFIX="${ALERT_PREFIX:-}"
 
@@ -50,11 +48,6 @@ else
     echo "$VMID age=${AGE}h size=$SIZE"
     if ((AGE >= MAX_AGE_HOURS)); then
       PROBLEMS+=("$(label "$VMID"): newest backup is $AGE hours old")
-    elif ((${#DUMPS[@]} > 1)); then
-      read -r _ PREVIOUS <<<"${DUMPS[1]}"
-      if ((SIZE * 100 < PREVIOUS * MIN_PERCENT)); then
-        PROBLEMS+=("$(label "$VMID"): newest backup is $((SIZE * 100 / PREVIOUS))% of the previous size")
-      fi
     fi
   done
 fi
